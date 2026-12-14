@@ -370,3 +370,6 @@ textarea{min-height:180px;resize:vertical}
 .nb-meta{display:flex;gap:6px;align-items:center;font-size:11px;color:rgba(43,36,51,.65)}
 .nb-meta span:first-child{font-weight:700;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .nb-meta button{font-size:11px;color:#c0392b;background:none;padding:0}
+
+.nb-admin{display:flex;justify-content:space-between;align-items:center;margin:-4px 0 14px;padding:8px 12px;border-radius:12px;background:rgba(229,48,59,.14);font-size:13px;font-weight:700;color:#ffb3b8}
+.nb-admin .btn.danger{background:#e5303b;color:#fff}

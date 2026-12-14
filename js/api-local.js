@@ -77,6 +77,7 @@ export function createLocalApi() {
     onNotes(cb) { return sub(() => cb(clone(S.notes || []).sort((a, b) => b.createdAt - a.createdAt))); },
     async addNote({ text, drawing, author, anon, color }) { (S.notes = S.notes || []).push({ id: 'm' + Date.now().toString(36), uid: uidOf(), author, anon: !!anon, text: text || '', drawing: drawing || '', color: color || 0, createdAt: Date.now() }); save(); },
     async deleteNote(id) { S.notes = (S.notes || []).filter(n => n.id !== id); save(); },
+    async clearNotes() { const n = (S.notes || []).length; S.notes = []; save(); return n; },
     onUsers(cb) { return sub(() => cb(Object.entries(S.users).map(([uid, u]) => ({ uid, ...clone(u) })))); },
     onSettings(cb) { return sub(() => cb(clone(S.settings || {}))); },
     async setSettings(patch) { S.settings = { ...(S.settings || {}), ...patch }; save(); },

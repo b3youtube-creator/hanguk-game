@@ -99,6 +99,15 @@ export async function createFirebaseApi(config, emailDomain) {
       await F.addDoc(F.collection(db, 'notes'), { uid: me.uid, author, anon: !!anon, text: text || '', drawing: drawing || '', color: color || 0, createdAt: now() });
     }),
     deleteNote: wrap(async id => { await F.deleteDoc(F.doc(db, 'notes', id)); }),
+    clearNotes: wrap(async () => {
+      const s = await F.getDocs(F.collection(db, 'notes'));
+      for (let i = 0; i < s.docs.length; i += 400) {
+        const b = F.writeBatch(db);
+        s.docs.slice(i, i + 400).forEach(d => b.delete(d.ref));
+        await b.commit();
+      }
+      return s.size;
+    }),
     onUsers(cb) {
       const q = F.query(F.collection(db, 'users'), F.orderBy('coins', 'desc'), F.limit(40));
       return F.onSnapshot(q, s => cb(s.docs.map(d => ({ uid: d.id, ...d.data() }))));

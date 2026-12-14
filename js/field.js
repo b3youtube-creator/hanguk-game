@@ -11,18 +11,15 @@ export function openFieldScene(ctx, { onPuzzle, onEdit }) {
     <canvas id="fieldCv"></canvas>
     <div class="field-bar"><button class="btn small" data-edit>내 캐릭터 꾸미기</button><button class="btn primary small" data-puzzle>퍼즐 하기</button></div>`;
   const cv = b.querySelector('#fieldCv'), g = cv.getContext('2d');
-  let W = 0, H = 0, dpr = 1, raf = 0, actors = new Map(), deco = [], unsub = null, last = performance.now();
+  let W = 0, H = 0, dpr = 1, raf = 0, actors = new Map(), unsub = null, last = performance.now(), box = null;
+  const BG = { w: 1086, h: 1448 }, bgImg = new Image(); bgImg.src = 'assets/field.jpg';
 
   function size() {
     dpr = Math.min(2, devicePixelRatio || 1);
     W = cv.clientWidth; H = cv.clientHeight;
     cv.width = W * dpr; cv.height = H * dpr;
-    // 꽃·나무·벤치 위치 (화면 크기에 맞춰 한 번)
-    deco = [];
-    for (let i = 0; i < Math.round(W * H / 2600); i++) deco.push({ t: 'f', x: rnd(0, W), y: rnd(60, H), c: ['#fff', '#ffd6e5', '#ffe680', '#cfe0ff'][i % 4] });
-    deco.push({ t: 'tree', x: 34, y: 120 }, { t: 'tree', x: W - 40, y: 170 }, { t: 'tree', x: W * .2, y: H - 40 }, { t: 'tree', x: W - 60, y: H - 90 });
-    deco.push({ t: 'bench', x: W * .5, y: H * .32 }, { t: 'bench', x: W * .28, y: H * .7 });
-    deco.sort((a, b) => a.y - b.y);
+    const k = Math.max(W / BG.w, H / BG.h);
+    box = { w: BG.w * k, h: BG.h * k }; box.x = (W - box.w) / 2; box.y = (H - box.h) / 2;
   }
   const ro = new ResizeObserver(size); ro.observe(cv);
 
@@ -54,32 +51,14 @@ export function openFieldScene(ctx, { onPuzzle, onEdit }) {
     }
   }
 
-  function drawTree(x, y) {
-    g.fillStyle = 'rgba(0,0,0,.15)'; g.beginPath(); g.ellipse(x, y, 26, 8, 0, 0, 7); g.fill();
-    g.fillStyle = '#7a5233'; g.fillRect(x - 5, y - 26, 10, 26);
-    for (const [dx, dy, r, c] of [[0, -50, 30, '#3f8f4a'], [-14, -44, 20, '#4fa457'], [12, -60, 18, '#64b96a'], [-6, -66, 12, '#86cf7e']]) { g.fillStyle = c; g.beginPath(); g.arc(x + dx, y + dy, r, 0, 7); g.fill(); }
-  }
-  function drawBench(x, y) {
-    g.fillStyle = 'rgba(0,0,0,.15)'; g.fillRect(x - 28, y + 2, 56, 5);
-    g.fillStyle = '#6b4a2e'; g.fillRect(x - 24, y - 6, 4, 8); g.fillRect(x + 20, y - 6, 4, 8);
-    g.fillStyle = '#b07a48'; g.fillRect(x - 28, y - 10, 56, 6); g.fillRect(x - 28, y - 22, 56, 5);
-  }
   function render(now) {
     const dt = Math.min(.05, (now - last) / 1000); last = now;
     step(dt);
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const grd = g.createLinearGradient(0, 0, 0, H); grd.addColorStop(0, '#8fd07a'); grd.addColorStop(1, '#6fbf62');
-    g.fillStyle = grd; g.fillRect(0, 0, W, H);
-    g.fillStyle = 'rgba(255,255,255,.08)';
-    for (let y = 0; y < H; y += 48) for (let x = (y / 48 % 2) * 24; x < W; x += 48) g.fillRect(x, y, 24, 24);
-    const items = [...deco.map(d => ({ y: d.y, d })), ...[...actors.values()].filter(a => a.x != null).map(a => ({ y: a.y, a }))].sort((p, q) => p.y - q.y);
+    g.fillStyle = '#8fc96a'; g.fillRect(0, 0, W, H);
+    if (box && bgImg.complete && bgImg.naturalWidth) { g.imageSmoothingEnabled = true; g.drawImage(bgImg, box.x, box.y, box.w, box.h); }
+    const items = [...actors.values()].filter(a => a.x != null).map(a => ({ y: a.y, a })).sort((p, q) => p.y - q.y);
     for (const it of items) {
-      if (it.d) {
-        const d = it.d;
-        if (d.t === 'f') { g.fillStyle = d.c; g.fillRect(d.x, d.y, 3, 3); g.fillStyle = '#f2c84b'; g.fillRect(d.x + 1, d.y + 1, 1, 1); }
-        else if (d.t === 'tree') drawTree(d.x, d.y); else drawBench(d.x, d.y);
-        continue;
-      }
       const a = it.a, sc = 1.5;
       g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.ellipse(a.x, a.y, 16, 5, 0, 0, 7); g.fill();
       drawAvatar(g, a.av, a.x, a.y + 2, sc, { frame: a.state === 'walk' ? a.frame : 0, pose: a.state === 'sit' ? 'sit' : 'stand', flip: a.flip, blink: a.blinkT < 0 });

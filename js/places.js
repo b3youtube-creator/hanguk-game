@@ -435,6 +435,7 @@ export function openNotebook(ctx) {
       </div>
       <div class="row nb-send"><label class="nb-anon"><input type="checkbox" id="nbAnon"> 익명</label><button class="btn primary" data-send>노트에 붙이기</button></div>
     </div>
+    ${admin ? '<div class="nb-admin"><span>관리자</span><button class="btn small" data-clearall>노트 전체 지우기</button></div>' : ''}
     <div class="nb-list" id="nbList"><p class="muted-w">불러오는 중…</p></div>`;
   const close = () => { if (noteUnsub) { noteUnsub(); noteUnsub = null; } openLibrary(ctx); };
   b.querySelector('[data-x]').onclick = close;
@@ -462,6 +463,13 @@ export function openNotebook(ctx) {
     g.beginPath(); g.moveTo(last[0], last[1]); g.lineTo(p[0], p[1]); g.stroke(); last = p; drawn = true;
   };
   cv.onpointerup = cv.onpointercancel = () => { last = null; };
+  const ca = b.querySelector('[data-clearall]');
+  if (ca) { let armed = false, t; ca.onclick = async () => {
+    if (!armed) { armed = true; ca.textContent = '한 번 더 누르면 모두 지워져요'; ca.classList.add('danger'); t = setTimeout(() => { armed = false; ca.textContent = '노트 전체 지우기'; ca.classList.remove('danger'); }, 3000); return; }
+    clearTimeout(t); ca.disabled = true;
+    try { const n = await ctx.api.clearNotes(); ctx.toast(`노트 ${n}개를 지웠어요`); } catch (x) { ctx.toast(x.message); }
+    armed = false; ca.disabled = false; ca.textContent = '노트 전체 지우기'; ca.classList.remove('danger');
+  }; }
   b.querySelector('#nbAnon').onchange = e => { anon = e.target.checked; };
   b.querySelector('[data-send]').onclick = async e => {
     const text = mode === 'text' ? ta.value.trim() : '';
