@@ -2,11 +2,23 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{db}/documents {
     function signedIn() { return request.auth != null; }
+    function isAdmin() {
+      return signedIn() && get(/databases/$(db)/documents/users/$(request.auth.uid)).data.get('role', '') == 'admin';
+    }
 
-    // 사용자 정보: 로그인한 사람은 모두 볼 수 있고(랭킹), 수정은 본인만
+    // 사용자 정보: 로그인한 사람은 모두 볼 수 있고(랭킹·들판), 수정은 본인만
+    // 아이디(id)와 관리자 표시(role)는 본인도 못 바꿈
     match /users/{uid} {
       allow read: if signedIn();
-      allow create, update: if signedIn() && request.auth.uid == uid;
+      allow create: if signedIn() && request.auth.uid == uid && !('role' in request.resource.data);
+      allow update: if signedIn() && request.auth.uid == uid
+                    && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['id', 'role']);
+    }
+
+    // 공지: 모두 읽고, 관리자만 쓰고 지움
+    match /notices/{nid} {
+      allow read: if signedIn();
+      allow create, delete: if isAdmin();
     }
 
     // 게시글: 로그인한 사람만 읽고 씀. 수정은 공감·댓글 수만, 삭제는 글쓴이만

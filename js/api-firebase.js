@@ -79,6 +79,18 @@ export async function createFirebaseApi(config, emailDomain) {
       return F.onSnapshot(q, s => cb(s.docs.map(d => ({ uid: d.id, ...d.data() }))));
     },
 
+    onNotices(cb) {
+      const q = F.query(F.collection(db, 'notices'), F.orderBy('createdAt', 'desc'), F.limit(30));
+      return F.onSnapshot(q, s => cb(s.docs.map(d => ({ id: d.id, ...d.data(), createdAt: ms(d.data().createdAt) }))), e => { console.error(e); cb([]); });
+    },
+    addNotice: wrap(async ({ title, body }) => {
+      await F.addDoc(F.collection(db, 'notices'), { uid: me.uid, title, body, createdAt: now() });
+    }),
+    deleteNotice: wrap(async id => { await F.deleteDoc(F.doc(db, 'notices', id)); }),
+    onUsers(cb) {
+      const q = F.query(F.collection(db, 'users'), F.orderBy('coins', 'desc'), F.limit(40));
+      return F.onSnapshot(q, s => cb(s.docs.map(d => ({ uid: d.id, ...d.data() }))));
+    },
     onPosts(cb) {
       const q = F.query(F.collection(db, 'posts'), F.orderBy('createdAt', 'desc'), F.limit(50));
       return F.onSnapshot(q, s => cb(s.docs.map(d => ({ id: d.id, ...d.data(), createdAt: ms(d.data().createdAt) }))));

@@ -1,6 +1,6 @@
 import { firebaseConfig, EMAIL_DOMAIN } from './config.js';
 import { createLocalApi } from './api-local.js';
-import { PLACES, ITEMS, COURSES, DAYS, COMMUNITY_NAME, SUBJECT_NAMES } from './data.js';
+import { PLACES, MAP, ITEMS, COURSES, DAYS, COMMUNITY_NAME, SUBJECT_NAMES } from './data.js';
 import { quizMenu, puzzleMenu, playQuiz } from './games.js';
 
 const $ = s => document.querySelector(s);
@@ -26,7 +26,7 @@ function toast(msg) {
   clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2000);
 }
 function openSheet(html) { $('#sheetBody').innerHTML = html; $('#sheet').hidden = false; return $('#sheetBody'); }
-function closeSheet() { $('#sheet').hidden = true; $('#sheetBody').innerHTML = ''; }
+function closeSheet() { $('#sheet').hidden = true; $('#sheetBody').innerHTML = ''; if (noticeUnsub) { noticeUnsub(); noticeUnsub = null; } }
 function openFull() { closeSheet(); $('#full').hidden = false; return $('#fullBody'); }
 function closeFull() { $('#full').hidden = true; $('#fullBody').innerHTML = ''; }
 $('#sheetX').onclick = closeSheet;
@@ -107,17 +107,42 @@ function enterApp() {
   }));
 }
 
+// 원본 그림 기준 % → 위로 늘린 지도 기준 %
+const mapY = y => (MAP.extTop + y / 100 * MAP.h) / (MAP.h + MAP.extTop) * 100;
+const mapH = h => h / 100 * MAP.h / (MAP.h + MAP.extTop) * 100;
 function renderCampus() {
   const c = $('#campus');
-  c.querySelectorAll('.spot').forEach(s => s.remove());
-  c.insertAdjacentHTML('beforeend', PLACES.map(p =>
-    `<button class="spot" data-place="${p.id}" style="left:${p.x}%;top:${p.y}%;width:${p.w}%;height:${p.h}%" aria-label="${p.name}"><span class="pin">${p.name}</span></button>`).join(''));
-  c.querySelectorAll('.spot').forEach(el => el.onclick = () => openPlace(PLACES.find(p => p.id === el.dataset.place)));
-  // 가로로 넘치면 가운데부터 보이게
-  requestAnimationFrame(() => { const s = $('#campusScroll'); s.scrollTop = s.scrollHeight; });
+  c.querySelectorAll('.spot,.sprite').forEach(s => s.remove());
+  c.insertAdjacentHTML('beforeend', PLACES.map(p => {
+    const pos = `left:${p.x}%;top:${mapY(p.y)}%;width:${p.w}%;height:${mapH(p.h)}%`;
+    return (p.sprite ? `<img class="sprite" src="${p.sprite}" alt="" style="${pos}">` : '') +
+      `<button class="spot${p.sprite ? ' has-sprite' : ''}" data-place="${p.id}" style="${pos}" aria-label="${p.name}"><span class="pin">${p.name}</span></button>`;
+  }).join(''));
+  c.querySelectorAll('.spot').forEach(el => el.onclick = e => { if (dragMoved) { e.preventDefault(); return; } openPlace(PLACES.find(p => p.id === el.dataset.place)); });
+  // 처음엔 캠퍼스 가운데가 보이게
+  requestAnimationFrame(() => {
+    const s = $('#campusScroll');
+    s.scrollLeft = (s.scrollWidth - s.clientWidth) / 2;
+    s.scrollTop = c.clientHeight * mapY(0) / 100 - 30;
+  });
+}
+// 마우스로 끌어서 지도 움직이기 (휴대폰은 손가락으로 그냥 스크롤)
+let dragMoved = false;
+{
+  const s = $('#campusScroll');
+  let st = null;
+  s.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') return; st = { x: e.clientX, y: e.clientY, l: s.scrollLeft, t: s.scrollTop }; dragMoved = false; });
+  addEventListener('pointermove', e => {
+    if (!st) return;
+    const dx = e.clientX - st.x, dy = e.clientY - st.y;
+    if (Math.abs(dx) + Math.abs(dy) > 5) { dragMoved = true; s.classList.add('drag'); }
+    s.scrollLeft = st.l - dx; s.scrollTop = st.t - dy;
+  });
+  addEventListener('pointerup', () => { st = null; s.classList.remove('drag'); setTimeout(() => dragMoved = false, 0); });
 }
 
 function placeThumb(p) {
+  if (p.sprite) return `<div class="place-thumb" style="background-image:url(${p.sprite});background-size:80%;background-position:center"></div>`;
   // 캠퍼스 그림에서 해당 건물 부분을 잘라 보여 줌
   const bs = `${100 / p.w * 100}% ${100 / p.h * 100}%`;
   const bp = `${p.x / (100 - p.w || 1) * 100}% ${p.y / (100 - p.h || 1) * 100}%`;
@@ -126,6 +151,8 @@ function placeThumb(p) {
 
 function openPlace(p) {
   if (p.action === 'shop') return renderShop(p.shop, p);
+  if (p.action === 'notice') return renderNotices();
+  if (p.action === 'field') return openField();
   const btn = { timetable: '시간표 보기', room: '내 방 들어가기', quiz: '퀴즈 풀기', puzzle: '퍼즐 하기' }[p.action];
   const b = openSheet(`
     <div class="place-head">${placeThumb(p)}<div><h2>${p.name}</h2><div class="muted">${p.desc}</div></div></div>
@@ -165,6 +192,32 @@ function renderShop(shop, place = PLACES.find(p => p.shop === shop)) {
   });
   const obs = new MutationObserver(() => { if ($('#sheet').hidden) { openShop = null; obs.disconnect(); } });
   obs.observe($('#sheet'), { attributes: true });
+}
+
+/* 공지 게시판 */
+let noticeUnsub = null;
+function renderNotices() {
+  const place = PLACES.find(p => p.id === 'notice');
+  const admin = profile?.role === 'admin';
+  const b = openSheet(`
+    <div class="place-head">${placeThumb(place)}<div><h2>공지 게시판</h2><div class="muted">${place.desc}</div></div></div>
+    ${admin ? `<form class="form notice-form" id="nForm"><input class="input" id="nTitle" maxlength="60" placeholder="공지 제목" required>
+      <textarea id="nBody" maxlength="2000" placeholder="공지 내용" style="min-height:100px" required></textarea>
+      <button class="btn primary">공지 올리기</button></form>` : ''}
+    <div id="nList" class="notices"><p class="muted">불러오는 중…</p></div>`);
+  if (admin) $('#nForm').onsubmit = async e => {
+    e.preventDefault();
+    const title = $('#nTitle').value.trim(), body = $('#nBody').value.trim(); if (!title || !body) return;
+    try { await api.addNotice({ title, body }); $('#nTitle').value = ''; $('#nBody').value = ''; toast('공지를 올렸어요'); } catch (x) { toast(x.message); }
+  };
+  noticeUnsub && noticeUnsub();
+  noticeUnsub = api.onNotices(ns => {
+    const box = $('#nList'); if (!box) return;
+    box.innerHTML = ns.length ? ns.map(n => `<article class="notice"><div class="row"><b>${esc(n.title)}</b><small class="muted">${ago(n.createdAt)}</small></div>
+      <p>${esc(n.body)}</p>${admin ? `<button class="btn ghost small" data-ndel="${esc(n.id)}">삭제</button>` : ''}</article>`).join('')
+      : '<p class="muted">아직 공지가 없어요.</p>';
+    box.querySelectorAll('[data-ndel]').forEach(el => el.onclick = () => api.deleteNotice(el.dataset.ndel).catch(e => toast(e.message)));
+  });
 }
 
 /* 기숙사 */

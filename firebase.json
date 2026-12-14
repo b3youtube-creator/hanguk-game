@@ -1,7 +1,7 @@
 {
   "hosting": {
     "public": ".",
-    "ignore": ["firebase.json", "firestore.rules", "README.md", ".github/**", "**/.*"],
+    "ignore": ["firebase.json", "firestore.rules", "README.md", ".github/**", "tools/**", "**/.*"],
     "headers": [
       { "source": "**/*.@(js|css)", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }
     ]

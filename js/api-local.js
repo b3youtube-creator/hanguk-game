@@ -1,7 +1,7 @@
 // 체험 모드: Firebase 설정 전, 이 기기(브라우저)에만 저장
 const KEY = 'hanguk-demo-v1';
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
-let S = Object.assign({ users: {}, accounts: {}, posts: [], session: null }, load());
+let S = Object.assign({ users: {}, accounts: {}, posts: [], notices: [], session: null }, load());
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} emit(); };
 
 const subs = new Set();
@@ -32,7 +32,7 @@ export function createLocalApi() {
       if (pw.length < 6) fail('비밀번호는 6자 이상이어야 해요.');
       const uid = 'u' + Date.now().toString(36);
       S.accounts[id] = { uid, pw: await hash(pw) };
-      S.users[uid] = { id, coins: 100, inventory: {}, owned: [], title: '', courses: {}, createdAt: Date.now() };
+      S.users[uid] = { id, role: id === 'unnamed' ? 'admin' : '', coins: 100, inventory: {}, owned: [], title: '', courses: {}, createdAt: Date.now() };
       S.session = uid; save();
     },
     async login(id, pw) {
@@ -70,6 +70,10 @@ export function createLocalApi() {
       return sub(() => cb(Object.entries(S.users).map(([uid, u]) => ({ uid, ...u })).sort((a, b) => b.coins - a.coins).slice(0, 10)));
     },
 
+    onNotices(cb) { return sub(() => cb(clone(S.notices || []).sort((a, b) => b.createdAt - a.createdAt))); },
+    async addNotice({ title, body }) { (S.notices = S.notices || []).push({ id: 'n' + Date.now().toString(36), uid: uidOf(), title, body, createdAt: Date.now() }); save(); },
+    async deleteNotice(id) { S.notices = (S.notices || []).filter(n => n.id !== id); save(); },
+    onUsers(cb) { return sub(() => cb(Object.entries(S.users).map(([uid, u]) => ({ uid, ...clone(u) })))); },
     onPosts(cb) { return sub(() => cb(clone(S.posts).sort((a, b) => b.createdAt - a.createdAt).slice(0, 50))); },
     async addPost({ title, body, anon, author, authorTitle }) {
       S.posts.push({ id: 'p' + Date.now().toString(36), uid: uidOf(), author, authorTitle, anon, title, body, likes: [], commentCount: 0, comments: [], createdAt: Date.now() });

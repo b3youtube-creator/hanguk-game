@@ -1,0 +1,23 @@
+# Actions 탭에서 직접 실행: 게임 아이디를 관리자로 지정 (공지 쓰기 권한)
+name: 관리자 지정
+on:
+  workflow_dispatch:
+    inputs:
+      id:
+        description: 관리자로 만들 게임 아이디
+        required: true
+jobs:
+  set-admin:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm i --no-save firebase-admin@13
+      - name: 관리자 지정
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          ID: ${{ inputs.id }}
+        run: |
+          printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"
+          GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json" node tools/set-admin.mjs "$ID"
