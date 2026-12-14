@@ -346,3 +346,27 @@ textarea{min-height:180px;resize:vertical}
 .scene-bar{position:absolute;z-index:3;left:12px;right:12px;bottom:calc(14px + var(--safe-b));display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:4px;border-radius:16px;background:rgba(255,255,255,.92);box-shadow:0 4px 16px rgba(0,0,0,.15)}
 .scene-bar button{height:44px;border-radius:12px;font-weight:700;font-size:15px;color:var(--ink);background:transparent}
 .scene-bar button.on{background:var(--blue);color:#fff;opacity:1}
+
+/* 낙서 노트 */
+.nb-write{background:rgba(255,255,255,.06);border-radius:16px;padding:12px;margin-bottom:16px}
+.nb-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:rgba(255,255,255,.08);border-radius:12px;padding:3px;margin-bottom:10px}
+.nb-tabs button{height:36px;border-radius:9px;color:#fff;font-weight:700;background:transparent}
+.nb-tabs button.on{background:#fff;color:var(--ink)}
+.nb-paper{border-radius:6px;box-shadow:0 3px 10px rgba(0,0,0,.25);background-image:repeating-linear-gradient(transparent 0 27px,rgba(0,0,0,.08) 27px 28px);overflow:hidden}
+.nb-paper textarea{display:block;width:100%;min-height:150px;background:transparent;border:0;padding:8px 12px;font:inherit;line-height:28px;color:#2b2433;resize:none}
+.nb-paper textarea[hidden],.nb-paper canvas[hidden]{display:none}
+.nb-paper canvas{display:block;width:100%;aspect-ratio:600/360;touch-action:none}
+.nb-tools{display:grid;gap:8px;margin-top:10px}
+.nb-colors,.nb-pens{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.nb-pens[hidden]{display:none}
+.nb-colors .sw,.nb-pens .sw{width:30px;height:30px}
+.nb-send{margin-top:10px;justify-content:space-between}
+.nb-anon{display:flex;align-items:center;gap:6px;font-size:14px}
+.nb-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.nb-note{color:#2b2433;border-radius:4px;padding:10px;box-shadow:0 3px 8px rgba(0,0,0,.25);transform:rotate(-.6deg);display:grid;gap:6px;align-content:start}
+.nb-note:nth-child(2n){transform:rotate(.8deg)}
+.nb-note img{width:100%;border-radius:2px;background:rgba(255,255,255,.4)}
+.nb-note p{margin:0;font-size:14px;line-height:1.45;white-space:pre-wrap;word-break:break-word}
+.nb-meta{display:flex;gap:6px;align-items:center;font-size:11px;color:rgba(43,36,51,.65)}
+.nb-meta span:first-child{font-weight:700;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nb-meta button{font-size:11px;color:#c0392b;background:none;padding:0}

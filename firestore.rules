@@ -41,6 +41,16 @@ service cloud.firestore {
       allow create, delete: if isAdmin();
     }
 
+    // 도서관 낙서 노트: 모두 읽고 씀. 지우기는 쓴 사람이나 관리자
+    match /notes/{mid} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid
+                    && request.resource.data.text is string && request.resource.data.text.size() <= 300
+                    && request.resource.data.drawing is string && request.resource.data.drawing.size() <= 300000
+                    && (request.resource.data.text.size() > 0 || request.resource.data.drawing.size() > 0);
+      allow delete: if signedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+    }
+
     // 게시글: 로그인한 사람만 읽고 씀. 수정은 공감·댓글 수만, 삭제는 글쓴이만
     match /posts/{pid} {
       allow read: if signedIn();

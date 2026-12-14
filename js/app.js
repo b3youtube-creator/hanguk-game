@@ -4,7 +4,7 @@ import { PLACES, MAP, ITEMS, COURSES, DAYS, COMMUNITY_NAME, SUBJECT_NAMES } from
 import { quizMenu, puzzleMenu, playQuiz } from './games.js';
 import { OPTIONS, LABELS, normalize, randomAvatar, canvasFor, draw as drawAvatar, W as AW, H as AH } from './avatar.js';
 import { openFieldScene } from './field.js';
-import { openMainHall, openLibrary, openCafe, openDorm, openClassroom, openHomework, openOffice, openShelf, progress, yearLabel } from './places.js';
+import { openMainHall, openLibrary, openCafe, openDorm, openClassroom, openHomework, openOffice, openShelf, openNotebook, progress, yearLabel } from './places.js';
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -46,7 +46,7 @@ const ctx = {
   passCourse: c => api.updateProfile(me.uid, { [`courses.${c.id}`]: 'passed' }),
   settings: () => settings, users: () => users,
   openClassroom: () => openClassroom(ctx), openHomework: () => openHomework(ctx), openOffice: () => openOffice(ctx),
-  openShelf: () => openShelf(ctx), quiz: () => quizMenu(ctx),
+  openShelf: () => openShelf(ctx), quiz: () => quizMenu(ctx), openNotebook: () => openNotebook(ctx),
   exam: c => playQuiz(ctx, { subject: c.subject, exam: c }),
   shop: id => renderShop(id),
 };

@@ -135,6 +135,7 @@ export function openLibrary(ctx) {
     spots: [
       { label: '서가 (책 읽기)', x: 14, y: 20, w: 32, h: 30, go: () => ctx.openShelf() },
       { label: '자습실 퀴즈', x: 3, y: 64, w: 30, h: 14, go: () => ctx.quiz() },
+      { label: '낙서 노트', x: 58, y: 24, w: 32, h: 26, go: () => ctx.openNotebook() },
     ],
     actors: [{ av: normalize(pf.avatar), x: 55, y: 80, me: true }],
   });
@@ -409,5 +410,87 @@ export function openOffice(ctx) {
       <div class="assign">${users.map(u => { const p = progress(u, maxYear); return `<div class="assign-row"><span>${esc(dn(u))}</span><span class="muted-w">${yearLabel(p)} · ${p.credits}학점</span></div>`; }).join('')}</div>` : ''}`);
   b.querySelectorAll('[data-y]').forEach(el => el.onclick = async () => {
     try { await ctx.api.setSettings({ maxYear: +el.dataset.y }); ctx.toast(`${el.dataset.y}학년까지 열었어요`); setTimeout(() => openOffice(ctx), 200); } catch (e) { ctx.toast(e.message); }
+  });
+}
+
+/* ---------- 도서관 낙서 노트 ---------- */
+const NOTE_COLORS = ['#fff7c2', '#ffd9e2', '#d7f0ff', '#dff5d8', '#efe3ff'];
+const PENS = ['#2b2433', '#e2333f', '#2f6fe0', '#2f9a5a', '#f0a020'];
+let noteUnsub = null;
+export function openNotebook(ctx) {
+  const b = ctx.openFull();
+  const pf = ctx.profile(), meUid = ctx.me().uid, admin = pf.role === 'admin';
+  let mode = 'text', color = 0, pen = 0, anon = false;
+  b.innerHTML = `
+    <div class="ghead"><span class="gtitle">낙서 노트</span><button class="icon-btn" data-x aria-label="닫기">✕</button></div>
+    <div class="nb-write">
+      <div class="nb-tabs"><button data-m="text" class="on">메모·쪽지</button><button data-m="draw">낙서</button></div>
+      <div class="nb-paper" id="nbPaper">
+        <textarea id="nbText" maxlength="300" placeholder="친구들에게 남기고 싶은 말을 적어 보세요"></textarea>
+        <canvas id="nbCv" width="600" height="360" hidden></canvas>
+      </div>
+      <div class="nb-tools">
+        <div class="nb-colors" id="nbColors">${NOTE_COLORS.map((c, i) => `<button class="sw ${i === 0 ? 'on' : ''}" data-c="${i}" style="background:${c}" aria-label="종이 색 ${i + 1}"></button>`).join('')}</div>
+        <div class="nb-pens" id="nbPens" hidden>${PENS.map((c, i) => `<button class="sw ${i === 0 ? 'on' : ''}" data-p="${i}" style="background:${c}" aria-label="펜 색 ${i + 1}"></button>`).join('')}<button class="btn small" data-clear>지우기</button></div>
+      </div>
+      <div class="row nb-send"><label class="nb-anon"><input type="checkbox" id="nbAnon"> 익명</label><button class="btn primary" data-send>노트에 붙이기</button></div>
+    </div>
+    <div class="nb-list" id="nbList"><p class="muted-w">불러오는 중…</p></div>`;
+  const close = () => { if (noteUnsub) { noteUnsub(); noteUnsub = null; } openLibrary(ctx); };
+  b.querySelector('[data-x]').onclick = close;
+  const paper = b.querySelector('#nbPaper'), ta = b.querySelector('#nbText'), cv = b.querySelector('#nbCv'), g = cv.getContext('2d');
+  let drawn = false;
+  const paintPaper = () => { paper.style.background = NOTE_COLORS[color]; };
+  paintPaper();
+  b.querySelectorAll('[data-m]').forEach(el => el.onclick = () => {
+    mode = el.dataset.m;
+    b.querySelectorAll('[data-m]').forEach(x => x.classList.toggle('on', x === el));
+    ta.hidden = mode !== 'text'; cv.hidden = mode !== 'draw'; b.querySelector('#nbPens').hidden = mode !== 'draw';
+  });
+  b.querySelectorAll('[data-c]').forEach(el => el.onclick = () => { color = +el.dataset.c; b.querySelectorAll('[data-c]').forEach(x => x.classList.toggle('on', x === el)); paintPaper(); });
+  b.querySelectorAll('[data-p]').forEach(el => el.onclick = () => { pen = +el.dataset.p; b.querySelectorAll('[data-p]').forEach(x => x.classList.toggle('on', x === el)); });
+  b.querySelector('[data-clear]').onclick = () => { g.clearRect(0, 0, cv.width, cv.height); drawn = false; };
+  // 손가락·마우스로 그리기
+  let last = null;
+  const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * cv.width / r.width, (e.clientY - r.top) * cv.height / r.height]; };
+  cv.style.touchAction = 'none';
+  cv.onpointerdown = e => { cv.setPointerCapture(e.pointerId); last = pos(e); g.fillStyle = PENS[pen]; g.beginPath(); g.arc(last[0], last[1], 3, 0, 7); g.fill(); drawn = true; };
+  cv.onpointermove = e => {
+    if (!last) return;
+    const p = pos(e);
+    g.strokeStyle = PENS[pen]; g.lineWidth = 6; g.lineCap = 'round'; g.lineJoin = 'round';
+    g.beginPath(); g.moveTo(last[0], last[1]); g.lineTo(p[0], p[1]); g.stroke(); last = p; drawn = true;
+  };
+  cv.onpointerup = cv.onpointercancel = () => { last = null; };
+  b.querySelector('#nbAnon').onchange = e => { anon = e.target.checked; };
+  b.querySelector('[data-send]').onclick = async e => {
+    const text = mode === 'text' ? ta.value.trim() : '';
+    let drawing = '';
+    if (mode === 'draw') {
+      if (!drawn) return ctx.toast('먼저 낙서를 그려 주세요');
+      // 작게 줄여서 저장
+      const s = document.createElement('canvas'); s.width = 300; s.height = 180;
+      s.getContext('2d').drawImage(cv, 0, 0, 300, 180);
+      drawing = s.toDataURL('image/png');
+    } else if (!text) return ctx.toast('내용을 적어 주세요');
+    e.target.disabled = true;
+    try {
+      await ctx.api.addNote({ text, drawing, color, anon, author: dn(ctx.profile()) });
+      ta.value = ''; g.clearRect(0, 0, cv.width, cv.height); drawn = false;
+      ctx.toast('노트에 붙였어요');
+    } catch (x) { ctx.toast(x.message); }
+    e.target.disabled = false;
+  };
+  if (noteUnsub) noteUnsub();
+  noteUnsub = ctx.api.onNotes(list => {
+    const box = b.querySelector('#nbList'); if (!box || !box.isConnected) return;
+    box.innerHTML = list.length ? list.map(n => `
+      <article class="nb-note" style="background:${NOTE_COLORS[n.color] || NOTE_COLORS[0]}">
+        ${n.drawing ? `<img src="${esc(n.drawing)}" alt="낙서">` : ''}
+        ${n.text ? `<p>${esc(n.text)}</p>` : ''}
+        <div class="nb-meta"><span>${n.anon ? '익명' : esc(n.author)}</span><span>${new Date(n.createdAt).toLocaleDateString('ko-KR', { month: 'numeric', day: 'numeric' })}</span>
+          ${n.uid === meUid || admin ? `<button data-del="${esc(n.id)}">지우기</button>` : ''}</div>
+      </article>`).join('') : '<p class="muted-w">아직 아무도 안 적었어요. 첫 낙서를 남겨 보세요!</p>';
+    box.querySelectorAll('[data-del]').forEach(el => el.onclick = () => ctx.api.deleteNote(el.dataset.del).catch(x => ctx.toast(x.message)));
   });
 }
