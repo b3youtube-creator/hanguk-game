@@ -70,7 +70,7 @@ h1,h2,h3{margin:0;line-height:1.15}
 .view{position:absolute;inset:0;display:none}
 .view.show{display:block}
 
-.campus-scroll{position:absolute;inset:0;overflow-x:hidden;overflow-y:auto;scrollbar-width:none;background:linear-gradient(#4e94ec,#80bafc);cursor:grab;overscroll-behavior:contain;display:flex;flex-direction:column;container-type:size}
+.campus-scroll{position:absolute;inset:0;overflow-x:hidden;overflow-y:auto;scrollbar-width:none;background:linear-gradient(#5a9ae8 50%,#5f8f45 50%);cursor:grab;overscroll-behavior:none;-webkit-overflow-scrolling:auto;display:flex;flex-direction:column;container-type:size}
 .campus-scroll.drag{cursor:grabbing}
 .campus-scroll::-webkit-scrollbar{display:none}
 .campus{position:relative;width:max(100%,100cqh * 1.1 * 941 / 1672);aspect-ratio:941/1672;margin-top:auto;flex:none;align-self:center}
