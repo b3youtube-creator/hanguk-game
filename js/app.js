@@ -263,9 +263,11 @@ function openCommunity(tab) {
   $$('.tabbar button').forEach(b => b.classList.toggle('on', b.dataset.tab === 'community'));
   if (c.hidden) {
     c.hidden = false;
-    const sp = $('#commSplash'); sp.classList.remove('out');
-    const skip = () => sp.classList.add('out');
-    sp.onclick = skip; setTimeout(skip, 2000);
+    // 입장 로고 2초 뒤 사라짐 (애니메이션이 꺼진 기기에서도 확실히 숨김)
+    const sp = $('#commSplash'); sp.hidden = false; sp.classList.remove('out');
+    clearTimeout(sp._t1); clearTimeout(sp._t2);
+    const skip = () => { sp.classList.add('out'); clearTimeout(sp._t2); sp._t2 = setTimeout(() => { sp.hidden = true; }, 380); };
+    sp.onclick = skip; sp._t1 = setTimeout(skip, 2000);
   }
   if (!postsUnsub) {
     postsUnsub = api.onPosts(p => { posts = p; if (curCtab === 'board') renderBoard(); });
