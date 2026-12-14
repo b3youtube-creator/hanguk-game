@@ -1,0 +1,109 @@
+// Firebase 백엔드: 친구들 모두가 같은 데이터를 봄
+const V = '13.5.0';
+const base = `https://www.gstatic.com/firebasejs/${V}`;
+
+export async function createFirebaseApi(config, emailDomain) {
+  const { initializeApp } = await import(`${base}/firebase-app.js`);
+  const A = await import(`${base}/firebase-auth.js`);
+  const F = await import(`${base}/firebase-firestore.js`);
+
+  const app = initializeApp(config);
+  const auth = A.getAuth(app);
+  await A.setPersistence(auth, A.browserLocalPersistence); // 이 기기에서 로그인 유지
+  const db = F.getFirestore(app);
+  const email = id => `${id}@${emailDomain}`;
+  const userRef = uid => F.doc(db, 'users', uid);
+  const now = () => F.serverTimestamp();
+  const ms = t => (t && t.toMillis ? t.toMillis() : Date.now());
+
+  const errMsg = e => {
+    const c = e && e.code || '';
+    if (c.includes('invalid-credential') || c.includes('wrong-password') || c.includes('user-not-found')) return '아이디 또는 비밀번호가 맞지 않아요.';
+    if (c.includes('email-already-in-use')) return '이미 있는 아이디예요.';
+    if (c.includes('weak-password')) return '비밀번호는 6자 이상이어야 해요.';
+    if (c.includes('too-many-requests')) return '시도가 너무 많아요. 잠시 후 다시 해 주세요.';
+    if (c.includes('network')) return '인터넷 연결을 확인해 주세요.';
+    return '문제가 생겼어요. 다시 시도해 주세요.';
+  };
+  const wrap = fn => async (...a) => { try { return await fn(...a); } catch (e) { console.error(e); throw new Error(e.userMessage || errMsg(e)); } };
+
+  let me = null;
+  return {
+    mode: 'online',
+    onAuth(cb) {
+      return A.onAuthStateChanged(auth, u => {
+        me = u ? { uid: u.uid, id: (u.email || '').split('@')[0] } : null;
+        cb(me);
+      });
+    },
+    register: wrap(async (id, pw) => {
+      const cred = await A.createUserWithEmailAndPassword(auth, email(id), pw);
+      await F.setDoc(userRef(cred.user.uid), {
+        id, coins: 100, inventory: {}, owned: [], title: '', courses: {}, createdAt: now(),
+      });
+    }),
+    login: wrap(async (id, pw) => { await A.signInWithEmailAndPassword(auth, email(id), pw); }),
+    logout: () => A.signOut(auth),
+
+    onProfile(uid, cb) {
+      return F.onSnapshot(userRef(uid), s => { if (s.exists()) cb({ uid, ...s.data() }); });
+    },
+    updateProfile: wrap(async (uid, patch) => { await F.updateDoc(userRef(uid), patch); }),
+    addCoins: wrap(async (uid, n) => { await F.updateDoc(userRef(uid), { coins: F.increment(n) }); }),
+    buyItem: wrap(async (uid, item) => {
+      await F.runTransaction(db, async tx => {
+        const s = await tx.get(userRef(uid));
+        const d = s.data();
+        if ((d.coins || 0) < item.price) { const e = new Error(); e.userMessage = '코인이 모자라요.'; throw e; }
+        const patch = { coins: d.coins - item.price };
+        if (item.type === 'consumable') {
+          const key = item.same || item.id;
+          patch[`inventory.${key}`] = ((d.inventory || {})[key] || 0) + 1;
+        } else {
+          if ((d.owned || []).includes(item.id)) { const e = new Error(); e.userMessage = '이미 가지고 있어요.'; throw e; }
+          patch.owned = [...(d.owned || []), item.id];
+        }
+        tx.update(userRef(uid), patch);
+      });
+    }),
+    useItem: wrap(async (uid, key) => {
+      await F.runTransaction(db, async tx => {
+        const d = (await tx.get(userRef(uid))).data();
+        const n = (d.inventory || {})[key] || 0;
+        if (n < 1) return;
+        tx.update(userRef(uid), { [`inventory.${key}`]: n - 1 });
+      });
+    }),
+    onRanking(cb) {
+      const q = F.query(F.collection(db, 'users'), F.orderBy('coins', 'desc'), F.limit(10));
+      return F.onSnapshot(q, s => cb(s.docs.map(d => ({ uid: d.id, ...d.data() }))));
+    },
+
+    onPosts(cb) {
+      const q = F.query(F.collection(db, 'posts'), F.orderBy('createdAt', 'desc'), F.limit(50));
+      return F.onSnapshot(q, s => cb(s.docs.map(d => ({ id: d.id, ...d.data(), createdAt: ms(d.data().createdAt) }))));
+    },
+    addPost: wrap(async ({ title, body, anon, author, authorTitle }) => {
+      await F.addDoc(F.collection(db, 'posts'), {
+        uid: me.uid, author, authorTitle: authorTitle || '', anon: !!anon, title, body,
+        likes: [], commentCount: 0, createdAt: now(),
+      });
+    }),
+    toggleLike: wrap(async (pid, liked) => {
+      await F.updateDoc(F.doc(db, 'posts', pid), { likes: liked ? F.arrayRemove(me.uid) : F.arrayUnion(me.uid) });
+    }),
+    deletePost: wrap(async pid => { await F.deleteDoc(F.doc(db, 'posts', pid)); }),
+    onComments(pid, cb) {
+      const q = F.query(F.collection(db, 'posts', pid, 'comments'), F.orderBy('createdAt', 'asc'), F.limit(200));
+      return F.onSnapshot(q, s => cb(s.docs.map(d => ({ id: d.id, ...d.data(), createdAt: ms(d.data().createdAt) }))));
+    },
+    addComment: wrap(async (pid, { body, anon, author, authorTitle }) => {
+      const b = F.writeBatch(db);
+      b.set(F.doc(F.collection(db, 'posts', pid, 'comments')), {
+        uid: me.uid, author, authorTitle: authorTitle || '', anon: !!anon, body, createdAt: now(),
+      });
+      b.update(F.doc(db, 'posts', pid), { commentCount: F.increment(1) });
+      await b.commit();
+    }),
+  };
+}

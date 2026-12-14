@@ -1,0 +1,91 @@
+// 체험 모드: Firebase 설정 전, 이 기기(브라우저)에만 저장
+const KEY = 'hanguk-demo-v1';
+const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
+let S = Object.assign({ users: {}, accounts: {}, posts: [], session: null }, load());
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} emit(); };
+
+const subs = new Set();
+const sub = fn => { subs.add(fn); queueMicrotask(() => subs.has(fn) && fn()); return () => subs.delete(fn); };
+function emit() { queueMicrotask(() => { for (const f of [...subs]) if (subs.has(f)) f(); }); }
+
+async function hash(s) {
+  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
+  return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+}
+const fail = m => { throw new Error(m); };
+const uidOf = () => S.session;
+const clone = o => JSON.parse(JSON.stringify(o));
+
+export function createLocalApi() {
+  return {
+    mode: 'demo',
+    onAuth(cb) {
+      let last;
+      return sub(() => {
+        const u = S.session ? { uid: S.session, id: S.users[S.session]?.id } : null;
+        const k = u && u.uid;
+        if (k !== last) { last = k; cb(u); }
+      });
+    },
+    async register(id, pw) {
+      if (S.accounts[id]) fail('이미 있는 아이디예요.');
+      if (pw.length < 6) fail('비밀번호는 6자 이상이어야 해요.');
+      const uid = 'u' + Date.now().toString(36);
+      S.accounts[id] = { uid, pw: await hash(pw) };
+      S.users[uid] = { id, coins: 100, inventory: {}, owned: [], title: '', courses: {}, createdAt: Date.now() };
+      S.session = uid; save();
+    },
+    async login(id, pw) {
+      const a = S.accounts[id];
+      if (!a || a.pw !== await hash(pw)) fail('아이디 또는 비밀번호가 맞지 않아요.');
+      S.session = a.uid; save();
+    },
+    async logout() { S.session = null; save(); },
+
+    onProfile(uid, cb) { return sub(() => S.users[uid] && cb({ uid, ...clone(S.users[uid]) })); },
+    async updateProfile(uid, patch) {
+      const u = S.users[uid];
+      for (const [k, v] of Object.entries(patch)) {
+        const p = k.split('.'); let o = u;
+        while (p.length > 1) { const s = p.shift(); o = o[s] = o[s] || {}; }
+        o[p[0]] = v;
+      }
+      save();
+    },
+    async addCoins(uid, n) { S.users[uid].coins += n; save(); },
+    async buyItem(uid, item) {
+      const u = S.users[uid];
+      if (u.coins < item.price) fail('코인이 모자라요.');
+      if (item.type === 'consumable') {
+        const k = item.same || item.id;
+        u.inventory[k] = (u.inventory[k] || 0) + 1;
+      } else {
+        if (u.owned.includes(item.id)) fail('이미 가지고 있어요.');
+        u.owned.push(item.id);
+      }
+      u.coins -= item.price; save();
+    },
+    async useItem(uid, k) { const u = S.users[uid]; if ((u.inventory[k] || 0) > 0) { u.inventory[k]--; save(); } },
+    onRanking(cb) {
+      return sub(() => cb(Object.entries(S.users).map(([uid, u]) => ({ uid, ...u })).sort((a, b) => b.coins - a.coins).slice(0, 10)));
+    },
+
+    onPosts(cb) { return sub(() => cb(clone(S.posts).sort((a, b) => b.createdAt - a.createdAt).slice(0, 50))); },
+    async addPost({ title, body, anon, author, authorTitle }) {
+      S.posts.push({ id: 'p' + Date.now().toString(36), uid: uidOf(), author, authorTitle, anon, title, body, likes: [], commentCount: 0, comments: [], createdAt: Date.now() });
+      save();
+    },
+    async toggleLike(pid, liked) {
+      const p = S.posts.find(x => x.id === pid); if (!p) return;
+      p.likes = liked ? p.likes.filter(x => x !== uidOf()) : [...new Set([...p.likes, uidOf()])];
+      save();
+    },
+    async deletePost(pid) { S.posts = S.posts.filter(p => p.id !== pid); save(); },
+    onComments(pid, cb) { return sub(() => { const p = S.posts.find(x => x.id === pid); cb(p ? clone(p.comments) : []); }); },
+    async addComment(pid, { body, anon, author, authorTitle }) {
+      const p = S.posts.find(x => x.id === pid); if (!p) return;
+      p.comments.push({ id: 'c' + Date.now().toString(36), uid: uidOf(), author, authorTitle, anon, body, createdAt: Date.now() });
+      p.commentCount = p.comments.length; save();
+    },
+  };
+}

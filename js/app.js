@@ -1,0 +1,420 @@
+import { firebaseConfig, EMAIL_DOMAIN } from './config.js';
+import { createLocalApi } from './api-local.js';
+import { PLACES, ITEMS, COURSES, DAYS, COMMUNITY_NAME, SUBJECT_NAMES } from './data.js';
+import { quizMenu, puzzleMenu, playQuiz } from './games.js';
+
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const itemById = id => ITEMS.find(i => i.id === id);
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const ago = t => {
+  const s = (Date.now() - t) / 1000;
+  if (s < 60) return '방금';
+  if (s < 3600) return `${s / 60 | 0}분 전`;
+  if (s < 86400) return `${s / 3600 | 0}시간 전`;
+  const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()}`;
+};
+
+let api, me = null, profile = null, unsubs = [];
+const titleOf = p => { const t = itemById(p?.title); return t ? t.name.replace('칭호: ', '') : ''; };
+
+/* ---------- 공용 UI ---------- */
+let toastT;
+function toast(msg) {
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2000);
+}
+function openSheet(html) { $('#sheetBody').innerHTML = html; $('#sheet').hidden = false; return $('#sheetBody'); }
+function closeSheet() { $('#sheet').hidden = true; $('#sheetBody').innerHTML = ''; }
+function openFull() { closeSheet(); $('#full').hidden = false; return $('#fullBody'); }
+function closeFull() { $('#full').hidden = true; $('#fullBody').innerHTML = ''; }
+$('#sheetX').onclick = closeSheet;
+$('#sheet').onclick = e => { if (e.target.id === 'sheet') closeSheet(); };
+
+async function earn(n) {
+  try { await api.addCoins(me.uid, n); const c = $('.coin-chip'); c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump'); }
+  catch (e) { toast(e.message); }
+}
+const ctx = {
+  get api() { return api; }, me: () => me, profile: () => profile || {},
+  openFull, closeFull, toast, earn,
+  passCourse: c => api.updateProfile(me.uid, { [`courses.${c.id}`]: 'passed' }),
+};
+
+/* ---------- 시작 ---------- */
+async function boot() {
+  const t0 = Date.now();
+  if (firebaseConfig) {
+    try {
+      const { createFirebaseApi } = await import('./api-firebase.js');
+      api = await createFirebaseApi(firebaseConfig, EMAIL_DOMAIN);
+    } catch (e) {
+      console.error(e);
+      $('#splash').insertAdjacentHTML('beforeend', '<p class="err">서버에 연결하지 못했어요. 인터넷을 확인하고 새로고침해 주세요.</p>');
+      return;
+    }
+  } else {
+    api = createLocalApi();
+    $('#demoNote').hidden = false;
+  }
+  let first = true;
+  api.onAuth(async u => {
+    if (first) { first = false; const wait = 1400 - (Date.now() - t0); if (wait > 0) await new Promise(r => setTimeout(r, wait)); }
+    unsubs.forEach(f => f && f()); unsubs = [];
+    me = u;
+    if (u) enterApp(); else showScreen('login');
+  });
+}
+function showScreen(id) { $$('.screen').forEach(s => s.classList.toggle('show', s.id === id)); }
+
+/* ---------- 01 로그인 ---------- */
+let signup = false;
+$('#toggleMode').onclick = () => {
+  signup = !signup;
+  $('#loginTitle').textContent = signup ? '처음 오셨네요! 아이디를 만들어요' : '로그인';
+  $('#loginBtn').textContent = signup ? '가입하고 시작하기' : '로그인';
+  $('#toggleMode').textContent = signup ? '이미 아이디가 있어요' : '처음이에요? 가입하기';
+  $('#lpw').autocomplete = signup ? 'new-password' : 'current-password';
+  $('#loginErr').textContent = '';
+};
+$('#loginForm').onsubmit = async e => {
+  e.preventDefault();
+  const id = $('#lid').value.trim().toLowerCase(), pw = $('#lpw').value;
+  const err = $('#loginErr');
+  if (!/^[a-z0-9_]{3,16}$/.test(id)) { err.textContent = '아이디는 영문 소문자·숫자·_ 3~16자로 해 주세요.'; return; }
+  if (pw.length < 6) { err.textContent = '비밀번호는 6자 이상이어야 해요.'; return; }
+  err.textContent = ''; $('#loginBtn').disabled = true;
+  try { signup ? await api.register(id, pw) : await api.login(id, pw); $('#lpw').value = ''; }
+  catch (x) { err.textContent = x.message; }
+  finally { $('#loginBtn').disabled = false; }
+};
+
+/* ---------- 02 메인 ---------- */
+function enterApp() {
+  showScreen('app');
+  setTab('home');
+  renderCampus();
+  unsubs.push(api.onProfile(me.uid, p => {
+    profile = p;
+    $('#hudName').textContent = p.id || me.id;
+    $('#hudTitle').textContent = titleOf(p);
+    $('#hudCoins').textContent = (p.coins || 0).toLocaleString();
+    if ($('#view-me').classList.contains('show')) renderMe();
+    if (!$('#community').hidden && curCtab === 'timetable') renderTimetable();
+    if (!$('#community').hidden && curCtab === 'games') renderGames();
+    if (openShop) renderShop(openShop);
+  }));
+}
+
+function renderCampus() {
+  const c = $('#campus');
+  c.querySelectorAll('.spot').forEach(s => s.remove());
+  c.insertAdjacentHTML('beforeend', PLACES.map(p =>
+    `<button class="spot" data-place="${p.id}" style="left:${p.x}%;top:${p.y}%;width:${p.w}%;height:${p.h}%" aria-label="${p.name}"><span class="pin">${p.name}</span></button>`).join(''));
+  c.querySelectorAll('.spot').forEach(el => el.onclick = () => openPlace(PLACES.find(p => p.id === el.dataset.place)));
+  // 가로로 넘치면 가운데부터 보이게
+  requestAnimationFrame(() => { const s = $('#campusScroll'); s.scrollTop = s.scrollHeight; });
+}
+
+function placeThumb(p) {
+  // 캠퍼스 그림에서 해당 건물 부분을 잘라 보여 줌
+  const bs = `${100 / p.w * 100}% ${100 / p.h * 100}%`;
+  const bp = `${p.x / (100 - p.w || 1) * 100}% ${p.y / (100 - p.h || 1) * 100}%`;
+  return `<div class="place-thumb" style="--bs:${bs};--bp:${bp}"></div>`;
+}
+
+function openPlace(p) {
+  if (p.action === 'shop') return renderShop(p.shop, p);
+  const btn = { timetable: '시간표 보기', room: '내 방 들어가기', quiz: '퀴즈 풀기', puzzle: '퍼즐 하기' }[p.action];
+  const b = openSheet(`
+    <div class="place-head">${placeThumb(p)}<div><h2>${p.name}</h2><div class="muted">${p.desc}</div></div></div>
+    <button class="btn primary wide" data-go>${btn}</button>`);
+  b.querySelector('[data-go]').onclick = () => {
+    if (p.action === 'quiz') quizMenu(ctx);
+    else if (p.action === 'puzzle') puzzleMenu(ctx);
+    else if (p.action === 'room') renderRoom();
+    else if (p.action === 'timetable') { closeSheet(); openCommunity('timetable'); }
+  };
+}
+
+/* 상점 (편의점, 카페) */
+let openShop = null;
+function renderShop(shop, place = PLACES.find(p => p.shop === shop)) {
+  openShop = shop;
+  const owned = new Set(profile?.owned || []);
+  const inv = profile?.inventory || {};
+  const b = openSheet(`
+    <div class="place-head">${placeThumb(place)}<div><h2>${place.name}</h2><div class="muted">${place.desc}</div></div></div>
+    <div class="row" style="margin-bottom:12px"><span class="muted">내 코인</span><span class="price"><span class="coin-dot"></span>${(profile?.coins || 0).toLocaleString()}</span></div>
+    <div class="shop-grid">${ITEMS.filter(i => i.shop === shop).map(i => {
+      const have = i.type === 'consumable' ? (inv[i.same || i.id] || 0) : owned.has(i.id);
+      return `<div class="item"><div class="ic">${i.icon}</div><b>${esc(i.name)}</b><small>${esc(i.effect)}</small>
+        <div class="row"><span class="price"><span class="coin-dot"></span>${i.price}</span>
+        ${i.type !== 'consumable' && have ? '<span class="tag">보유</span>' : `<button class="btn primary small" data-buy="${i.id}">사기</button>`}</div>
+        ${i.type === 'consumable' && have ? `<small>가진 개수 ${have}</small>` : ''}</div>`;
+    }).join('')}</div>`);
+  b.querySelectorAll('[data-buy]').forEach(el => el.onclick = async () => {
+    const it = itemById(el.dataset.buy);
+    el.disabled = true;
+    try {
+      await api.buyItem(me.uid, it);
+      toast(`${it.name} 샀어요!`);
+      if (it.type === 'title' && !profile.title) await api.updateProfile(me.uid, { title: it.id });
+    } catch (e) { toast(e.message); el.disabled = false; }
+  });
+  const obs = new MutationObserver(() => { if ($('#sheet').hidden) { openShop = null; obs.disconnect(); } });
+  obs.observe($('#sheet'), { attributes: true });
+}
+
+/* 기숙사 */
+const DECOR_POS = { lamp: 'left:14%;bottom:24%', plant: 'left:42%;bottom:12%', poster: 'left:46%;top:12%;font-size:44px', cat: 'right:14%;bottom:26%' };
+function renderRoom() {
+  const owned = (profile?.owned || []).filter(id => itemById(id)?.type === 'decor');
+  const b = openSheet(`
+    <h2>${esc(profile?.id || '')}의 방</h2>
+    <p class="muted" style="margin-top:0">편의점과 카페에서 산 물건이 여기 놓여요.</p>
+    <div class="room"><div class="win"></div><div class="desk"></div><div class="bed"></div>
+      ${owned.map(id => `<span class="deco" style="${DECOR_POS[id] || ''}">${itemById(id).icon}</span>`).join('')}</div>
+    ${owned.length ? '' : '<p class="muted">아직 아무것도 없어요. 화분이나 포스터를 사 보세요.</p>'}`);
+  return b;
+}
+
+/* ---------- 탭 ---------- */
+function setTab(t) {
+  $$('.tabbar button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
+  if (t === 'community') { openCommunity(); return; }
+  closeCommunity();
+  $('#view-home').classList.toggle('show', t === 'home');
+  $('#view-me').classList.toggle('show', t === 'me');
+  if (t === 'me') renderMe();
+}
+$$('.tabbar button').forEach(b => b.onclick = () => setTab(b.dataset.tab));
+
+/* ---------- 개인 탭 ---------- */
+let rankUnsub = null, ranking = [];
+function renderMe() {
+  if (!profile) return;
+  if (!rankUnsub) {
+    rankUnsub = () => {};
+    const off = api.onRanking(r => { ranking = r; if ($('#view-me').classList.contains('show')) renderMe(); });
+    rankUnsub = off;
+    unsubs.push(() => { off && off(); rankUnsub = null; });
+  }
+  const courses = profile.courses || {};
+  const passed = COURSES.filter(c => courses[c.id] === 'passed');
+  const enrolled = COURSES.filter(c => courses[c.id] === 'enrolled');
+  const credits = passed.reduce((s, c) => s + c.credit, 0);
+  const maxCredits = COURSES.reduce((s, c) => s + c.credit, 0);
+  const titles = (profile.owned || []).filter(id => itemById(id)?.type === 'title');
+  const inv = Object.entries(profile.inventory || {}).filter(([, n]) => n > 0);
+  const checked = profile.lastCheckin === today();
+  $('#meBody').innerHTML = `
+    <div class="card profile"><div class="avatar">${esc((profile.id || '?')[0].toUpperCase())}</div>
+      <div><b>${esc(profile.id)}</b> ${titleOf(profile) ? `<span class="title-chip">${esc(titleOf(profile))}</span>` : ''}<div class="muted">한국대학교 재학생</div></div></div>
+    <div class="card stats">
+      <div class="stat"><b>${credits}</b><span>이수 학점</span></div>
+      <div class="stat"><b>${(profile.coins || 0).toLocaleString()}</b><span>코인</span></div>
+      <div class="stat"><b>${enrolled.length}</b><span>수강 중</span></div>
+    </div>
+    <div class="card">
+      <div class="row"><h3 style="margin:0">오늘 출석</h3><button class="btn ${checked ? '' : 'gold'} small" id="checkin" ${checked ? 'disabled' : ''}>${checked ? '출석 완료' : '출석하고 20코인'}</button></div>
+    </div>
+    <div class="card">
+      <h3>학점 (${credits} / ${maxCredits})</h3>
+      <div class="bar"><i style="width:${credits / maxCredits * 100}%"></i></div>
+      <ul class="list" style="margin-top:12px">${passed.length ? passed.map(c => `<li><span>${esc(c.name)}</span><span class="tag">${c.credit}학점 이수</span></li>`).join('') : '<li class="muted">아직 이수한 과목이 없어요. 시간표에서 수강 신청하고 시험을 보세요.</li>'}</ul>
+    </div>
+    <div class="card"><h3>칭호</h3>
+      ${titles.length ? `<div class="chips">${['', ...titles].map(id => `<button class="chip ${profile.title === id ? 'on' : ''}" data-title="${id}">${id ? esc(itemById(id).name.replace('칭호: ', '')) : '없음'}</button>`).join('')}</div>` : '<p class="muted" style="margin:0">카페에서 칭호를 살 수 있어요.</p>'}
+    </div>
+    <div class="card"><h3>가방</h3>
+      ${inv.length ? `<ul class="list">${inv.map(([k, n]) => { const it = itemById(k); return `<li><span>${it.icon} ${esc(it.name)}</span><span class="muted">${n}개</span></li>`; }).join('')}</ul>` : '<p class="muted" style="margin:0">비어 있어요. 편의점에 가 보세요.</p>'}
+    </div>
+    <div class="card"><h3>코인 랭킹</h3>
+      <ol class="list rank">${ranking.map(r => `<li class="${r.uid === me.uid ? 'me-row' : ''}"><span style="flex:1">${esc(r.id)}${r.title ? ` <span class="title-chip">${esc(titleOf(r))}</span>` : ''}</span><span class="price"><span class="coin-dot"></span>${(r.coins || 0).toLocaleString()}</span></li>`).join('')}</ol>
+    </div>
+    <button class="btn ghost wide" id="logout">로그아웃</button>
+    ${api.mode === 'demo' ? '<p class="demo-note">체험 모드: 아직 서버 연결 전이라 이 기기에만 저장돼요.</p>' : ''}`;
+  $('#checkin').onclick = async () => {
+    $('#checkin').disabled = true;
+    await api.updateProfile(me.uid, { lastCheckin: today() }); await earn(20); toast('출석 완료! +20코인');
+  };
+  $$('[data-title]').forEach(el => el.onclick = () => api.updateProfile(me.uid, { title: el.dataset.title }));
+  $('#logout').onclick = () => { closeCommunity(); api.logout(); };
+}
+
+/* ---------- 커뮤니티 앱 ---------- */
+let curCtab = 'board', postsUnsub = null, posts = [], boardView = { v: 'list' };
+$('#commName').textContent = COMMUNITY_NAME;
+$('#commTitle').textContent = COMMUNITY_NAME;
+$('#commClose').onclick = () => setTab('home');
+
+function openCommunity(tab) {
+  const c = $('#community');
+  $$('.tabbar button').forEach(b => b.classList.toggle('on', b.dataset.tab === 'community'));
+  if (c.hidden) {
+    c.hidden = false;
+    const sp = $('#commSplash'); sp.classList.remove('out');
+    const skip = () => sp.classList.add('out');
+    sp.onclick = skip; setTimeout(skip, 2000);
+  }
+  if (!postsUnsub) {
+    postsUnsub = api.onPosts(p => { posts = p; if (curCtab === 'board') renderBoard(); });
+    unsubs.push(() => { postsUnsub && postsUnsub(); postsUnsub = null; });
+  }
+  setCtab(tab || curCtab);
+}
+function closeCommunity() { $('#community').hidden = true; }
+function setCtab(t) {
+  curCtab = t;
+  $$('.comm-tabs button').forEach(b => b.classList.toggle('on', b.dataset.ctab === t));
+  $$('.ctab').forEach(el => el.classList.toggle('show', el.id === 'ctab-' + t));
+  if (t === 'board') renderBoard();
+  if (t === 'games') renderGames();
+  if (t === 'timetable') renderTimetable();
+}
+$$('.comm-tabs button').forEach(b => b.onclick = () => setCtab(b.dataset.ctab));
+
+/* 자유게시판 */
+function authorLabel(x, opUid, anonMap) {
+  if (!x.anon) return { name: x.author, sub: x.authorTitle ? titleOf({ title: x.authorTitle }) : '' };
+  if (x.uid === opUid) return { name: '익명(글쓴이)', op: true };
+  if (!anonMap.has(x.uid)) anonMap.set(x.uid, anonMap.size + 1);
+  return { name: `익명${anonMap.get(x.uid)}` };
+}
+let commentsUnsub = null;
+function renderBoard() {
+  const root = $('#postList');
+  $('#writeBtn').hidden = boardView.v !== 'list';
+  if (boardView.v === 'list') {
+    if (commentsUnsub) { commentsUnsub(); commentsUnsub = null; }
+    root.innerHTML = posts.length ? posts.map(p => `
+      <button class="post" data-pid="${esc(p.id)}">
+        <h4>${esc(p.title)}</h4><p>${esc(p.body)}</p>
+        <div class="meta"><span class="lk">♥ ${(p.likes || []).length}</span><span class="cm">💬 ${p.commentCount || 0}</span><span>${ago(p.createdAt)}</span><span>${esc(p.anon ? '익명' : p.author)}</span></div>
+      </button>`).join('') : '<div class="empty">아직 글이 없어요. 첫 글을 써 보세요!</div>';
+    root.querySelectorAll('[data-pid]').forEach(el => el.onclick = () => { boardView = { v: 'detail', pid: el.dataset.pid }; renderBoard(); });
+    return;
+  }
+  if (boardView.v === 'write') {
+    root.innerHTML = `
+      <button class="btn small ghost" data-back>← 목록</button>
+      <form class="form" id="postForm" style="margin-top:10px">
+        <input class="input" id="ptitle" maxlength="60" placeholder="제목" required>
+        <textarea id="pbody" maxlength="2000" placeholder="내용을 입력하세요" required></textarea>
+        <div class="row"><label class="anon"><input type="checkbox" id="panon" checked> 익명</label>
+        <button class="btn primary" type="submit" style="background:#d2283a">올리기</button></div>
+      </form>`;
+    root.querySelector('[data-back]').onclick = () => { boardView = { v: 'list' }; renderBoard(); };
+    $('#postForm').onsubmit = async e => {
+      e.preventDefault();
+      const title = $('#ptitle').value.trim(), body = $('#pbody').value.trim();
+      if (!title || !body) return;
+      e.submitter && (e.submitter.disabled = true);
+      try {
+        await api.addPost({ title, body, anon: $('#panon').checked, author: profile.id, authorTitle: profile.title || '' });
+        boardView = { v: 'list' }; renderBoard(); toast('글을 올렸어요');
+      } catch (x) { toast(x.message); e.submitter && (e.submitter.disabled = false); }
+    };
+    return;
+  }
+  // 글 상세
+  const p = posts.find(x => x.id === boardView.pid);
+  if (!p) { boardView = { v: 'list' }; return renderBoard(); }
+  const liked = (p.likes || []).includes(me.uid);
+  const a = authorLabel(p, p.uid, new Map());
+  const keepDraft = root.querySelector('#cinput')?.value || '';
+  const keepAnon = root.querySelector('#canon')?.checked ?? true;
+  root.innerHTML = `
+    <button class="btn small ghost" data-back>← 목록</button>
+    <article class="detail">
+      <div class="who" style="margin-top:12px"><span class="mini"></span><div>${esc(p.anon ? '익명' : a.name)} ${a.sub ? `<span class="title-chip">${esc(a.sub)}</span>` : ''}<br><small>${ago(p.createdAt)}</small></div></div>
+      <h2>${esc(p.title)}</h2><div class="body">${esc(p.body)}</div>
+      <div class="meta"><span class="lk">♥ ${(p.likes || []).length}</span><span class="cm">💬 ${p.commentCount || 0}</span></div>
+      <div class="acts"><button class="btn small ${liked ? 'primary' : 'ghost'}" data-like style="${liked ? 'background:#d2283a' : ''}">♥ 공감</button>
+      ${p.uid === me.uid ? '<button class="btn small ghost" data-del>삭제</button>' : ''}</div>
+    </article>
+    <div id="comments"></div>
+    <form class="cbox" id="cform"><label class="anon"><input type="checkbox" id="canon" ${keepAnon ? 'checked' : ''}> 익명</label>
+      <input type="text" id="cinput" maxlength="500" placeholder="댓글을 입력하세요" autocomplete="off"><button class="btn primary small" style="background:#d2283a">등록</button></form>`;
+  $('#cinput').value = keepDraft;
+  root.querySelector('[data-back]').onclick = () => { boardView = { v: 'list' }; renderBoard(); };
+  root.querySelector('[data-like]').onclick = () => api.toggleLike(p.id, liked).catch(e => toast(e.message));
+  const del = root.querySelector('[data-del]');
+  if (del) del.onclick = () => {
+    if (del.dataset.sure) { api.deletePost(p.id).then(() => { boardView = { v: 'list' }; renderBoard(); toast('삭제했어요'); }).catch(e => toast(e.message)); }
+    else { del.dataset.sure = 1; del.textContent = '정말 삭제?'; del.style.color = 'var(--red)'; }
+  };
+  $('#cform').onsubmit = async e => {
+    e.preventDefault();
+    const body = $('#cinput').value.trim(); if (!body) return;
+    $('#cinput').value = '';
+    try { await api.addComment(p.id, { body, anon: $('#canon').checked, author: profile.id, authorTitle: profile.title || '' }); }
+    catch (x) { toast(x.message); $('#cinput').value = body; }
+  };
+  {
+    if (commentsUnsub) commentsUnsub();
+    const off = api.onComments(p.id, cs => {
+      const box = $('#comments'); if (!box) return;
+      const map = new Map();
+      box.innerHTML = cs.map(c => {
+        const l = authorLabel(c, p.uid, map);
+        return `<div class="comment"><div class="who"><span class="mini"></span><div><span class="${l.op ? 'op' : ''}">${esc(l.name)}</span> ${l.sub ? `<span class="title-chip">${esc(l.sub)}</span>` : ''} <small>${ago(c.createdAt)}</small></div></div><div class="txt">${esc(c.body)}</div></div>`;
+      }).join('');
+    });
+    commentsUnsub = () => off && off();
+  }
+}
+$('#writeBtn').onclick = () => { boardView = { v: 'write' }; renderBoard(); };
+
+/* 미니게임 탭 */
+function renderGames() {
+  const box = $('#ctab-games');
+  box.innerHTML = `
+    <div class="game-cards">
+      <button class="gcard q" data-g="quiz"><span class="gi">❓</span><div><b>퀴즈</b><span>5문제 · 맞힐 때마다 10코인</span></div></button>
+      <button class="gcard p" data-g="puzzle"><span class="gi">🧩</span><div><b>캠퍼스 퍼즐</b><span>그림 맞추기 · 30~80코인</span></div></button>
+    </div>
+    <p class="muted" style="margin-top:14px">번 코인은 편의점·카페에서 아이템을 사는 데 써요. 도서관과 들판에서도 할 수 있어요.</p>`;
+  box.querySelector('[data-g=quiz]').onclick = () => quizMenu(ctx);
+  box.querySelector('[data-g=puzzle]').onclick = () => puzzleMenu(ctx);
+}
+
+/* 시간표 탭 */
+const HOURS = [9, 10, 11, 12, 13, 14, 15, 16, 17];
+function renderTimetable() {
+  const box = $('#ctab-timetable');
+  const st = profile?.courses || {};
+  const mine = COURSES.filter(c => st[c.id] === 'enrolled' || st[c.id] === 'passed');
+  const cellHtml = [];
+  cellHtml.push('<div class="h"></div>', ...DAYS.map(d => `<div class="h">${d}</div>`));
+  for (const h of HOURS) {
+    cellHtml.push(`<div class="t">${h}</div>`);
+    DAYS.forEach((d, di) => {
+      const c = mine.find(c => c.day === di && c.start === h);
+      cellHtml.push(`<div class="c">${c ? `<div class="cls ${st[c.id] === 'passed' ? 'done' : ''}" style="background:${c.color};height:calc(${c.len * 100}% + ${c.len - 1}px)">${esc(c.name)}</div>` : ''}</div>`);
+    });
+  }
+  const conflict = c => mine.some(m => m.id !== c.id && m.day === c.day && m.start < c.start + c.len && c.start < m.start + m.len);
+  box.innerHTML = `
+    <div class="tt">${cellHtml.join('')}</div>
+    <h3 style="font-size:15px;margin:16px 0 8px">강의 목록</h3>
+    <p class="muted" style="margin:0 0 10px">수강 신청 후 시험(5문제 중 4개 이상)을 통과하면 학점을 이수해요.</p>
+    <div class="list" style="display:grid;gap:8px">${COURSES.map(c => {
+      const s = st[c.id];
+      const needOk = !c.need || st[c.need] === 'passed';
+      let btn;
+      if (s === 'passed') btn = '<span class="tag">이수</span>';
+      else if (s === 'enrolled') btn = `<button class="btn primary small" data-exam="${c.id}">시험</button><button class="btn ghost small" data-drop="${c.id}">취소</button>`;
+      else if (!needOk) btn = `<span class="muted" style="font-size:12px">${esc(COURSES.find(x => x.id === c.need).name)} 먼저</span>`;
+      else if (conflict(c)) btn = '<span class="muted" style="font-size:12px">시간 겹침</span>';
+      else btn = `<button class="btn ghost small" data-enroll="${c.id}">수강 신청</button>`;
+      return `<div class="course"><span class="sw" style="background:${c.color}"></span><div class="ci"><b>${esc(c.name)}</b><span>${DAYS[c.day]} ${c.start}:00~${c.start + c.len}:00 · ${c.credit}학점 · ${SUBJECT_NAMES[c.subject]}</span></div><div class="row" style="gap:6px">${btn}</div></div>`;
+    }).join('')}</div>`;
+  box.querySelectorAll('[data-enroll]').forEach(el => el.onclick = () => api.updateProfile(me.uid, { [`courses.${el.dataset.enroll}`]: 'enrolled' }).then(() => toast('수강 신청 완료')).catch(e => toast(e.message)));
+  box.querySelectorAll('[data-drop]').forEach(el => el.onclick = () => api.updateProfile(me.uid, { [`courses.${el.dataset.drop}`]: null }).catch(e => toast(e.message)));
+  box.querySelectorAll('[data-exam]').forEach(el => el.onclick = () => { const c = COURSES.find(x => x.id === el.dataset.exam); playQuiz(ctx, { subject: c.subject, exam: c }); });
+}
+
+boot();
