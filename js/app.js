@@ -108,8 +108,7 @@ function enterApp() {
 }
 
 // 원본 그림 기준 % → 위로 늘린 지도 기준 %
-const mapY = y => (MAP.extTop + y / 100 * MAP.h) / (MAP.h + MAP.extTop) * 100;
-const mapH = h => h / 100 * MAP.h / (MAP.h + MAP.extTop) * 100;
+const mapY = y => y, mapH = h => h;
 function renderCampus() {
   const c = $('#campus');
   c.querySelectorAll('.spot,.sprite').forEach(s => s.remove());
@@ -122,8 +121,7 @@ function renderCampus() {
   // 처음엔 캠퍼스 가운데가 보이게
   requestAnimationFrame(() => {
     const s = $('#campusScroll');
-    s.scrollLeft = (s.scrollWidth - s.clientWidth) / 2;
-    s.scrollTop = c.clientHeight * mapY(0) / 100 - 30;
+    s.scrollTop = s.scrollHeight; // 아래(캠퍼스 앞쪽)부터 보이게
   });
 }
 // 마우스로 끌어서 지도 움직이기 (휴대폰은 손가락으로 그냥 스크롤)
@@ -136,7 +134,7 @@ let dragMoved = false;
     if (!st) return;
     const dx = e.clientX - st.x, dy = e.clientY - st.y;
     if (Math.abs(dx) + Math.abs(dy) > 5) { dragMoved = true; s.classList.add('drag'); }
-    s.scrollLeft = st.l - dx; s.scrollTop = st.t - dy;
+    s.scrollTop = st.t - dy;
   });
   addEventListener('pointerup', () => { st = null; s.classList.remove('drag'); setTimeout(() => dragMoved = false, 0); });
 }

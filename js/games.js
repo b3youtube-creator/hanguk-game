@@ -149,7 +149,7 @@ function playPuzzle(ctx, n) {
     board.innerHTML = tiles.map((t, pos) => {
       if (t === N - 1 && !done) return `<div class="tile blank"></div>`;
       const r = t / n | 0, c = t % n;
-      const H = n * 1284 / 852; // 그림 높이 (조각 크기 단위)
+      const H = n * 1540 / 1021; // 그림 높이 (조각 크기 단위)
       const y = ((H - n) / 2 + r) / (H - 1) * 100;
       const can = !done && neighbors(pos, n).some(p => tiles[p] === N - 1);
       return `<button class="tile ${can ? 'can' : ''}" data-p="${pos}" aria-label="조각 ${t + 1}"

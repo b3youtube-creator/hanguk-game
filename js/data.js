@@ -3,19 +3,18 @@ export const APP_NAME = '한국대학교';
 export const COMMUNITY_NAME = '한대타임'; // 커뮤니티 앱 이름 (바꾸려면 여기만 고치면 됨)
 export const CURRENCY = '코인';
 
-// 캠퍼스 그림 위 터치 영역 (원본 그림 852x1284 기준 %). 지도 그림은 위로 EXT_TOP px 늘어나 있음
-export const MAP = { w: 852, h: 1284, extTop: 300 };
+// 캠퍼스 그림 위 터치 영역 (그림 크기 대비 %)
+export const MAP = { w: 1021, h: 1540 };
 export const PLACES = [
-  { id: 'main',    name: '본관',   x: 25, y: 1,  w: 50, h: 17, desc: '강의를 듣고 시험을 보는 곳이에요.', action: 'timetable' },
-  { id: 'dorm',    name: '기숙사', x: 81, y: 4,  w: 19, h: 20, desc: '내 방이에요. 산 물건이 여기 놓여요.', action: 'room' },
-  { id: 'store',   name: '편의점', x: 0,  y: 25, w: 30, h: 15, desc: '게임에 도움 되는 물건을 팔아요.', action: 'shop', shop: 'store' },
-  { id: 'cafe',    name: '카페',   x: 71, y: 26, w: 29, h: 20, desc: '음료와 꾸미기 아이템을 팔아요.', action: 'shop', shop: 'cafe' },
-  { id: 'library', name: '도서관', x: 0,  y: 47, w: 32, h: 27, desc: '퀴즈를 풀고 코인을 벌어요.', action: 'quiz' },
-  { id: 'field',   name: '들판',   x: 66, y: 50, w: 34, h: 38, desc: '친구들 캐릭터가 쉬고 있어요. 퍼즐도 할 수 있어요.', action: 'field' },
-  { id: 'notice',  name: '공지',   x: 46, y: 46, w: 9,  h: 8,  desc: '학교 소식과 공지를 확인하세요.', action: 'notice', sprite: 'assets/notice.svg' },
+  { id: 'main',    name: '본관',   x: 27, y: 10.5, w: 46, h: 13.5, desc: '강의를 듣고 시험을 보는 곳이에요.', action: 'timetable' },
+  { id: 'dorm',    name: '기숙사', x: 80, y: 13,   w: 20, h: 18,   desc: '내 방이에요. 산 물건이 여기 놓여요.', action: 'room' },
+  { id: 'store',   name: '편의점', x: 1,  y: 31,   w: 29, h: 13.5, desc: '게임에 도움 되는 물건을 팔아요.', action: 'shop', shop: 'store' },
+  { id: 'cafe',    name: '카페',   x: 71, y: 33,   w: 29, h: 16,   desc: '음료와 꾸미기 아이템을 팔아요.', action: 'shop', shop: 'cafe' },
+  { id: 'library', name: '도서관', x: 0,  y: 50,   w: 32, h: 20,   desc: '퀴즈를 풀고 코인을 벌어요.', action: 'quiz' },
+  { id: 'field',   name: '들판',   x: 64, y: 57,   w: 36, h: 28,   desc: '친구들 캐릭터가 쉬고 있어요. 퍼즐도 할 수 있어요.', action: 'field' },
+  { id: 'notice',  name: '공지',   x: 45.5, y: 48, w: 9, h: 6,     desc: '학교 소식과 공지를 확인하세요.', action: 'notice', sprite: 'assets/notice.svg' },
 ];
 
-// 상점 아이템. type: consumable(쓰면 사라짐) / title(칭호) / decor(기숙사 꾸미기)
 export const ITEMS = [
   { id: 'hint',    shop: 'store', name: '삼각김밥',     icon: '🍙', price: 30,  type: 'consumable', effect: '퀴즈에서 오답 2개를 지워 줘요 (1회)' },
   { id: 'double',  shop: 'store', name: '에너지 드링크', icon: '⚡', price: 60,  type: 'consumable', effect: '다음 게임 보상이 2배 (1회)' },
