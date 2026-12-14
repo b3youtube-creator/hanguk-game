@@ -257,13 +257,13 @@ function openEditor(first = false) {
   const redraw = () => { t = 0; };
   function opts() {
     b.querySelector('#edOpts').innerHTML = Object.keys(OPTIONS).map(k => {
-      const isColor = OPTIONS[k][0].startsWith('#');
+      const isColor = OPTIONS[k].some(v => v.startsWith('#'));
       if (k === 'hair') return `<div class="ed-row"><span>${LABELS[k]}</span><div class="ed-choices ed-chars">${OPTIONS[k].map((v, i) => `<button class="char-pick ${av[k] === i ? 'on' : ''}" data-k="${k}" data-i="${i}" data-thumb="${i}" aria-label="${v}"><small>${v}</small></button>`).join('')}</div></div>`;
       return `<div class="ed-row"><span>${LABELS[k]}</span><div class="ed-choices">${OPTIONS[k].map((v, i) => isColor
-        ? `<button class="sw ${av[k] === i ? 'on' : ''}" data-k="${k}" data-i="${i}" style="background:${v}" aria-label="${LABELS[k]} ${i + 1}"></button>`
+        ? `<button class="sw ${av[k] === i ? 'on' : ''} ${v.startsWith('#') ? '' : 'sw-orig'}" data-k="${k}" data-i="${i}" style="background:${v.startsWith('#') ? v : 'transparent'}" aria-label="${LABELS[k]} ${v.startsWith('#') ? i + 1 : v}">${v.startsWith('#') ? '' : v}</button>`
         : `<button class="opt-chip ${av[k] === i ? 'on' : ''}" data-k="${k}" data-i="${i}">${v}</button>`).join('')}</div></div>`;
     }).join('');
-    b.querySelectorAll('[data-thumb]').forEach(el => el.prepend(canvasFor({ hair: +el.dataset.thumb }, 1)));
+    b.querySelectorAll('[data-thumb]').forEach(el => el.prepend(canvasFor({ ...av, fx: 0, hair: +el.dataset.thumb }, 1)));
     b.querySelectorAll('[data-k]').forEach(el => el.onclick = () => { av = { ...av, [el.dataset.k]: +el.dataset.i }; opts(); redraw(); });
   }
   opts();
