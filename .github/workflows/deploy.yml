@@ -19,10 +19,14 @@ jobs:
           firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           projectId: hanguk-game
           channelId: live
+      - uses: actions/setup-node@v4
+        if: steps.check.outputs.ok == 'true'
+        with: { node-version: 22 }
       - name: Firestore 보안 규칙 배포
         if: steps.check.outputs.ok == 'true'
         env:
           SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
         run: |
+          npm i --no-save firebase-admin@13
           printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"
-          GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json" npx -y firebase-tools@15 deploy --only firestore:rules --project hanguk-game --non-interactive
+          GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json" node tools/deploy-rules.mjs
