@@ -19,7 +19,8 @@ export function progress(profile, maxYear = 1) {
 export const yearLabel = pr => pr.graduated ? '졸업' : `${pr.year}학년`;
 
 /* ---------- 장면 공통 ---------- */
-function scene(ctx, { title, sub, paint, spots, actors = [], back }) {
+function scene(ctx, { title, sub, paint, spots, actors = [], back, bg }) {
+  // bg: 배경 그림 {src, w, h}. 화면을 꽉 채우고, 이때 spots·actors 좌표는 그림 기준 %
   const b = ctx.openFull();
   b.classList.add('scene-wrap');
   b.innerHTML = `
@@ -28,7 +29,19 @@ function scene(ctx, { title, sub, paint, spots, actors = [], back }) {
     <div class="scene-spots">${spots.map((s, i) => `<button class="spot scene-spot" data-i="${i}" style="left:${s.x}%;top:${s.y}%;width:${s.w}%;height:${s.h}%"><span class="pin">${esc(s.label)}</span></button>`).join('')}</div>`;
   const cv = b.querySelector('canvas'), g = cv.getContext('2d');
   let W = 0, H = 0, raf = 0, t0 = performance.now(), blinkT = 3;
-  const ro = new ResizeObserver(() => { const d = Math.min(2, devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0); });
+  let bgImg = null, box = null; // box: 그림이 그려지는 위치 {x, y, w, h}
+  if (bg) { bgImg = new Image(); bgImg.src = bg.src; }
+  const layout = () => {
+    if (!bg) return;
+    const s = Math.max(W / bg.w, H / bg.h);
+    box = { w: bg.w * s, h: bg.h * s }; box.x = (W - box.w) / 2; box.y = (H - box.h) / 2;
+    b.querySelectorAll('.scene-spot').forEach(el => {
+      const sp = spots[+el.dataset.i];
+      Object.assign(el.style, { left: box.x + sp.x / 100 * box.w + 'px', top: box.y + sp.y / 100 * box.h + 'px', width: sp.w / 100 * box.w + 'px', height: sp.h / 100 * box.h + 'px' });
+    });
+  };
+  if (bg) paint = (g2, W2, H2, t) => { g2.fillStyle = '#e9e4dc'; g2.fillRect(0, 0, W2, H2); if (bgImg.complete && bgImg.naturalWidth) { g2.imageSmoothingEnabled = true; g2.drawImage(bgImg, box.x, box.y, box.w, box.h); } };
+  const ro = new ResizeObserver(() => { const d = Math.min(2, devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0); layout(); });
   ro.observe(cv);
   const loop = now => {
     if (W) {
@@ -36,7 +49,7 @@ function scene(ctx, { title, sub, paint, spots, actors = [], back }) {
       paint(g, W, H, (now - t0) / 1000);
       blinkT -= 1 / 60; if (blinkT < -.15) blinkT = 2 + Math.random() * 3;
       for (const a of actors) {
-        const x = a.x * W / 100, y = a.y * H / 100, sc = a.sc || (W < 520 ? 1.5 : 2);
+        const x = box ? box.x + a.x / 100 * box.w : a.x * W / 100, y = box ? box.y + a.y / 100 * box.h : a.y * H / 100, sc = a.sc || (W < 520 ? 1.5 : 2);
         g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.ellipse(x, y, 7 * sc, 2.2 * sc, 0, 0, 7); g.fill();
         drawAvatar(g, a.av, x, y + 2, sc, { pose: a.pose, blink: blinkT < 0, flip: a.flip });
         if (a.label) {
@@ -100,26 +113,13 @@ export function openMainHall(ctx) {
   const pr = progress(pf, ctx.settings().maxYear);
   scene(ctx, {
     title: '본관', sub: `${dn(pf)} · ${yearLabel(pr)}`,
-    paint(g, W, H, t) {
-      const fy = wallFloor(g, W, H, '#efe4cf', '#e9dcc3', '#f4efe6', '#e2d8c8', .52, 'check');
-      // 벽 장식: 시계, 배너
-      g.fillStyle = '#fff'; g.beginPath(); g.arc(W / 2, fy * .22, 22, 0, 7); g.fill();
-      g.strokeStyle = '#14213d'; g.lineWidth = 3; g.stroke();
-      g.lineWidth = 2; g.beginPath(); g.moveTo(W / 2, fy * .22); g.lineTo(W / 2 + 12 * Math.cos(t / 3), fy * .22 + 12 * Math.sin(t / 3)); g.moveTo(W / 2, fy * .22); g.lineTo(W / 2, fy * .22 - 14); g.stroke();
-      for (const x of [W * .08, W * .86]) { R(g, x, fy * .08, 26, fy * .5, '#2b4a9b'); R(g, x + 8, fy * .2, 10, 10, '#f2d06b'); }
-      door(g, W * .1, fy * .45, W * .2, fy * .55, '#8a5a35', '강의실');
-      door(g, W * .4, fy * .45, W * .2, fy * .55, '#7a4f30', '과제실');
-      door(g, W * .7, fy * .45, W * .2, fy * .55, '#8a5a35', '학사 사무실');
-      // 카펫
-      R(g, W * .35, fy, W * .3, H - fy, '#8c2f39'); R(g, W * .37, fy, 3, H - fy, '#f2d06b'); R(g, W * .63 - 3, fy, 3, H - fy, '#f2d06b');
-      plant(g, W * .05, H * .9, 1.2); plant(g, W * .95, H * .9, 1.2);
-    },
+    bg: { src: 'assets/hall.jpg', w: 852, h: 1846 },
     spots: [
-      { label: '강의실', x: 8, y: 22, w: 24, h: 30, go: () => ctx.openClassroom() },
-      { label: '과제실', x: 38, y: 22, w: 24, h: 30, go: () => ctx.openHomework() },
-      { label: '학사 사무실', x: 68, y: 22, w: 24, h: 30, go: () => ctx.openOffice() },
+      { label: '강의실', x: 18, y: 30, w: 17, h: 17, go: () => ctx.openClassroom() },
+      { label: '과제실', x: 42, y: 30, w: 17, h: 17, go: () => ctx.openHomework() },
+      { label: '학사 사무실', x: 67, y: 30, w: 17, h: 17, go: () => ctx.openOffice() },
     ],
-    actors: [{ av: normalize(pf.avatar), x: 50, y: 86, me: true }],
+    actors: [{ av: normalize(pf.avatar), x: 50, y: 72, me: true }],
   });
 }
 
