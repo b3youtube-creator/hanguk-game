@@ -128,28 +128,12 @@ export function openLibrary(ctx) {
   const pf = ctx.profile();
   scene(ctx, {
     title: '도서관', sub: '책을 읽고 과제를 준비해요',
-    paint(g, W, H) {
-      const fy = wallFloor(g, W, H, '#e8dcc6', '#e2d4bb', '#b98a5a', '#a87a4c', .55, 'wood');
-      // 책장
-      const cols = ['#d0603f', '#3f9d8a', '#5576c9', '#e9b949', '#9b6fd1', '#4f7a5b', '#c94f6d'];
-      for (const [x0, w] of [[W * .04, W * .4], [W * .56, W * .4]]) {
-        R(g, x0 - 6, fy * .1, w + 12, fy * .92, '#6b4a2e');
-        for (let r = 0; r < 4; r++) {
-          const y = fy * .14 + r * fy * .2;
-          R(g, x0, y, w, fy * .2 - 6, '#4a3320');
-          let x = x0 + 2, k = r * 3;
-          while (x < x0 + w - 8) { const bw = 6 + (k * 7 % 5); const bh = fy * .2 - 10 - (k % 3) * 3; R(g, x, y + fy * .2 - 6 - bh, bw, bh, cols[k % cols.length]); R(g, x + 1, y + fy * .2 - 6 - bh + 4, bw - 2, 2, '#ffffff55'); x += bw + 1; k++; }
-          R(g, x0, y + fy * .2 - 6, w, 6, '#7a5233');
-        }
-      }
-      // 독서 테이블
-      for (const x of [W * .3, W * .7]) { R(g, x - W * .14, H * .74, W * .28, 12, '#8a5a35'); R(g, x - W * .12, H * .74 + 12, 6, 30, '#6b4a2e'); R(g, x + W * .12 - 6, H * .74 + 12, 6, 30, '#6b4a2e'); R(g, x - 8, H * .74 - 16, 4, 16, '#3a3a3a'); R(g, x - 16, H * .74 - 22, 20, 8, '#4f9a54'); }
-    },
+    bg: { src: 'assets/library.jpg', w: 941, h: 1672 },
     spots: [
-      { label: '서가 (책 읽기)', x: 4, y: 12, w: 40, h: 40, go: () => ctx.openShelf() },
-      { label: '자습실 퀴즈', x: 56, y: 12, w: 40, h: 40, go: () => ctx.quiz() },
+      { label: '서가 (책 읽기)', x: 14, y: 20, w: 32, h: 30, go: () => ctx.openShelf() },
+      { label: '자습실 퀴즈', x: 3, y: 64, w: 30, h: 14, go: () => ctx.quiz() },
     ],
-    actors: [{ av: normalize(pf.avatar), x: 50, y: 92, me: true }],
+    actors: [{ av: normalize(pf.avatar), x: 55, y: 80, me: true }],
   });
 }
 
