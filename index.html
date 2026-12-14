@@ -70,19 +70,20 @@
     <!-- 커뮤니티 앱 (메인 위 70% 검정 + 휴대폰) -->
     <div id="community" class="community" hidden>
       <div class="phone">
-        <div class="phone-notch"></div>
-        <div id="commSplash" class="comm-splash"><div class="comm-logo"></div><b id="commName"></b><small>HANDAE TIME</small></div>
+        <div id="commSplash" class="comm-splash"><div class="brand"><small>우리끼리 쓰는 캠퍼스 일기장</small><div class="row1"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="4" y="7" width="30" height="24" rx="8" fill="#e5303b"/><path d="M11 31v8l9-8" fill="#e5303b"/><rect x="18" y="17" width="26" height="20" rx="7" fill="#262626"/><path d="M37 37v6l-7-6" fill="#262626"/><circle cx="26" cy="27" r="2.2" fill="#fff"/><circle cx="32" cy="27" r="2.2" fill="#fff"/><circle cx="38" cy="27" r="2.2" fill="#fff"/></svg><b id="commName"></b></div></div></div>
         <div class="comm-app">
-          <header class="comm-head"><b id="commTitle"></b><button class="icon-btn" id="commClose" aria-label="닫기">✕</button></header>
+          <header class="comm-head"><div class="brand sm"><div class="row1" id="commTitle"></div></div><button class="icon-btn" id="commClose" aria-label="닫기">✕</button></header>
           <nav class="comm-tabs" role="tablist">
             <button data-ctab="board" class="on">자유게시판</button>
             <button data-ctab="games">미니게임</button>
             <button data-ctab="timetable">시간표</button>
           </nav>
           <div class="comm-body">
-            <div id="ctab-board" class="ctab show"><div id="postList"></div><button class="fab" id="writeBtn">글쓰기</button></div>
+            <div id="ctab-board" class="ctab show"><div id="postList"></div></div>
             <div id="ctab-games" class="ctab"></div>
             <div id="ctab-timetable" class="ctab"></div>
+            <button class="fab" id="writeBtn"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m14 6 4 4"/></svg>글쓰기</button>
+            <div id="cboxSlot"></div>
           </div>
         </div>
       </div>

@@ -247,7 +247,15 @@ function renderMe() {
 /* ---------- 커뮤니티 앱 ---------- */
 let curCtab = 'board', postsUnsub = null, posts = [], boardView = { v: 'list' };
 $('#commName').textContent = COMMUNITY_NAME;
-$('#commTitle').textContent = COMMUNITY_NAME;
+$('#commTitle').innerHTML = $('#commSplash svg').outerHTML + '<b></b>';
+$('#commTitle b').textContent = COMMUNITY_NAME;
+const ICON = {
+  heart: '<svg class="ico" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>',
+  chat: '<svg class="ico" viewBox="0 0 24 24"><path d="M5 18V7a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H9z"/></svg>',
+  back: '<svg class="ico" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg>',
+  send: '<svg class="ico" viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg>',
+  trash: '<svg class="ico" viewBox="0 0 24 24"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/></svg>',
+};
 $('#commClose').onclick = () => setTab('home');
 
 function openCommunity(tab) {
@@ -270,6 +278,8 @@ function setCtab(t) {
   curCtab = t;
   $$('.comm-tabs button').forEach(b => b.classList.toggle('on', b.dataset.ctab === t));
   $$('.ctab').forEach(el => el.classList.toggle('show', el.id === 'ctab-' + t));
+  $('#writeBtn').hidden = t !== 'board' || boardView.v !== 'list';
+  if (t !== 'board') $('#cboxSlot').innerHTML = '';
   if (t === 'board') renderBoard();
   if (t === 'games') renderGames();
   if (t === 'timetable') renderTimetable();
@@ -286,25 +296,25 @@ function authorLabel(x, opUid, anonMap) {
 let commentsUnsub = null;
 function renderBoard() {
   const root = $('#postList');
-  $('#writeBtn').hidden = boardView.v !== 'list';
+  $('#writeBtn').hidden = boardView.v !== 'list' || curCtab !== 'board';
+  if (boardView.v !== 'detail') $('#cboxSlot').innerHTML = '';
   if (boardView.v === 'list') {
     if (commentsUnsub) { commentsUnsub(); commentsUnsub = null; }
     root.innerHTML = posts.length ? posts.map(p => `
       <button class="post" data-pid="${esc(p.id)}">
         <h4>${esc(p.title)}</h4><p>${esc(p.body)}</p>
-        <div class="meta"><span class="lk">♥ ${(p.likes || []).length}</span><span class="cm">💬 ${p.commentCount || 0}</span><span>${ago(p.createdAt)}</span><span>${esc(p.anon ? '익명' : p.author)}</span></div>
+        <div class="meta"><span class="lk">${ICON.heart}${(p.likes || []).length}</span><span class="cm">${ICON.chat}${p.commentCount || 0}</span><span>${ago(p.createdAt)}</span><span class="by">${esc(p.anon ? '익명' : p.author)}</span></div>
       </button>`).join('') : '<div class="empty">아직 글이 없어요. 첫 글을 써 보세요!</div>';
     root.querySelectorAll('[data-pid]').forEach(el => el.onclick = () => { boardView = { v: 'detail', pid: el.dataset.pid }; renderBoard(); });
     return;
   }
   if (boardView.v === 'write') {
     root.innerHTML = `
-      <button class="btn small ghost" data-back>← 목록</button>
-      <form class="form" id="postForm" style="margin-top:10px">
+      <form class="form" id="postForm">
+        <div class="write-head"><button type="button" class="back" data-back>${ICON.back}취소</button>
+        <div class="row" style="gap:12px"><label class="anon"><input type="checkbox" id="panon" checked> 익명</label><button class="btn primary small" type="submit">올리기</button></div></div>
         <input class="input" id="ptitle" maxlength="60" placeholder="제목" required>
         <textarea id="pbody" maxlength="2000" placeholder="내용을 입력하세요" required></textarea>
-        <div class="row"><label class="anon"><input type="checkbox" id="panon" checked> 익명</label>
-        <button class="btn primary" type="submit">올리기</button></div>
       </form>`;
     root.querySelector('[data-back]').onclick = () => { boardView = { v: 'list' }; renderBoard(); };
     $('#postForm').onsubmit = async e => {
@@ -324,27 +334,28 @@ function renderBoard() {
   if (!p) { boardView = { v: 'list' }; return renderBoard(); }
   const liked = (p.likes || []).includes(me.uid);
   const a = authorLabel(p, p.uid, new Map());
-  const keepDraft = root.querySelector('#cinput')?.value || '';
-  const keepAnon = root.querySelector('#canon')?.checked ?? true;
+  const keepDraft = $('#cinput')?.value || '';
+  const keepAnon = $('#canon')?.checked ?? true;
   root.innerHTML = `
-    <button class="btn small ghost" data-back>← 목록</button>
+    <button class="back" data-back>${ICON.back}목록</button>
     <article class="detail">
-      <div class="who" style="margin-top:12px"><span class="mini"></span><div>${esc(p.anon ? '익명' : a.name)} ${a.sub ? `<span class="title-chip">${esc(a.sub)}</span>` : ''}<br><small>${ago(p.createdAt)}</small></div></div>
+      <div class="who" style="margin-top:6px"><span class="mini"></span><div>${esc(p.anon ? '익명' : a.name)} ${a.sub ? `<span class="title-chip">${esc(a.sub)}</span>` : ''}<br><small>${ago(p.createdAt)}</small></div></div>
       <h2>${esc(p.title)}</h2><div class="body">${esc(p.body)}</div>
-      <div class="meta"><span class="lk">♥ ${(p.likes || []).length}</span><span class="cm">💬 ${p.commentCount || 0}</span></div>
-      <div class="acts"><button class="btn small ${liked ? 'primary' : 'ghost'}" data-like>♥ 공감</button>
-      ${p.uid === me.uid ? '<button class="btn small ghost" data-del>삭제</button>' : ''}</div>
+      <div class="acts"><button class="pill ${liked ? 'on' : ''}" data-like>${ICON.heart}공감 ${(p.likes || []).length}</button>
+      <span class="pill" style="border-color:transparent">${ICON.chat}댓글 ${p.commentCount || 0}</span>
+      ${p.uid === me.uid ? `<button class="pill" data-del style="margin-left:auto">${ICON.trash}삭제</button>` : ''}</div>
     </article>
-    <div id="comments"></div>
+    <div id="comments"></div>`;
+  $('#cboxSlot').innerHTML = `
     <form class="cbox" id="cform"><label class="anon"><input type="checkbox" id="canon" ${keepAnon ? 'checked' : ''}> 익명</label>
-      <input type="text" id="cinput" maxlength="500" placeholder="댓글을 입력하세요" autocomplete="off"><button class="btn primary small">등록</button></form>`;
+      <div class="field"><input type="text" id="cinput" maxlength="500" placeholder="댓글을 입력하세요" autocomplete="off"><button class="send" aria-label="등록">${ICON.send}</button></div></form>`;
   $('#cinput').value = keepDraft;
   root.querySelector('[data-back]').onclick = () => { boardView = { v: 'list' }; renderBoard(); };
   root.querySelector('[data-like]').onclick = () => api.toggleLike(p.id, liked).catch(e => toast(e.message));
   const del = root.querySelector('[data-del]');
   if (del) del.onclick = () => {
     if (del.dataset.sure) { api.deletePost(p.id).then(() => { boardView = { v: 'list' }; renderBoard(); toast('삭제했어요'); }).catch(e => toast(e.message)); }
-    else { del.dataset.sure = 1; del.textContent = '정말 삭제?'; del.style.color = 'var(--red)'; }
+    else { del.dataset.sure = 1; del.textContent = '한 번 더 누르면 삭제'; del.classList.add('danger'); }
   };
   $('#cform').onsubmit = async e => {
     e.preventDefault();
