@@ -244,13 +244,13 @@ function openEditor(first = false) {
   b.innerHTML = `
     <div class="ghead"><span class="gtitle">${first ? '내 캐릭터 만들기' : '캐릭터 꾸미기'}</span><button class="icon-btn" data-x aria-label="닫기">✕</button></div>
     ${first ? '<p style="margin:0 0 8px;opacity:.85">들판에서 친구들이 볼 내 캐릭터예요. 언제든 개인 탭에서 바꿀 수 있어요.</p>' : ''}
-    <div class="ed-stage"><canvas id="edCv" width="${AW * 4}" height="${AH * 4}"></canvas></div>
+    <div class="ed-stage"><canvas id="edCv" width="${AW * 3}" height="${(AH + 10) * 3}"></canvas></div>
     <div id="edOpts" class="ed-opts"></div>
     <div class="row ed-actions"><button class="btn small" data-rand>랜덤</button><button class="btn primary" data-save>저장하기</button></div>`;
   const cv = b.querySelector('#edCv'), g = cv.getContext('2d');
   let fr = 0, t = 0, raf;
   const loop = now => {
-    if (now - t > 260) { t = now; fr ^= 1; g.clearRect(0, 0, cv.width, cv.height); drawAvatar(g, av, cv.width / 2, cv.height - 5 * 4, 4, { frame: fr }); }
+    if (now - t > 260) { t = now; fr ^= 1; g.clearRect(0, 0, cv.width, cv.height); drawAvatar(g, av, cv.width / 2, cv.height - 3, 3, { frame: fr }); }
     raf = requestAnimationFrame(loop);
   };
   raf = requestAnimationFrame(loop);
@@ -258,10 +258,12 @@ function openEditor(first = false) {
   function opts() {
     b.querySelector('#edOpts').innerHTML = Object.keys(OPTIONS).map(k => {
       const isColor = OPTIONS[k][0].startsWith('#');
+      if (k === 'hair') return `<div class="ed-row"><span>${LABELS[k]}</span><div class="ed-choices ed-chars">${OPTIONS[k].map((v, i) => `<button class="char-pick ${av[k] === i ? 'on' : ''}" data-k="${k}" data-i="${i}" data-thumb="${i}" aria-label="${v}"><small>${v}</small></button>`).join('')}</div></div>`;
       return `<div class="ed-row"><span>${LABELS[k]}</span><div class="ed-choices">${OPTIONS[k].map((v, i) => isColor
         ? `<button class="sw ${av[k] === i ? 'on' : ''}" data-k="${k}" data-i="${i}" style="background:${v}" aria-label="${LABELS[k]} ${i + 1}"></button>`
         : `<button class="opt-chip ${av[k] === i ? 'on' : ''}" data-k="${k}" data-i="${i}">${v}</button>`).join('')}</div></div>`;
     }).join('');
+    b.querySelectorAll('[data-thumb]').forEach(el => el.prepend(canvasFor({ hair: +el.dataset.thumb }, 1)));
     b.querySelectorAll('[data-k]').forEach(el => el.onclick = () => { av = { ...av, [el.dataset.k]: +el.dataset.i }; opts(); redraw(); });
   }
   opts();
