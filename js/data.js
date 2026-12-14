@@ -4,15 +4,15 @@ export const COMMUNITY_NAME = '한대타임'; // 커뮤니티 앱 이름 (바꾸
 export const CURRENCY = '코인';
 
 // 캠퍼스 그림 위 터치 영역 (그림 크기 대비 %)
-export const MAP = { w: 1021, h: 1540 };
+export const MAP = { w: 941, h: 1672 };
 export const PLACES = [
-  { id: 'main',    name: '본관',   x: 27, y: 10.5, w: 46, h: 13.5, desc: '강의를 듣고 시험을 보는 곳이에요.', action: 'timetable' },
-  { id: 'dorm',    name: '기숙사', x: 80, y: 13,   w: 20, h: 18,   desc: '내 방이에요. 산 물건이 여기 놓여요.', action: 'room' },
-  { id: 'store',   name: '편의점', x: 1,  y: 31,   w: 29, h: 13.5, desc: '게임에 도움 되는 물건을 팔아요.', action: 'shop', shop: 'store' },
-  { id: 'cafe',    name: '카페',   x: 71, y: 33,   w: 29, h: 16,   desc: '음료와 꾸미기 아이템을 팔아요.', action: 'shop', shop: 'cafe' },
-  { id: 'library', name: '도서관', x: 0,  y: 50,   w: 32, h: 20,   desc: '퀴즈를 풀고 코인을 벌어요.', action: 'quiz' },
-  { id: 'field',   name: '들판',   x: 64, y: 57,   w: 36, h: 28,   desc: '친구들 캐릭터가 쉬고 있어요. 퍼즐도 할 수 있어요.', action: 'field' },
-  { id: 'notice',  name: '공지',   x: 45.5, y: 48, w: 9, h: 6,     desc: '학교 소식과 공지를 확인하세요.', action: 'notice', sprite: 'assets/notice.svg' },
+  { id: 'main',    name: '본관',   x: 30.5, y: 21.8, w: 39,   h: 11.4, desc: '강의를 듣고 시험을 보는 곳이에요.', action: 'timetable' },
+  { id: 'dorm',    name: '기숙사', x: 76.5, y: 23.3, w: 18.5, h: 15,   desc: '내 방이에요. 산 물건이 여기 놓여요.', action: 'room' },
+  { id: 'store',   name: '편의점', x: 7,    y: 35.3, w: 25.4, h: 10.2, desc: '게임에 도움 되는 물건을 팔아요.', action: 'shop', shop: 'store' },
+  { id: 'cafe',    name: '카페',   x: 71.7, y: 38.9, w: 22.3, h: 13.2, desc: '음료와 꾸미기 아이템을 팔아요.', action: 'shop', shop: 'cafe' },
+  { id: 'library', name: '도서관', x: 6,    y: 50.5, w: 24.8, h: 15.3, desc: '퀴즈를 풀고 코인을 벌어요.', action: 'quiz' },
+  { id: 'field',   name: '들판',   x: 63.8, y: 57.4, w: 36.2, h: 14.4, desc: '친구들 캐릭터가 쉬고 있어요. 퍼즐도 할 수 있어요.', action: 'field' },
+  { id: 'notice',  name: '공지',   x: 75.5, y: 73,   w: 15,   h: 5.7,  desc: '학교 소식과 공지를 확인하세요.', action: 'notice', thumb: 'assets/notice.svg', pinUp: true },
 ];
 
 export const ITEMS = [

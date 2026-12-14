@@ -115,15 +115,17 @@ function renderCampus() {
   c.insertAdjacentHTML('beforeend', PLACES.map(p => {
     const pos = `left:${p.x}%;top:${mapY(p.y)}%;width:${p.w}%;height:${mapH(p.h)}%`;
     return (p.sprite ? `<img class="sprite" src="${p.sprite}" alt="" style="${pos}">` : '') +
-      `<button class="spot${p.sprite ? ' has-sprite' : ''}" data-place="${p.id}" style="${pos}" aria-label="${p.name}"><span class="pin">${p.name}</span></button>`;
+      `<button class="spot${p.sprite || p.pinUp ? ' has-sprite' : ''}" data-place="${p.id}" style="${pos}" aria-label="${p.name}"><span class="pin">${p.name}</span></button>`;
   }).join(''));
   c.querySelectorAll('.spot').forEach(el => el.onclick = e => { if (dragMoved) { e.preventDefault(); return; } openPlace(PLACES.find(p => p.id === el.dataset.place)); });
   // 처음엔 캠퍼스 가운데가 보이게
   requestAnimationFrame(() => {
     const s = $('#campusScroll');
-    s.scrollTop = s.scrollHeight; // 아래(캠퍼스 앞쪽)부터 보이게
+    s.scrollTop = (s.scrollHeight - s.clientHeight) / 2;
+    s.scrollLeft = (s.scrollWidth - s.clientWidth) / 2;
   });
 }
+addEventListener('resize', () => { const s = $('#campusScroll'); s.scrollLeft = (s.scrollWidth - s.clientWidth) / 2; });
 // 마우스로 끌어서 지도 움직이기 (휴대폰은 손가락으로 그냥 스크롤)
 let dragMoved = false;
 {
@@ -140,7 +142,7 @@ let dragMoved = false;
 }
 
 function placeThumb(p) {
-  if (p.sprite) return `<div class="place-thumb" style="background-image:url(${p.sprite});background-size:80%;background-position:center"></div>`;
+  if (p.thumb) return `<div class="place-thumb" style="background-image:url(${p.thumb});background-size:80%;background-position:center"></div>`;
   // 캠퍼스 그림에서 해당 건물 부분을 잘라 보여 줌
   const bs = `${100 / p.w * 100}% ${100 / p.h * 100}%`;
   const bp = `${p.x / (100 - p.w || 1) * 100}% ${p.y / (100 - p.h || 1) * 100}%`;
