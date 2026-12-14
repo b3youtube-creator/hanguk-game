@@ -304,7 +304,7 @@ function renderBoard() {
         <input class="input" id="ptitle" maxlength="60" placeholder="제목" required>
         <textarea id="pbody" maxlength="2000" placeholder="내용을 입력하세요" required></textarea>
         <div class="row"><label class="anon"><input type="checkbox" id="panon" checked> 익명</label>
-        <button class="btn primary" type="submit" style="background:#d2283a">올리기</button></div>
+        <button class="btn primary" type="submit">올리기</button></div>
       </form>`;
     root.querySelector('[data-back]').onclick = () => { boardView = { v: 'list' }; renderBoard(); };
     $('#postForm').onsubmit = async e => {
@@ -332,12 +332,12 @@ function renderBoard() {
       <div class="who" style="margin-top:12px"><span class="mini"></span><div>${esc(p.anon ? '익명' : a.name)} ${a.sub ? `<span class="title-chip">${esc(a.sub)}</span>` : ''}<br><small>${ago(p.createdAt)}</small></div></div>
       <h2>${esc(p.title)}</h2><div class="body">${esc(p.body)}</div>
       <div class="meta"><span class="lk">♥ ${(p.likes || []).length}</span><span class="cm">💬 ${p.commentCount || 0}</span></div>
-      <div class="acts"><button class="btn small ${liked ? 'primary' : 'ghost'}" data-like style="${liked ? 'background:#d2283a' : ''}">♥ 공감</button>
+      <div class="acts"><button class="btn small ${liked ? 'primary' : 'ghost'}" data-like>♥ 공감</button>
       ${p.uid === me.uid ? '<button class="btn small ghost" data-del>삭제</button>' : ''}</div>
     </article>
     <div id="comments"></div>
     <form class="cbox" id="cform"><label class="anon"><input type="checkbox" id="canon" ${keepAnon ? 'checked' : ''}> 익명</label>
-      <input type="text" id="cinput" maxlength="500" placeholder="댓글을 입력하세요" autocomplete="off"><button class="btn primary small" style="background:#d2283a">등록</button></form>`;
+      <input type="text" id="cinput" maxlength="500" placeholder="댓글을 입력하세요" autocomplete="off"><button class="btn primary small">등록</button></form>`;
   $('#cinput').value = keepDraft;
   root.querySelector('[data-back]').onclick = () => { boardView = { v: 'list' }; renderBoard(); };
   root.querySelector('[data-like]').onclick = () => api.toggleLike(p.id, liked).catch(e => toast(e.message));
@@ -373,8 +373,8 @@ function renderGames() {
   const box = $('#ctab-games');
   box.innerHTML = `
     <div class="game-cards">
-      <button class="gcard q" data-g="quiz"><span class="gi">❓</span><div><b>퀴즈</b><span>5문제 · 맞힐 때마다 10코인</span></div></button>
-      <button class="gcard p" data-g="puzzle"><span class="gi">🧩</span><div><b>캠퍼스 퍼즐</b><span>그림 맞추기 · 30~80코인</span></div></button>
+      <button class="gcard q" data-g="quiz"><span class="gi">Q</span><div><b>퀴즈</b><span>5문제 · 맞힐 때마다 10코인</span></div></button>
+      <button class="gcard p" data-g="puzzle"><span class="gi"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/></svg></span><div><b>캠퍼스 퍼즐</b><span>그림 맞추기 · 30~80코인</span></div></button>
     </div>
     <p class="muted" style="margin-top:14px">번 코인은 편의점·카페에서 아이템을 사는 데 써요. 도서관과 들판에서도 할 수 있어요.</p>`;
   box.querySelector('[data-g=quiz]').onclick = () => quizMenu(ctx);
