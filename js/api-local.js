@@ -75,6 +75,9 @@ export function createLocalApi() {
     async addNotice({ title, body }) { (S.notices = S.notices || []).push({ id: 'n' + Date.now().toString(36), uid: uidOf(), title, body, createdAt: Date.now() }); save(); },
     async deleteNotice(id) { S.notices = (S.notices || []).filter(n => n.id !== id); save(); },
     onUsers(cb) { return sub(() => cb(Object.entries(S.users).map(([uid, u]) => ({ uid, ...clone(u) })))); },
+    onSettings(cb) { return sub(() => cb(clone(S.settings || {}))); },
+    async setSettings(patch) { S.settings = { ...(S.settings || {}), ...patch }; save(); },
+    async assignDorm(uid, dorm) { const u = S.users[uid]; if (!u) return; if (dorm) u.dorm = dorm; else delete u.dorm; save(); },
     onPosts(cb) { return sub(() => cb(clone(S.posts).sort((a, b) => b.createdAt - a.createdAt).slice(0, 50))); },
     async addPost({ title, body, anon, author, authorTitle }) {
       S.posts.push({ id: 'p' + Date.now().toString(36), uid: uidOf(), author, authorTitle, anon, title, body, likes: [], commentCount: 0, comments: [], createdAt: Date.now() });

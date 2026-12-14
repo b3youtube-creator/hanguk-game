@@ -4,6 +4,7 @@ import { PLACES, MAP, ITEMS, COURSES, DAYS, COMMUNITY_NAME, SUBJECT_NAMES } from
 import { quizMenu, puzzleMenu, playQuiz } from './games.js';
 import { OPTIONS, LABELS, normalize, randomAvatar, canvasFor, draw as drawAvatar, W as AW, H as AH } from './avatar.js';
 import { openFieldScene } from './field.js';
+import { openMainHall, openLibrary, openCafe, openDorm, openClassroom, openHomework, openOffice, openShelf, progress, yearLabel } from './places.js';
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -28,7 +29,7 @@ function toast(msg) {
   const t = $('#toast'); t.textContent = msg; t.classList.add('show');
   clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2000);
 }
-function openSheet(html) { $('#sheetBody').innerHTML = html; $('#sheet').hidden = false; return $('#sheetBody'); }
+function openSheet(html) { $('#sheetBody').innerHTML = html; $('#sheet').classList.toggle('over', !$('#full').hidden); $('#sheet').hidden = false; return $('#sheetBody'); }
 function closeSheet() { $('#sheet').hidden = true; $('#sheetBody').innerHTML = ''; if (noticeUnsub) { noticeUnsub(); noticeUnsub = null; } }
 function openFull() { closeSheet(); $('#full').hidden = false; return $('#fullBody'); }
 function closeFull() { $('#full').hidden = true; $('#fullBody').innerHTML = ''; }
@@ -43,7 +44,13 @@ const ctx = {
   get api() { return api; }, me: () => me, profile: () => profile || {},
   openFull, closeFull, toast, earn,
   passCourse: c => api.updateProfile(me.uid, { [`courses.${c.id}`]: 'passed' }),
+  settings: () => settings, users: () => users,
+  openClassroom: () => openClassroom(ctx), openHomework: () => openHomework(ctx), openOffice: () => openOffice(ctx),
+  openShelf: () => openShelf(ctx), quiz: () => quizMenu(ctx),
+  exam: c => playQuiz(ctx, { subject: c.subject, exam: c }),
+  shop: id => renderShop(id),
 };
+let settings = { maxYear: 1 }, users = [];
 
 /* ---------- 시작 ---------- */
 async function boot() {
@@ -99,6 +106,8 @@ function enterApp() {
   setTab('home');
   renderCampus();
   let askedAvatar = false;
+  unsubs.push(api.onSettings(v => { settings = { maxYear: 1, ...v }; if ($('#view-me').classList.contains('show')) renderMe(); }));
+  unsubs.push(api.onUsers(v => { users = v; }));
   unsubs.push(api.onProfile(me.uid, p => {
     profile = p;
     if (!p.avatar && !askedAvatar) { askedAvatar = true; setTimeout(() => openEditor(true), 300); }
@@ -157,6 +166,10 @@ function placeThumb(p) {
 function openPlace(p) {
   if (p.action === 'shop') return renderShop(p.shop, p);
   if (p.action === 'notice') return renderNotices();
+  if (p.action === 'hall') return openMainHall(ctx);
+  if (p.action === 'library') return openLibrary(ctx);
+  if (p.action === 'cafe') return openCafe(ctx);
+  if (p.action === 'dorm') return openDorm(ctx);
   if (p.action === 'field') return openFieldScene(ctx, { onPuzzle: () => puzzleMenu(ctx), onEdit: openEditor });
   const btn = { timetable: '시간표 보기', room: '내 방 들어가기', quiz: '퀴즈 풀기', puzzle: '퍼즐 하기' }[p.action];
   const b = openSheet(`
@@ -165,7 +178,6 @@ function openPlace(p) {
   b.querySelector('[data-go]').onclick = () => {
     if (p.action === 'quiz') quizMenu(ctx);
     else if (p.action === 'puzzle') puzzleMenu(ctx);
-    else if (p.action === 'room') renderRoom();
     else if (p.action === 'timetable') { closeSheet(); openCommunity('timetable'); }
   };
 }
@@ -223,19 +235,6 @@ function renderNotices() {
       : '<p class="muted">아직 공지가 없어요.</p>';
     box.querySelectorAll('[data-ndel]').forEach(el => el.onclick = () => api.deleteNotice(el.dataset.ndel).catch(e => toast(e.message)));
   });
-}
-
-/* 기숙사 */
-const DECOR_POS = { lamp: 'left:14%;bottom:24%', plant: 'left:42%;bottom:12%', poster: 'left:46%;top:12%;font-size:44px', cat: 'right:14%;bottom:26%' };
-function renderRoom() {
-  const owned = (profile?.owned || []).filter(id => itemById(id)?.type === 'decor');
-  const b = openSheet(`
-    <h2>${esc(dn(profile))}의 방</h2>
-    <p class="muted" style="margin-top:0">편의점과 카페에서 산 물건이 여기 놓여요.</p>
-    <div class="room"><div class="win"></div><div class="desk"></div><div class="bed"></div>
-      ${owned.map(id => `<span class="deco" style="${DECOR_POS[id] || ''}">${itemById(id).icon}</span>`).join('')}</div>
-    ${owned.length ? '' : '<p class="muted">아직 아무것도 없어요. 화분이나 포스터를 사 보세요.</p>'}`);
-  return b;
 }
 
 /* ---------- 캐릭터 꾸미기 ---------- */
@@ -298,14 +297,14 @@ function renderMe() {
   const courses = profile.courses || {};
   const passed = COURSES.filter(c => courses[c.id] === 'passed');
   const enrolled = COURSES.filter(c => courses[c.id] === 'enrolled');
-  const credits = passed.reduce((s, c) => s + c.credit, 0);
-  const maxCredits = COURSES.reduce((s, c) => s + c.credit, 0);
+  const pr = progress(profile, settings.maxYear);
+  const credits = pr.credits, maxCredits = pr.total;
   const titles = (profile.owned || []).filter(id => itemById(id)?.type === 'title');
   const inv = Object.entries(profile.inventory || {}).filter(([, n]) => n > 0);
   const checked = profile.lastCheckin === today();
   $('#meBody').innerHTML = `
     <div class="card profile"><div class="avatar" id="meAv"></div>
-      <div><b>${esc(dn(profile))}</b> ${titleOf(profile) ? `<span class="title-chip">${esc(titleOf(profile))}</span>` : ''}<div class="muted">한국대학교 재학생</div></div></div>
+      <div><b>${esc(dn(profile))}</b> ${titleOf(profile) ? `<span class="title-chip">${esc(titleOf(profile))}</span>` : ''}<div class="muted">한국대학교 ${pr.graduated ? '졸업생' : `${pr.year}학년`}</div></div></div>
     <div class="card stats">
       <div class="stat"><b>${credits}</b><span>이수 학점</span></div>
       <div class="stat"><b>${(profile.coins || 0).toLocaleString()}</b><span>코인</span></div>
@@ -323,7 +322,7 @@ function renderMe() {
     <div class="card">
       <h3>학점 (${credits} / ${maxCredits})</h3>
       <div class="bar"><i style="width:${credits / maxCredits * 100}%"></i></div>
-      <ul class="list" style="margin-top:12px">${passed.length ? passed.map(c => `<li><span>${esc(c.name)}</span><span class="tag">${c.credit}학점 이수</span></li>`).join('') : '<li class="muted">아직 이수한 과목이 없어요. 시간표에서 수강 신청하고 시험을 보세요.</li>'}</ul>
+      <ul class="list" style="margin-top:12px">${passed.length ? passed.map(c => `<li><span>${esc(c.name)}</span><span class="tag">${c.credit}학점 이수</span></li>`).join('') : '<li class="muted">아직 이수한 과목이 없어요. 본관 강의실에서 수강 신청하고 시험을 보세요.</li>'}</ul>
     </div>
     <div class="card"><h3>칭호</h3>
       ${titles.length ? `<div class="chips">${['', ...titles].map(id => `<button class="chip ${profile.title === id ? 'on' : ''}" data-title="${id}">${id ? esc(itemById(id).name.replace('칭호: ', '')) : '없음'}</button>`).join('')}</div>` : '<p class="muted" style="margin:0">카페에서 칭호를 살 수 있어요.</p>'}
@@ -525,24 +524,23 @@ function renderTimetable() {
     });
   }
   const conflict = c => mine.some(m => m.id !== c.id && m.day === c.day && m.start < c.start + c.len && c.start < m.start + m.len);
+  const pr = progress(profile, settings.maxYear);
+  const list = COURSES.filter(c => c.year === pr.year);
   box.innerHTML = `
     <div class="tt">${cellHtml.join('')}</div>
-    <h3 style="font-size:15px;margin:16px 0 8px">강의 목록</h3>
-    <p class="muted" style="margin:0 0 10px">수강 신청 후 시험(5문제 중 4개 이상)을 통과하면 학점을 이수해요.</p>
-    <div class="list" style="display:grid;gap:8px">${COURSES.map(c => {
+    <h3 style="font-size:15px;margin:16px 0 8px">${yearLabel(pr)} 강의 목록</h3>
+    <p class="muted" style="margin:0 0 10px">여기서는 수강 신청만 해요. 과제와 시험은 캠퍼스 <b>본관</b>에서 봐요.</p>
+    <div class="list" style="display:grid;gap:8px">${pr.graduated ? '<p class="muted">졸업했어요! 🎓</p>' : pr.locked ? '<p class="muted">다음 학년은 관리자가 열면 시작돼요.</p>' : list.map(c => {
       const s = st[c.id];
-      const needOk = !c.need || st[c.need] === 'passed';
       let btn;
       if (s === 'passed') btn = '<span class="tag">이수</span>';
-      else if (s === 'enrolled') btn = `<button class="btn primary small" data-exam="${c.id}">시험</button><button class="btn ghost small" data-drop="${c.id}">취소</button>`;
-      else if (!needOk) btn = `<span class="muted" style="font-size:12px">${esc(COURSES.find(x => x.id === c.need).name)} 먼저</span>`;
+      else if (s === 'enrolled') btn = `<span class="tag">수강 중</span><button class="btn ghost small" data-drop="${c.id}">취소</button>`;
       else if (conflict(c)) btn = '<span class="muted" style="font-size:12px">시간 겹침</span>';
       else btn = `<button class="btn ghost small" data-enroll="${c.id}">수강 신청</button>`;
       return `<div class="course"><span class="sw" style="background:${c.color}"></span><div class="ci"><b>${esc(c.name)}</b><span>${DAYS[c.day]} ${c.start}:00~${c.start + c.len}:00 · ${c.credit}학점 · ${SUBJECT_NAMES[c.subject]}</span></div><div class="row" style="gap:6px">${btn}</div></div>`;
     }).join('')}</div>`;
   box.querySelectorAll('[data-enroll]').forEach(el => el.onclick = () => api.updateProfile(me.uid, { [`courses.${el.dataset.enroll}`]: 'enrolled' }).then(() => toast('수강 신청 완료')).catch(e => toast(e.message)));
   box.querySelectorAll('[data-drop]').forEach(el => el.onclick = () => api.updateProfile(me.uid, { [`courses.${el.dataset.drop}`]: null }).catch(e => toast(e.message)));
-  box.querySelectorAll('[data-exam]').forEach(el => el.onclick = () => { const c = COURSES.find(x => x.id === el.dataset.exam); playQuiz(ctx, { subject: c.subject, exam: c }); });
 }
 
 boot();

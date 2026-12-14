@@ -95,6 +95,11 @@ export async function createFirebaseApi(config, emailDomain) {
       const q = F.query(F.collection(db, 'users'), F.orderBy('coins', 'desc'), F.limit(40));
       return F.onSnapshot(q, s => cb(s.docs.map(d => ({ uid: d.id, ...d.data() }))));
     },
+    onSettings(cb) {
+      return F.onSnapshot(F.doc(db, 'settings', 'game'), s => cb(s.exists() ? s.data() : {}), e => { console.error(e); cb({}); });
+    },
+    setSettings: wrap(async patch => { await F.setDoc(F.doc(db, 'settings', 'game'), patch, { merge: true }); }),
+    assignDorm: wrap(async (uid, dorm) => { await F.updateDoc(userRef(uid), { dorm: dorm || F.deleteField() }); }),
     onPosts(cb) {
       const q = F.query(F.collection(db, 'posts'), F.orderBy('createdAt', 'desc'), F.limit(50));
       return F.onSnapshot(q, s => cb(s.docs.map(d => ({ id: d.id, ...d.data(), createdAt: ms(d.data().createdAt) }))));

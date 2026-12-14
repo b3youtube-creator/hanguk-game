@@ -17,13 +17,22 @@ service cloud.firestore {
     }
 
     // 사용자 정보: 로그인한 사람은 모두 볼 수 있고(랭킹·들판), 수정은 본인만
-    // 아이디(id)와 관리자 표시(role)는 본인도 못 바꿈
+    // 아이디(id), 관리자 표시(role), 기숙사 방(dorm)은 본인도 못 바꿈
     match /users/{uid} {
       allow read: if signedIn();
       allow create: if signedIn() && request.auth.uid == uid && !('role' in request.resource.data);
       allow update: if signedIn() && request.auth.uid == uid
-                    && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['id', 'role'])
+                    && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['id', 'role', 'dorm'])
                     && nameOk();
+      // 관리자는 기숙사 방(dorm)만 배정할 수 있음
+      allow update: if isAdmin()
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['dorm']);
+    }
+
+    // 게임 설정(열린 학년 등): 모두 읽고, 관리자만 바꿈
+    match /settings/{sid} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
     }
 
     // 공지: 모두 읽고, 관리자만 쓰고 지움
