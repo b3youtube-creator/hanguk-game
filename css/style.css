@@ -19,7 +19,7 @@ h1,h2,h3{margin:0;line-height:1.15}
 .screen.show{display:flex}
 
 /* 스플래시 */
-#splash{flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#fff}
+#splash{flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#fff;padding-bottom:14vh}
 .logo-big{width:132px;height:132px;animation:pop .6s ease-out}
 .logo-big img{width:100%;height:100%}
 .lockup{display:inline-grid;justify-items:stretch;gap:6px}
@@ -310,11 +310,11 @@ textarea{min-height:180px;resize:vertical}
 /* 장소 내부 */
 #fullBody.scene-wrap{padding:0;position:relative;height:100%}
 .scene-wrap .scene-cv{position:absolute;inset:0;width:100%;height:100%}
-.scene-top{position:absolute;z-index:3;top:calc(10px + var(--safe-t));left:12px;right:12px;display:flex;align-items:center;gap:10px}
+.scene-top{position:absolute;z-index:3;top:calc(22px + var(--safe-t));left:12px;right:12px;display:flex;align-items:center;gap:10px}
 .scene-top .icon-btn{background:rgba(20,25,43,.7);color:#fff;flex:none}
 .scene-top>div{background:rgba(255,255,255,.95);color:var(--ink);padding:6px 14px;border-radius:999px;display:flex;align-items:baseline;gap:8px;min-width:0}
 .scene-top b{font-size:15px;white-space:nowrap}
-.scene-top small{font-size:12px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.scene-top small{font-size:13px;color:var(--ink);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .scene-spots{position:absolute;inset:0;z-index:2;pointer-events:none}
 .scene-spot{pointer-events:auto}
 .scene-spot .pin{margin-top:0;flex:none;width:max-content}
@@ -342,3 +342,7 @@ textarea{min-height:180px;resize:vertical}
 .assign{display:grid;gap:8px}
 .assign-row{display:flex;justify-content:space-between;align-items:center;gap:10px;background:rgba(255,255,255,.08);border-radius:12px;padding:10px 12px}
 .assign-row select{max-width:58%;height:36px;border-radius:10px;border:0;padding:0 8px;font:inherit;font-size:13px}
+
+.scene-bar{position:absolute;z-index:3;left:12px;right:12px;bottom:calc(14px + var(--safe-b));display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:4px;border-radius:16px;background:rgba(255,255,255,.92);box-shadow:0 4px 16px rgba(0,0,0,.15)}
+.scene-bar button{height:44px;border-radius:12px;font-weight:700;font-size:15px;color:var(--ink);background:transparent}
+.scene-bar button.on{background:var(--blue);color:#fff;opacity:1}

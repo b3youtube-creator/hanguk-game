@@ -19,14 +19,16 @@ export function progress(profile, maxYear = 1) {
 export const yearLabel = pr => pr.graduated ? '졸업' : `${pr.year}학년`;
 
 /* ---------- 장면 공통 ---------- */
-function scene(ctx, { title, sub, paint, spots, actors = [], back, bg }) {
+function scene(ctx, { title, sub, paint, spots, actors = [], back, bg, bar }) {
+  // bar: 아래 한 줄 버튼 [{label, on, go}]
   // bg: 배경 그림 {src, w, h}. 화면을 꽉 채우고, 이때 spots·actors 좌표는 그림 기준 %
   const b = ctx.openFull();
   b.classList.add('scene-wrap');
   b.innerHTML = `
-    <div class="scene-top"><button class="icon-btn" data-back aria-label="뒤로">←</button><div><b>${esc(title)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</div></div>
+    <div class="scene-top"><button class="icon-btn" data-back aria-label="뒤로">←</button><div>${title ? `<b>${esc(title)}</b>` : ''}${sub ? `<small>${esc(sub)}</small>` : ''}</div></div>
     <canvas class="scene-cv"></canvas>
-    <div class="scene-spots">${spots.map((s, i) => `<button class="spot scene-spot" data-i="${i}" style="left:${s.x}%;top:${s.y}%;width:${s.w}%;height:${s.h}%"><span class="pin">${esc(s.label)}</span></button>`).join('')}</div>`;
+    <div class="scene-spots">${spots.map((s, i) => `<button class="spot scene-spot" data-i="${i}" style="left:${s.x}%;top:${s.y}%;width:${s.w}%;height:${s.h}%"><span class="pin">${esc(s.label)}</span></button>`).join('')}</div>
+    ${bar ? `<div class="scene-bar">${bar.map((x, i) => `<button data-bar="${i}" class="${x.on ? 'on' : ''}" ${x.on ? 'disabled' : ''}>${esc(x.label)}</button>`).join('')}</div>` : ''}`;
   const cv = b.querySelector('canvas'), g = cv.getContext('2d');
   let W = 0, H = 0, raf = 0, t0 = performance.now(), blinkT = 3;
   let bgImg = null, box = null; // box: 그림이 그려지는 위치 {x, y, w, h}
@@ -65,6 +67,7 @@ function scene(ctx, { title, sub, paint, spots, actors = [], back, bg }) {
   raf = requestAnimationFrame(loop);
   const close = () => { cancelAnimationFrame(raf); ro.disconnect(); b.classList.remove('scene-wrap'); };
   b.querySelector('[data-back]').onclick = () => { close(); back ? back() : ctx.closeFull(); };
+  b.querySelectorAll('[data-bar]').forEach(el => el.onclick = () => { close(); bar[+el.dataset.bar].go(); });
   b.querySelectorAll('.scene-spot').forEach(el => el.onclick = () => { const s = spots[+el.dataset.i]; if (s.keep) s.go(); else { close(); s.go(); } });
   return { close };
 }
@@ -213,11 +216,10 @@ export function openDorm(ctx, floor = null) {
   // 문 위치 (복도 그림 기준 %): 왼쪽 앞, 왼쪽 안, 오른쪽 안, 오른쪽 앞
   const DOORS = [[15, 20, 10, 43], [27, 28, 6, 26], [67, 28, 6, 26], [75, 20, 10, 43]];
   DOORS.forEach(([x, y, w, h], i) => { const r = i + 1; spots.push({ label: `${floor}0${r}호 ${inRoom(floor, r).length}/${DORM.beds}`, x, y, w, h, go: () => openRoom(ctx, floor, r) }); });
-  const others = [1, 2, 3, 4].filter(f => f !== floor);
-  others.forEach((f, i) => spots.push({ label: `${f}층으로`, x: 8 + i * 29, y: 86, w: 26, h: 6, go: () => openDorm(ctx, f) }));
-  if (admin) spots.push({ label: '방 배정 (관리자)', x: 30, y: 76, w: 40, h: 6, go: () => assignRooms(ctx, floor) });
+  if (admin) spots.push({ label: '방 배정 (관리자)', x: 30, y: 78, w: 40, h: 6, go: () => assignRooms(ctx, floor) });
   scene(ctx, {
-    title: `기숙사 ${floor}층`, sub: pf.dorm ? `내 방: ${pf.dorm.floor}0${pf.dorm.room}호` : '아직 방이 배정되지 않았어요',
+    bar: [1, 2, 3, 4].map(f => ({ label: `${f}층`, on: f === floor, go: () => openDorm(ctx, f) })),
+    title: '', sub: pf.dorm ? `내 방: ${pf.dorm.floor}0${pf.dorm.room}호` : '아직 방이 배정되지 않았어요',
     bg: { src: `assets/dorm${floor}.jpg`, w: 941, h: 1672 },
     spots,
     actors: [{ av: normalize(pf.avatar), x: 50, y: 70, me: true }],
