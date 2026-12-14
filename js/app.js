@@ -2,6 +2,8 @@ import { firebaseConfig, EMAIL_DOMAIN } from './config.js';
 import { createLocalApi } from './api-local.js';
 import { PLACES, MAP, ITEMS, COURSES, DAYS, COMMUNITY_NAME, SUBJECT_NAMES } from './data.js';
 import { quizMenu, puzzleMenu, playQuiz } from './games.js';
+import { OPTIONS, LABELS, normalize, randomAvatar, canvasFor, draw as drawAvatar, W as AW, H as AH } from './avatar.js';
+import { openFieldScene } from './field.js';
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -95,8 +97,10 @@ function enterApp() {
   showScreen('app');
   setTab('home');
   renderCampus();
+  let askedAvatar = false;
   unsubs.push(api.onProfile(me.uid, p => {
     profile = p;
+    if (!p.avatar && !askedAvatar) { askedAvatar = true; setTimeout(() => openEditor(true), 300); }
     $('#hudName').textContent = p.id || me.id;
     $('#hudTitle').textContent = titleOf(p);
     $('#hudCoins').textContent = (p.coins || 0).toLocaleString();
@@ -152,7 +156,7 @@ function placeThumb(p) {
 function openPlace(p) {
   if (p.action === 'shop') return renderShop(p.shop, p);
   if (p.action === 'notice') return renderNotices();
-  if (p.action === 'field') return openField();
+  if (p.action === 'field') return openFieldScene(ctx, { onPuzzle: () => puzzleMenu(ctx), onEdit: openEditor });
   const btn = { timetable: '시간표 보기', room: '내 방 들어가기', quiz: '퀴즈 풀기', puzzle: '퍼즐 하기' }[p.action];
   const b = openSheet(`
     <div class="place-head">${placeThumb(p)}<div><h2>${p.name}</h2><div class="muted">${p.desc}</div></div></div>
@@ -233,6 +237,42 @@ function renderRoom() {
   return b;
 }
 
+/* ---------- 캐릭터 꾸미기 ---------- */
+function openEditor(first = false) {
+  let av = normalize(profile?.avatar || randomAvatar());
+  const b = openFull();
+  b.innerHTML = `
+    <div class="ghead"><span class="gtitle">${first ? '내 캐릭터 만들기' : '캐릭터 꾸미기'}</span><button class="icon-btn" data-x aria-label="닫기">✕</button></div>
+    ${first ? '<p style="margin:0 0 8px;opacity:.85">들판에서 친구들이 볼 내 캐릭터예요. 언제든 개인 탭에서 바꿀 수 있어요.</p>' : ''}
+    <div class="ed-stage"><canvas id="edCv" width="${AW * 9}" height="${AH * 9}"></canvas></div>
+    <div id="edOpts" class="ed-opts"></div>
+    <div class="row ed-actions"><button class="btn small" data-rand>랜덤</button><button class="btn primary" data-save>저장하기</button></div>`;
+  const cv = b.querySelector('#edCv'), g = cv.getContext('2d');
+  let fr = 0, t = 0, raf;
+  const loop = now => {
+    if (now - t > 260) { t = now; fr ^= 1; g.clearRect(0, 0, cv.width, cv.height); drawAvatar(g, av, cv.width / 2, cv.height, 9, { frame: fr }); }
+    raf = requestAnimationFrame(loop);
+  };
+  raf = requestAnimationFrame(loop);
+  const redraw = () => { t = 0; };
+  function opts() {
+    b.querySelector('#edOpts').innerHTML = Object.keys(OPTIONS).map(k => {
+      const isColor = OPTIONS[k][0].startsWith('#');
+      return `<div class="ed-row"><span>${LABELS[k]}</span><div class="ed-choices">${OPTIONS[k].map((v, i) => isColor
+        ? `<button class="sw ${av[k] === i ? 'on' : ''}" data-k="${k}" data-i="${i}" style="background:${v}" aria-label="${LABELS[k]} ${i + 1}"></button>`
+        : `<button class="opt-chip ${av[k] === i ? 'on' : ''}" data-k="${k}" data-i="${i}">${v}</button>`).join('')}</div></div>`;
+    }).join('');
+    b.querySelectorAll('[data-k]').forEach(el => el.onclick = () => { av = { ...av, [el.dataset.k]: +el.dataset.i }; opts(); redraw(); });
+  }
+  opts();
+  const close = () => { cancelAnimationFrame(raf); closeFull(); };
+  b.querySelector('[data-x]').onclick = close;
+  b.querySelector('[data-rand]').onclick = () => { av = randomAvatar(); opts(); redraw(); };
+  b.querySelector('[data-save]').onclick = async () => {
+    try { await api.updateProfile(me.uid, { avatar: av }); toast('캐릭터를 저장했어요'); close(); } catch (e) { toast(e.message); }
+  };
+}
+
 /* ---------- 탭 ---------- */
 function setTab(t) {
   $$('.tabbar button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
@@ -263,13 +303,14 @@ function renderMe() {
   const inv = Object.entries(profile.inventory || {}).filter(([, n]) => n > 0);
   const checked = profile.lastCheckin === today();
   $('#meBody').innerHTML = `
-    <div class="card profile"><div class="avatar">${esc((profile.id || '?')[0].toUpperCase())}</div>
+    <div class="card profile"><div class="avatar" id="meAv"></div>
       <div><b>${esc(profile.id)}</b> ${titleOf(profile) ? `<span class="title-chip">${esc(titleOf(profile))}</span>` : ''}<div class="muted">한국대학교 재학생</div></div></div>
     <div class="card stats">
       <div class="stat"><b>${credits}</b><span>이수 학점</span></div>
       <div class="stat"><b>${(profile.coins || 0).toLocaleString()}</b><span>코인</span></div>
       <div class="stat"><b>${enrolled.length}</b><span>수강 중</span></div>
     </div>
+    <div class="card"><div class="row"><h3 style="margin:0">내 캐릭터</h3><button class="btn primary small" id="editAv">꾸미기</button></div></div>
     <div class="card">
       <div class="row"><h3 style="margin:0">오늘 출석</h3><button class="btn ${checked ? '' : 'gold'} small" id="checkin" ${checked ? 'disabled' : ''}>${checked ? '출석 완료' : '출석하고 20코인'}</button></div>
     </div>
@@ -289,6 +330,8 @@ function renderMe() {
     </div>
     <button class="btn ghost wide" id="logout">로그아웃</button>
     ${api.mode === 'demo' ? '<p class="demo-note">체험 모드: 아직 서버 연결 전이라 이 기기에만 저장돼요.</p>' : ''}`;
+  $('#meAv').append(canvasFor(profile.avatar || {}, 3));
+  $('#editAv').onclick = () => openEditor();
   $('#checkin').onclick = async () => {
     $('#checkin').disabled = true;
     await api.updateProfile(me.uid, { lastCheckin: today() }); await earn(20); toast('출석 완료! +20코인');
