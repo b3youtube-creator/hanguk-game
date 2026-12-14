@@ -210,22 +210,17 @@ export function openDorm(ctx, floor = null) {
   const inRoom = (f, r) => users.filter(u => u.dorm && u.dorm.floor === f && u.dorm.room === r);
   const admin = pf.role === 'admin';
   const spots = [];
-  for (let r = 1; r <= DORM.roomsPerFloor; r++) spots.push({ label: `${floor}0${r}호 (${inRoom(floor, r).length}/${DORM.beds})`, x: 4 + (r - 1) * 24, y: 26, w: 20, h: 34, go: () => openRoom(ctx, floor, r) });
-  for (let f = 1; f <= DORM.floors; f++) if (f !== floor) spots.push({ label: `${f}층`, x: 6 + (f - 1) * 23, y: 82, w: 18, h: 10, go: () => openDorm(ctx, f) });
-  if (admin) spots.push({ label: '방 배정 (관리자)', x: 30, y: 68, w: 40, h: 10, go: () => assignRooms(ctx, floor) });
+  // 문 위치 (복도 그림 기준 %): 왼쪽 앞, 왼쪽 안, 오른쪽 안, 오른쪽 앞
+  const DOORS = [[15, 20, 10, 43], [27, 28, 6, 26], [67, 28, 6, 26], [75, 20, 10, 43]];
+  DOORS.forEach(([x, y, w, h], i) => { const r = i + 1; spots.push({ label: `${floor}0${r}호 ${inRoom(floor, r).length}/${DORM.beds}`, x, y, w, h, go: () => openRoom(ctx, floor, r) }); });
+  const others = [1, 2, 3, 4].filter(f => f !== floor);
+  others.forEach((f, i) => spots.push({ label: `${f}층으로`, x: 8 + i * 29, y: 86, w: 26, h: 6, go: () => openDorm(ctx, f) }));
+  if (admin) spots.push({ label: '방 배정 (관리자)', x: 30, y: 76, w: 40, h: 6, go: () => assignRooms(ctx, floor) });
   scene(ctx, {
     title: `기숙사 ${floor}층`, sub: pf.dorm ? `내 방: ${pf.dorm.floor}0${pf.dorm.room}호` : '아직 방이 배정되지 않았어요',
-    paint(g, W, H) {
-      const fy = wallFloor(g, W, H, '#dfe6ee', '#d6dee8', '#c9b9a3', '#bba98f', .62, 'wood');
-      for (let r = 0; r < DORM.roomsPerFloor; r++) {
-        const x = W * (.06 + r * .24);
-        door(g, x, fy * .42, W * .16, fy * .58, ['#6c8fbf', '#7aa57a', '#c98a6a', '#9a84c4'][r], `${floor}0${r + 1}호`);
-      }
-      R(g, 0, fy + (H - fy) * .35, W, 2, '#00000014');
-      g.fillStyle = '#14192b'; g.font = '800 14px Pretendard Variable, sans-serif'; g.textAlign = 'left'; g.fillText(`${floor}F`, 12, fy * .2);
-    },
+    bg: { src: `assets/dorm${floor}.jpg`, w: 941, h: 1672 },
     spots,
-    actors: [{ av: normalize(pf.avatar), x: 88, y: 76, me: true }],
+    actors: [{ av: normalize(pf.avatar), x: 50, y: 70, me: true }],
   });
 }
 
