@@ -36,12 +36,12 @@ function scene(ctx, { title, sub, paint, spots, actors = [], back }) {
       paint(g, W, H, (now - t0) / 1000);
       blinkT -= 1 / 60; if (blinkT < -.15) blinkT = 2 + Math.random() * 3;
       for (const a of actors) {
-        const x = a.x * W / 100, y = a.y * H / 100, sc = a.sc || Math.max(2, Math.min(3, W / 150));
+        const x = a.x * W / 100, y = a.y * H / 100, sc = a.sc || (W < 520 ? 1.5 : 2);
         g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.ellipse(x, y, 7 * sc, 2.2 * sc, 0, 0, 7); g.fill();
         drawAvatar(g, a.av, x, y + 2, sc, { pose: a.pose, blink: blinkT < 0, flip: a.flip });
         if (a.label) {
           g.font = '700 12px Pretendard Variable, sans-serif'; g.textAlign = 'center';
-          const tw = g.measureText(a.label).width + 12, ty = y - (AH - 3) * sc - 2;
+          const tw = g.measureText(a.label).width + 12, ty = y - (AH - 12) * sc;
           g.fillStyle = a.me ? '#3a6ee8' : 'rgba(20,25,43,.72)'; g.beginPath(); g.roundRect(x - tw / 2, ty - 15, tw, 19, 9); g.fill();
           g.fillStyle = '#fff'; g.fillText(a.label, x, ty - 1);
         }

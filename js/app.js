@@ -244,13 +244,13 @@ function openEditor(first = false) {
   b.innerHTML = `
     <div class="ghead"><span class="gtitle">${first ? '내 캐릭터 만들기' : '캐릭터 꾸미기'}</span><button class="icon-btn" data-x aria-label="닫기">✕</button></div>
     ${first ? '<p style="margin:0 0 8px;opacity:.85">들판에서 친구들이 볼 내 캐릭터예요. 언제든 개인 탭에서 바꿀 수 있어요.</p>' : ''}
-    <div class="ed-stage"><canvas id="edCv" width="${AW * 6}" height="${AH * 6}"></canvas></div>
+    <div class="ed-stage"><canvas id="edCv" width="${AW * 4}" height="${AH * 4}"></canvas></div>
     <div id="edOpts" class="ed-opts"></div>
     <div class="row ed-actions"><button class="btn small" data-rand>랜덤</button><button class="btn primary" data-save>저장하기</button></div>`;
   const cv = b.querySelector('#edCv'), g = cv.getContext('2d');
   let fr = 0, t = 0, raf;
   const loop = now => {
-    if (now - t > 260) { t = now; fr ^= 1; g.clearRect(0, 0, cv.width, cv.height); drawAvatar(g, av, cv.width / 2, cv.height, 6, { frame: fr }); }
+    if (now - t > 260) { t = now; fr ^= 1; g.clearRect(0, 0, cv.width, cv.height); drawAvatar(g, av, cv.width / 2, cv.height - 5 * 4, 4, { frame: fr }); }
     raf = requestAnimationFrame(loop);
   };
   raf = requestAnimationFrame(loop);

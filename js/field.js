@@ -80,11 +80,11 @@ export function openFieldScene(ctx, { onPuzzle, onEdit }) {
         else if (d.t === 'tree') drawTree(d.x, d.y); else drawBench(d.x, d.y);
         continue;
       }
-      const a = it.a, sc = 2.5;
+      const a = it.a, sc = 1.5;
       g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.ellipse(a.x, a.y, 16, 5, 0, 0, 7); g.fill();
       drawAvatar(g, a.av, a.x, a.y + 2, sc, { frame: a.state === 'walk' ? a.frame : 0, pose: a.state === 'sit' ? 'sit' : 'stand', flip: a.flip, blink: a.blinkT < 0 });
       g.font = '700 12px Pretendard Variable, sans-serif'; g.textAlign = 'center';
-      const tw = g.measureText(a.name).width + 12, ty = a.y - (AH - 3) * sc - 2;
+      const tw = g.measureText(a.name).width + 12, ty = a.y - (AH - 12) * sc;
       g.fillStyle = a.me ? '#3a6ee8' : 'rgba(20,25,43,.72)';
       g.beginPath(); g.roundRect(a.x - tw / 2, ty - 15, tw, 19, 9); g.fill();
       g.fillStyle = '#fff'; g.fillText(a.name, a.x, ty - 1);
