@@ -19,6 +19,10 @@ export const ITEMS = [
   { id: 'hint',    shop: 'store', name: '삼각김밥',     icon: '🍙', price: 30,  type: 'consumable', effect: '퀴즈에서 오답 2개를 지워 줘요 (1회)' },
   { id: 'double',  shop: 'store', name: '에너지 드링크', icon: '⚡', price: 60,  type: 'consumable', effect: '다음 게임 보상이 2배 (1회)' },
   { id: 'time',    shop: 'store', name: '컵라면',       icon: '🍜', price: 40,  type: 'consumable', effect: '퀴즈 제한시간 +10초 (1회)' },
+  { id: 'w1', shop: 'store', name: '벽지: 하늘 줄무늬', icon: '🟦', price: 60, type: 'wall', effect: '내 기숙사 자리 벽지' },
+  { id: 'w2', shop: 'store', name: '벽지: 민트 체크', icon: '🟩', price: 60, type: 'wall', effect: '내 기숙사 자리 벽지' },
+  { id: 'w3', shop: 'store', name: '벽지: 핑크 도트', icon: '🩷', price: 80, type: 'wall', effect: '내 기숙사 자리 벽지' },
+  { id: 'w4', shop: 'store', name: '벽지: 밤하늘', icon: '🌌', price: 120, type: 'wall', effect: '내 기숙사 자리 벽지' },
   { id: 'lamp',    shop: 'store', name: '책상 스탠드',   icon: '💡', price: 80,  type: 'decor',      effect: '기숙사에 놓는 스탠드' },
   { id: 'americano', shop: 'cafe', name: '아메리카노',  icon: '☕', price: 50,  type: 'consumable', effect: '다음 게임 보상이 2배 (1회)', same: 'double' },
   { id: 't_fresh', shop: 'cafe',  name: '칭호: 새내기',  icon: '🌱', price: 20,  type: 'title',      effect: '게시글 이름 옆에 칭호가 붙어요' },
@@ -29,15 +33,42 @@ export const ITEMS = [
   { id: 'cat',     shop: 'cafe',  name: '고양이 쿠션',   icon: '🐱', price: 200, type: 'decor',      effect: '기숙사 침대 위 쿠션' },
 ];
 
-// 강의: 수강하고 시험(퀴즈) 통과하면 학점 이수
+// 강의: 학년별 4과목. 도서관에서 책 읽기 → 본관 과제실에서 과제 제출 → 본관 강의실에서 시험(5문제 중 4개) 통과하면 이수
 export const COURSES = [
-  { id: 'kor101', name: '대학국어',     credit: 3, day: 0, start: 9,  len: 2, subject: 'korean',  color: '#ffd166' },
-  { id: 'his101', name: '한국사의 이해', credit: 3, day: 1, start: 11, len: 2, subject: 'history', color: '#ef8354' },
-  { id: 'sci101', name: '생활 속 과학',  credit: 2, day: 2, start: 13, len: 2, subject: 'science', color: '#6cc5b0' },
-  { id: 'gen101', name: '세상 상식',     credit: 2, day: 3, start: 10, len: 2, subject: 'general', color: '#8fb3ff' },
-  { id: 'cam101', name: '캠퍼스 생활',   credit: 1, day: 4, start: 15, len: 1, subject: 'campus',  color: '#c49bff' },
-  { id: 'his201', name: '세계사 산책',   credit: 3, day: 4, start: 9,  len: 2, subject: 'history', color: '#f4978e', need: 'his101' },
-  { id: 'sci201', name: '우주와 지구',   credit: 3, day: 0, start: 14, len: 2, subject: 'science', color: '#57cc99', need: 'sci101' },
+  { id: 'kor101', year: 1, name: '대학국어',      credit: 3, day: 0, start: 9,  len: 2, subject: 'korean',  color: '#ffd166' },
+  { id: 'his101', year: 1, name: '한국사의 이해',  credit: 3, day: 1, start: 11, len: 2, subject: 'history', color: '#ef8354' },
+  { id: 'sci101', year: 1, name: '생활 속 과학',   credit: 3, day: 2, start: 13, len: 2, subject: 'science', color: '#6cc5b0' },
+  { id: 'cam101', year: 1, name: '캠퍼스 생활',    credit: 3, day: 4, start: 15, len: 2, subject: 'campus',  color: '#c49bff' },
+  { id: 'kor201', year: 2, name: '글쓰기와 표현',  credit: 3, day: 0, start: 10, len: 2, subject: 'korean',  color: '#ffd166' },
+  { id: 'his201', year: 2, name: '세계사 산책',    credit: 3, day: 4, start: 9,  len: 2, subject: 'history', color: '#f4978e' },
+  { id: 'sci201', year: 2, name: '우주와 지구',    credit: 3, day: 2, start: 14, len: 2, subject: 'science', color: '#57cc99' },
+  { id: 'gen201', year: 2, name: '세상 상식',      credit: 3, day: 3, start: 10, len: 2, subject: 'general', color: '#8fb3ff' },
+  { id: 'kor301', year: 3, name: '고전 읽기',      credit: 3, day: 1, start: 9,  len: 2, subject: 'korean',  color: '#f6bd60' },
+  { id: 'his301', year: 3, name: '근현대사',       credit: 3, day: 3, start: 13, len: 2, subject: 'history', color: '#e76f51' },
+  { id: 'sci301', year: 3, name: '인체의 신비',    credit: 3, day: 0, start: 14, len: 2, subject: 'science', color: '#2a9d8f' },
+  { id: 'gen301', year: 3, name: '시사 상식',      credit: 3, day: 2, start: 10, len: 2, subject: 'general', color: '#7aa2ff' },
+  { id: 'kor401', year: 4, name: '졸업 논문',      credit: 3, day: 0, start: 10, len: 2, subject: 'korean',  color: '#e9c46a' },
+  { id: 'his401', year: 4, name: '역사 세미나',    credit: 3, day: 1, start: 14, len: 2, subject: 'history', color: '#f4a261' },
+  { id: 'sci401', year: 4, name: '과학 세미나',    credit: 3, day: 3, start: 9,  len: 2, subject: 'science', color: '#43aa8b' },
+  { id: 'cam401', year: 4, name: '취업 준비',      credit: 3, day: 4, start: 13, len: 2, subject: 'campus',  color: '#b388eb' },
+];
+export const YEARS = [1, 2, 3, 4];
+// 도서관 책 (과목별)
+export const BOOKS = {
+  korean: { title: '우리말 바로 쓰기', color: '#e9b949' },
+  history: { title: '한눈에 보는 역사', color: '#d0603f' },
+  science: { title: '재미있는 과학 이야기', color: '#3f9d8a' },
+  general: { title: '세상 모든 상식', color: '#5576c9' },
+  campus: { title: '슬기로운 대학 생활', color: '#9b6fd1' },
+};
+// 기숙사: 4층 × 층마다 4개 방 × 4인실
+export const DORM = { floors: 4, roomsPerFloor: 4, beds: 4 };
+export const WALLS = [
+  { id: 'w0', name: '기본 베이지', a: '#efe2cc', b: '#e6d5b8' },
+  { id: 'w1', name: '하늘 줄무늬', a: '#dbeeff', b: '#c4e1fb', price: 60 },
+  { id: 'w2', name: '민트 체크',   a: '#dff5ea', b: '#c6ecd8', price: 60 },
+  { id: 'w3', name: '핑크 도트',   a: '#ffe4ee', b: '#ffcade', price: 80 },
+  { id: 'w4', name: '밤하늘',      a: '#2c3557', b: '#3a4670', price: 120 },
 ];
 export const DAYS = ['월', '화', '수', '목', '금'];
 
@@ -51,6 +82,9 @@ export const QUIZ = {
     ['한글날은 몇 월 며칠?', ['10월 3일', '10월 9일', '8월 15일', '3월 1일'], 1],
     ['"어떻게"와 "어떡해" 중 "어떻게 해"의 줄임말은?', ['어떻게', '어떡해', '어떡게', '어떻해'], 1],
     ['한글 기본 자음은 모두 몇 개?', ['10개', '14개', '19개', '24개'], 1],
+    ['"웬일"과 "왠일" 중 맞는 것은?', ['웬일', '왠일', '둘 다 맞음', '웬닐'], 0],
+    ['"설레임"과 "설렘" 중 맞는 명사는?', ['설레임', '설렘', '설래임', '설램'], 1],
+    ['"금새"와 "금세" 중 "지금 바로"의 뜻은?', ['금새', '금세', '둘 다', '없음'], 1],
   ],
   history: [
     ['고조선을 세운 사람은?', ['주몽', '단군왕검', '온조', '박혁거세'], 1],
@@ -61,6 +95,8 @@ export const QUIZ = {
     ['조선을 세운 왕은?', ['이성계', '왕건', '세종', '광개토대왕'], 0],
     ['피라미드로 유명한 고대 문명은?', ['메소포타미아', '이집트', '인더스', '황하'], 1],
     ['프랑스 혁명이 시작된 해는?', ['1689년', '1789년', '1889년', '1919년'], 1],
+    ['고려를 세운 사람은?', ['왕건', '견훤', '궁예', '이성계'], 0],
+    ['6·25 전쟁이 시작된 해는?', ['1945년', '1948년', '1950년', '1953년'], 2],
   ],
   science: [
     ['물의 화학식은?', ['CO2', 'H2O', 'O2', 'NaCl'], 1],
@@ -71,6 +107,8 @@ export const QUIZ = {
     ['식물이 빛으로 양분을 만드는 과정은?', ['호흡', '광합성', '증산', '발효'], 1],
     ['지구에서 달까지 빛이 가는 데 걸리는 시간은 약?', ['1초', '1분', '1시간', '1일'], 0],
     ['소금의 주성분은?', ['염화나트륨', '탄산칼슘', '설탕', '질소'], 0],
+    ['사람의 뼈는 성인 기준 약 몇 개?', ['106개', '206개', '306개', '406개'], 1],
+    ['지구가 태양을 한 바퀴 도는 데 걸리는 시간은?', ['하루', '한 달', '1년', '10년'], 2],
   ],
   general: [
     ['대한민국의 수도는?', ['부산', '서울', '세종', '인천'], 1],
@@ -89,6 +127,8 @@ export const QUIZ = {
     ['F 학점의 뜻은?', ['최고 점수', '보통', '낙제', '출석 인정'], 2],
     ['"공강"의 뜻은?', ['수업 없는 시간', '체육 수업', '공부 강요', '공동 강의'], 0],
     ['"과탑"의 뜻은?', ['과에서 1등', '과 건물 꼭대기', '과 대표', '과 축제'], 0],
+    ['"MT"는 보통 무엇을 말할까?', ['학과 단합 여행', '중간 시험', '모의 토익', '수강 취소'], 0],
+    ['졸업하려면 꼭 채워야 하는 것은?', ['졸업 학점', '동아리 수', '친구 수', '식권'], 0],
   ],
 };
 export const ALL_SUBJECTS = Object.keys(QUIZ);

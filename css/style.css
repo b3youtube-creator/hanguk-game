@@ -278,9 +278,9 @@ textarea{min-height:180px;resize:vertical}
 .cloud::before{width:34px;height:34px;left:14px;top:-16px}.cloud::after{width:24px;height:24px;left:40px;top:-10px}
 @keyframes bob{50%{transform:translateX(14px)}}
 .avatar-canvas{image-rendering:pixelated;display:block}
-.avatar .avatar-canvas{width:48px;height:72px;margin:6px auto 0}
+.avatar .avatar-canvas{width:60px;height:88px;margin:4px auto 0}
 .ed-stage{display:grid;place-items:center;background:radial-gradient(circle at 50% 70%,#2c3654,transparent 70%);border-radius:20px;padding:10px 0 14px;margin-bottom:8px}
-.ed-stage canvas{image-rendering:pixelated;width:128px;height:192px}
+.ed-stage canvas{image-rendering:pixelated;width:128px;height:188px}
 .ed-opts{display:grid;gap:12px;overflow-y:auto}
 .ed-row{display:grid;gap:6px}
 .ed-row>span{font-size:13px;opacity:.75;font-weight:600}

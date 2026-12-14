@@ -45,6 +45,10 @@ export async function createFirebaseApi(config, emailDomain) {
     login: wrap(async (id, pw) => { await A.signInWithEmailAndPassword(auth, email(id), pw); }),
     logout: () => A.signOut(auth),
 
+    async nameTaken(name, uid) {
+      const s = await F.getDocs(F.query(F.collection(db, 'users'), F.where('name', '==', name), F.limit(2)));
+      return s.docs.some(d => d.id !== uid);
+    },
     onProfile(uid, cb) {
       return F.onSnapshot(userRef(uid), s => { if (s.exists()) cb({ uid, ...s.data() }); });
     },

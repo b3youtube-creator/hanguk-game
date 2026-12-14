@@ -42,6 +42,7 @@ export function createLocalApi() {
     },
     async logout() { S.session = null; save(); },
 
+    async nameTaken(name, uid) { return Object.entries(S.users).some(([k, u]) => k !== uid && (u.name === name || u.id === name)); },
     onProfile(uid, cb) { return sub(() => S.users[uid] && cb({ uid, ...clone(S.users[uid]) })); },
     async updateProfile(uid, patch) {
       const u = S.users[uid];

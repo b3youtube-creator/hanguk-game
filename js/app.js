@@ -19,6 +19,7 @@ const ago = t => {
 };
 
 let api, me = null, profile = null, unsubs = [];
+const dn = u => (u && (u.name || u.id)) || '?'; // 화면에 보이는 닉네임
 const titleOf = p => { const t = itemById(p?.title); return t ? t.name.replace('칭호: ', '') : ''; };
 
 /* ---------- 공용 UI ---------- */
@@ -101,7 +102,7 @@ function enterApp() {
   unsubs.push(api.onProfile(me.uid, p => {
     profile = p;
     if (!p.avatar && !askedAvatar) { askedAvatar = true; setTimeout(() => openEditor(true), 300); }
-    $('#hudName').textContent = p.id || me.id;
+    $('#hudName').textContent = dn(p);
     $('#hudTitle').textContent = titleOf(p);
     $('#hudCoins').textContent = (p.coins || 0).toLocaleString();
     if ($('#view-me').classList.contains('show')) renderMe();
@@ -229,7 +230,7 @@ const DECOR_POS = { lamp: 'left:14%;bottom:24%', plant: 'left:42%;bottom:12%', p
 function renderRoom() {
   const owned = (profile?.owned || []).filter(id => itemById(id)?.type === 'decor');
   const b = openSheet(`
-    <h2>${esc(profile?.id || '')}의 방</h2>
+    <h2>${esc(dn(profile))}의 방</h2>
     <p class="muted" style="margin-top:0">편의점과 카페에서 산 물건이 여기 놓여요.</p>
     <div class="room"><div class="win"></div><div class="desk"></div><div class="bed"></div>
       ${owned.map(id => `<span class="deco" style="${DECOR_POS[id] || ''}">${itemById(id).icon}</span>`).join('')}</div>
@@ -244,13 +245,13 @@ function openEditor(first = false) {
   b.innerHTML = `
     <div class="ghead"><span class="gtitle">${first ? '내 캐릭터 만들기' : '캐릭터 꾸미기'}</span><button class="icon-btn" data-x aria-label="닫기">✕</button></div>
     ${first ? '<p style="margin:0 0 8px;opacity:.85">들판에서 친구들이 볼 내 캐릭터예요. 언제든 개인 탭에서 바꿀 수 있어요.</p>' : ''}
-    <div class="ed-stage"><canvas id="edCv" width="${AW * 9}" height="${AH * 9}"></canvas></div>
+    <div class="ed-stage"><canvas id="edCv" width="${AW * 6}" height="${AH * 6}"></canvas></div>
     <div id="edOpts" class="ed-opts"></div>
     <div class="row ed-actions"><button class="btn small" data-rand>랜덤</button><button class="btn primary" data-save>저장하기</button></div>`;
   const cv = b.querySelector('#edCv'), g = cv.getContext('2d');
   let fr = 0, t = 0, raf;
   const loop = now => {
-    if (now - t > 260) { t = now; fr ^= 1; g.clearRect(0, 0, cv.width, cv.height); drawAvatar(g, av, cv.width / 2, cv.height, 9, { frame: fr }); }
+    if (now - t > 260) { t = now; fr ^= 1; g.clearRect(0, 0, cv.width, cv.height); drawAvatar(g, av, cv.width / 2, cv.height, 6, { frame: fr }); }
     raf = requestAnimationFrame(loop);
   };
   raf = requestAnimationFrame(loop);
@@ -304,13 +305,18 @@ function renderMe() {
   const checked = profile.lastCheckin === today();
   $('#meBody').innerHTML = `
     <div class="card profile"><div class="avatar" id="meAv"></div>
-      <div><b>${esc(profile.id)}</b> ${titleOf(profile) ? `<span class="title-chip">${esc(titleOf(profile))}</span>` : ''}<div class="muted">한국대학교 재학생</div></div></div>
+      <div><b>${esc(dn(profile))}</b> ${titleOf(profile) ? `<span class="title-chip">${esc(titleOf(profile))}</span>` : ''}<div class="muted">한국대학교 재학생</div></div></div>
     <div class="card stats">
       <div class="stat"><b>${credits}</b><span>이수 학점</span></div>
       <div class="stat"><b>${(profile.coins || 0).toLocaleString()}</b><span>코인</span></div>
       <div class="stat"><b>${enrolled.length}</b><span>수강 중</span></div>
     </div>
     <div class="card"><div class="row"><h3 style="margin:0">내 캐릭터</h3><button class="btn primary small" id="editAv">꾸미기</button></div></div>
+    <div class="card"><h3>닉네임</h3>
+      ${(profile.nameChanges || 0) < 2 ? `<form class="row" id="nameForm" style="flex-wrap:nowrap"><input class="input" id="nameIn" maxlength="10" placeholder="${esc(dn(profile))}" style="flex:1"><button class="btn primary small">변경</button></form>
+      <p class="muted" style="margin:8px 0 0">2~10자, 한 번 바꾸면 되돌릴 수 없어요. 남은 변경 횟수 ${2 - (profile.nameChanges || 0)}번 · 로그인 아이디(${esc(profile.id)})는 그대로예요.</p>`
+      : `<p class="muted" style="margin:0">${esc(dn(profile))} · 변경 횟수를 다 썼어요.</p>`}
+    </div>
     <div class="card">
       <div class="row"><h3 style="margin:0">오늘 출석</h3><button class="btn ${checked ? '' : 'gold'} small" id="checkin" ${checked ? 'disabled' : ''}>${checked ? '출석 완료' : '출석하고 20코인'}</button></div>
     </div>
@@ -326,12 +332,25 @@ function renderMe() {
       ${inv.length ? `<ul class="list">${inv.map(([k, n]) => { const it = itemById(k); return `<li><span>${it.icon} ${esc(it.name)}</span><span class="muted">${n}개</span></li>`; }).join('')}</ul>` : '<p class="muted" style="margin:0">비어 있어요. 편의점에 가 보세요.</p>'}
     </div>
     <div class="card"><h3>코인 랭킹</h3>
-      <ol class="list rank">${ranking.map(r => `<li class="${r.uid === me.uid ? 'me-row' : ''}"><span style="flex:1">${esc(r.id)}${r.title ? ` <span class="title-chip">${esc(titleOf(r))}</span>` : ''}</span><span class="price"><span class="coin-dot"></span>${(r.coins || 0).toLocaleString()}</span></li>`).join('')}</ol>
+      <ol class="list rank">${ranking.map(r => `<li class="${r.uid === me.uid ? 'me-row' : ''}"><span style="flex:1">${esc(dn(r))}${r.title ? ` <span class="title-chip">${esc(titleOf(r))}</span>` : ''}</span><span class="price"><span class="coin-dot"></span>${(r.coins || 0).toLocaleString()}</span></li>`).join('')}</ol>
     </div>
     <button class="btn ghost wide" id="logout">로그아웃</button>
     ${api.mode === 'demo' ? '<p class="demo-note">체험 모드: 아직 서버 연결 전이라 이 기기에만 저장돼요.</p>' : ''}`;
-  $('#meAv').append(canvasFor(profile.avatar || {}, 3));
+  $('#meAv').append(canvasFor(profile.avatar || {}, 2));
   $('#editAv').onclick = () => openEditor();
+  const nf = $('#nameForm');
+  if (nf) nf.onsubmit = async e => {
+    e.preventDefault();
+    const name = $('#nameIn').value.trim().replace(/\s+/g, ' ');
+    if (name.length < 2 || name.length > 10) return toast('닉네임은 2~10자로 해 주세요');
+    if (name === dn(profile)) return;
+    const btn = nf.querySelector('button'); btn.disabled = true;
+    try {
+      if (await api.nameTaken(name, me.uid)) { toast('이미 쓰는 닉네임이에요'); btn.disabled = false; return; }
+      await api.updateProfile(me.uid, { name, nameChanges: (profile.nameChanges || 0) + 1 });
+      toast('닉네임을 바꿨어요');
+    } catch (x) { toast(x.message); btn.disabled = false; }
+  };
   $('#checkin').onclick = async () => {
     $('#checkin').disabled = true;
     await api.updateProfile(me.uid, { lastCheckin: today() }); await earn(20); toast('출석 완료! +20코인');
@@ -421,7 +440,7 @@ function renderBoard() {
       if (!title || !body) return;
       e.submitter && (e.submitter.disabled = true);
       try {
-        await api.addPost({ title, body, anon: $('#panon').checked, author: profile.id, authorTitle: profile.title || '' });
+        await api.addPost({ title, body, anon: $('#panon').checked, author: dn(profile), authorTitle: profile.title || '' });
         boardView = { v: 'list' }; renderBoard(); toast('글을 올렸어요');
       } catch (x) { toast(x.message); e.submitter && (e.submitter.disabled = false); }
     };
@@ -459,7 +478,7 @@ function renderBoard() {
     e.preventDefault();
     const body = $('#cinput').value.trim(); if (!body) return;
     $('#cinput').value = '';
-    try { await api.addComment(p.id, { body, anon: $('#canon').checked, author: profile.id, authorTitle: profile.title || '' }); }
+    try { await api.addComment(p.id, { body, anon: $('#canon').checked, author: dn(profile), authorTitle: profile.title || '' }); }
     catch (x) { toast(x.message); $('#cinput').value = body; }
   };
   {
