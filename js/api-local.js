@@ -89,9 +89,13 @@ export function createLocalApi() {
     async assignDorm(uid, dorm) { const u = S.users[uid]; if (!u) return; if (dorm) u.dorm = dorm; else delete u.dorm; save(); },
     onPosts(cb) { return sub(() => cb(clone(S.posts).sort((a, b) => b.createdAt - a.createdAt).slice(0, 50))); },
     async addPost({ title, body, anon, author, authorTitle }) {
-      S.posts.push({ id: 'p' + Date.now().toString(36), uid: uidOf(), author, authorTitle, anon, title, body, likes: [], commentCount: 0, comments: [], createdAt: Date.now() });
+      const id = 'p' + Date.now().toString(36), aid = anon ? 'a' + Math.random().toString(36).slice(2, 9) : null;
+      if (anon) (S.anonIds = S.anonIds || {})[`${id}_${uidOf()}`] = { uid: uidOf(), pid: id, aid, name: author };
+      S.posts.push({ id, ...(anon ? { aid, author: '', authorTitle: '' } : { uid: uidOf(), author, authorTitle }), anon: !!anon, title, body, likes: [], commentCount: 0, comments: [], createdAt: Date.now() });
       save();
     },
+    async myAid(pid) { return (S.anonIds || {})[`${pid}_${uidOf()}`]?.aid || null; },
+    async anonAuthors(pid) { return new Map(Object.values(S.anonIds || {}).filter(x => x.pid === pid).map(x => [x.aid, { uid: x.uid, name: x.name }])); },
     async toggleLike(pid, liked) {
       const p = S.posts.find(x => x.id === pid); if (!p) return;
       p.likes = liked ? p.likes.filter(x => x !== uidOf()) : [...new Set([...p.likes, uidOf()])];
@@ -101,7 +105,9 @@ export function createLocalApi() {
     onComments(pid, cb) { return sub(() => { const p = S.posts.find(x => x.id === pid); cb(p ? clone(p.comments) : []); }); },
     async addComment(pid, { body, anon, author, authorTitle }) {
       const p = S.posts.find(x => x.id === pid); if (!p) return;
-      p.comments.push({ id: 'c' + Date.now().toString(36), uid: uidOf(), author, authorTitle, anon, body, createdAt: Date.now() });
+      let aid = null;
+      if (anon) { const k = `${pid}_${uidOf()}`; S.anonIds = S.anonIds || {}; if (!S.anonIds[k]) S.anonIds[k] = { uid: uidOf(), pid, aid: 'a' + Math.random().toString(36).slice(2, 9), name: author }; aid = S.anonIds[k].aid; }
+      p.comments.push({ id: 'c' + Date.now().toString(36), ...(anon ? { aid, author: '', authorTitle: '' } : { uid: uidOf(), author, authorTitle }), anon: !!anon, body, createdAt: Date.now() });
       p.commentCount = p.comments.length; save();
     },
   };

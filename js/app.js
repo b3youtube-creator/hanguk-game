@@ -419,11 +419,20 @@ function setCtab(t) {
 $$('.comm-tabs button').forEach(b => b.onclick = () => setCtab(b.dataset.ctab));
 
 /* 자유게시판 */
-function authorLabel(x, opUid, anonMap) {
+// 익명은 aid(예전 글은 uid)로 같은 사람을 묶어 익명1·익명2… 로 보여 줌
+const anonKey = x => x.aid || x.uid;
+let reveal = { pid: null, map: new Map() }, mine = { pid: null, aid: null };
+function realName(x) { // 관리자에게만: 익명 글의 실제 작성자
+  if (profile?.role !== 'admin' || !x.anon) return '';
+  if (x.aid) return reveal.map.get(x.aid)?.name || '';
+  const u = users.find(u => u.uid === x.uid); return u ? dn(u) : '';
+}
+function authorLabel(x, opKey, anonMap) {
   if (!x.anon) return { name: x.author, sub: x.authorTitle ? titleOf({ title: x.authorTitle }) : '' };
-  if (x.uid === opUid) return { name: '익명(글쓴이)', op: true };
-  if (!anonMap.has(x.uid)) anonMap.set(x.uid, anonMap.size + 1);
-  return { name: `익명${anonMap.get(x.uid)}` };
+  const real = realName(x), tag = real ? ` (${real})` : '';
+  if (anonKey(x) === opKey) return { name: '익명(글쓴이)' + tag, op: true };
+  if (!anonMap.has(anonKey(x))) anonMap.set(anonKey(x), anonMap.size + 1);
+  return { name: `익명${anonMap.get(anonKey(x))}` + tag };
 }
 let commentsUnsub = null;
 function renderBoard() {
@@ -465,17 +474,20 @@ function renderBoard() {
   const p = posts.find(x => x.id === boardView.pid);
   if (!p) { boardView = { v: 'list' }; return renderBoard(); }
   const liked = (p.likes || []).includes(me.uid);
-  const a = authorLabel(p, p.uid, new Map());
+  const a = authorLabel(p, anonKey(p), new Map());
+  if (reveal.pid !== p.id) { reveal = { pid: p.id, map: new Map() }; if (profile?.role === 'admin') api.anonAuthors(p.id).then(m => { if (reveal.pid === p.id) { reveal.map = m; if (boardView.pid === p.id) renderBoard(); } }).catch(e => console.warn(e)); }
+  if (mine.pid !== p.id) { mine = { pid: p.id, aid: null }; if (p.aid) api.myAid(p.id).then(aid => { if (mine.pid === p.id && aid) { mine.aid = aid; if (boardView.pid === p.id) renderBoard(); } }); }
+  const isMine = p.uid === me.uid || (p.aid && mine.aid === p.aid);
   const keepDraft = $('#cinput')?.value || '';
   const keepAnon = $('#canon')?.checked ?? true;
   root.innerHTML = `
     <button class="back" data-back>${ICON.back}목록</button>
     <article class="detail">
-      <div class="who" style="margin-top:6px"><span class="mini"></span><div>${esc(p.anon ? '익명' : a.name)} ${a.sub ? `<span class="title-chip">${esc(a.sub)}</span>` : ''}<br><small>${ago(p.createdAt)}</small></div></div>
+      <div class="who" style="margin-top:6px"><span class="mini"></span><div>${esc(p.anon ? '익명' + (realName(p) ? ` (${realName(p)})` : '') : a.name)} ${a.sub ? `<span class="title-chip">${esc(a.sub)}</span>` : ''}<br><small>${ago(p.createdAt)}</small></div></div>
       <h2>${esc(p.title)}</h2><div class="body">${esc(p.body)}</div>
       <div class="acts"><button class="pill ${liked ? 'on' : ''}" data-like>${ICON.heart}공감 ${(p.likes || []).length}</button>
       <span class="pill" style="border-color:transparent">${ICON.chat}댓글 ${p.commentCount || 0}</span>
-      ${p.uid === me.uid ? `<button class="pill" data-del style="margin-left:auto">${ICON.trash}삭제</button>` : ''}</div>
+      ${isMine || profile?.role === 'admin' ? `<button class="pill" data-del style="margin-left:auto">${ICON.trash}삭제</button>` : ''}</div>
     </article>
     <div id="comments"></div>`;
   $('#cboxSlot').innerHTML = `
@@ -502,7 +514,7 @@ function renderBoard() {
       const box = $('#comments'); if (!box) return;
       const map = new Map();
       box.innerHTML = cs.map(c => {
-        const l = authorLabel(c, p.uid, map);
+        const l = authorLabel(c, anonKey(p), map);
         return `<div class="comment"><div class="who"><span class="mini"></span><div><span class="${l.op ? 'op' : ''}">${esc(l.name)}</span> ${l.sub ? `<span class="title-chip">${esc(l.sub)}</span>` : ''} <small>${ago(c.createdAt)}</small></div></div><div class="txt">${esc(c.body)}</div></div>`;
       }).join('');
     });

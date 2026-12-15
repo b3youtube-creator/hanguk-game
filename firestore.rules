@@ -66,20 +66,43 @@ service cloud.firestore {
     }
 
     // 게시글: 로그인한 사람만 읽고 씀. 수정은 공감·댓글 수만, 삭제는 글쓴이만
+    // 익명 글·댓글의 진짜 작성자: 본인과 관리자만 읽음
+    match /anonIds/{key} {
+      allow get: if signedIn() && (key.matches('.*_' + request.auth.uid) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid
+                    && key == request.resource.data.pid + '_' + request.auth.uid
+                    && request.resource.data.aid is string;
+      allow delete: if isAdmin();
+    }
+    function myAid(pid) {
+      return get(/databases/$(database)/documents/anonIds/$(pid + '_' + request.auth.uid)).data.aid;
+    }
+    function hasMyAid(pid) {
+      return exists(/databases/$(database)/documents/anonIds/$(pid + '_' + request.auth.uid));
+    }
+    function anonOk(pid, d) {
+      return d.anon == true && !('uid' in d) && d.aid is string
+        && getAfter(/databases/$(database)/documents/anonIds/$(pid + '_' + request.auth.uid)).data.aid == d.aid;
+    }
     match /posts/{pid} {
       allow read: if signedIn();
-      allow create: if signedIn() && request.resource.data.uid == request.auth.uid
+      allow create: if signedIn()
+                    && (request.resource.data.get('uid', '') == request.auth.uid || anonOk(pid, request.resource.data))
                     && request.resource.data.title is string && request.resource.data.title.size() <= 60
                     && request.resource.data.body is string && request.resource.data.body.size() <= 2000;
       allow update: if signedIn()
                     && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes', 'commentCount']);
-      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+      allow delete: if signedIn() && (resource.data.get('uid', '') == request.auth.uid || isAdmin()
+                    || ('aid' in resource.data && hasMyAid(pid) && myAid(pid) == resource.data.aid));
 
       match /comments/{cid} {
         allow read: if signedIn();
-        allow create: if signedIn() && request.resource.data.uid == request.auth.uid
+        allow create: if signedIn()
+                      && (request.resource.data.get('uid', '') == request.auth.uid || anonOk(pid, request.resource.data))
                       && request.resource.data.body is string && request.resource.data.body.size() <= 500;
-        allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+        allow delete: if signedIn() && (resource.data.get('uid', '') == request.auth.uid || isAdmin()
+                      || ('aid' in resource.data && hasMyAid(pid) && myAid(pid) == resource.data.aid));
       }
     }
   }

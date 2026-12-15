@@ -180,7 +180,7 @@ h1,h2,h3{margin:0;line-height:1.15}
 .community textarea,.community .input{border:0;border-bottom:1px solid var(--line);border-radius:0;padding:12px 2px;background:transparent}
 .community .input{font-size:18px;font-weight:700}
 .community textarea{min-height:240px;border:0}
-textarea,.input{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:12px;font-size:16px;background:#fff}
+textarea,.input{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:12px;font-size:16px;background:#fff;color:var(--ink)}
 textarea{min-height:180px;resize:vertical}
 .form{display:grid;gap:10px}
 
@@ -345,7 +345,7 @@ textarea{min-height:180px;resize:vertical}
 .page small{color:#8a7a5a;font-weight:700}
 .page p{margin:8px 0 10px}
 .page .muted{color:#8a7a5a}
-.full textarea{width:100%;border-radius:12px;border:0;padding:12px;font:inherit}
+.full textarea{width:100%;border-radius:12px;border:0;padding:12px;font:inherit;color:var(--ink);background:#fff}
 .assign{display:grid;gap:8px}
 .assign-row{display:flex;justify-content:space-between;align-items:center;gap:10px;background:rgba(255,255,255,.08);border-radius:12px;padding:10px 12px}
 .assign-row select{max-width:58%;height:36px;border-radius:10px;border:0;padding:0 8px;font:inherit;font-size:13px}
@@ -382,7 +382,7 @@ textarea{min-height:180px;resize:vertical}
 .nb-admin .btn.danger{background:#e5303b;color:#fff}
 /* 들판 채팅 */
 .fchat-form{position:absolute;z-index:2;left:12px;right:12px;bottom:calc(62px + var(--safe-b));display:flex;gap:6px}
-.fchat-form input{flex:1;min-width:0;border:0;border-radius:999px;padding:10px 14px;background:rgba(255,255,255,.95);font-size:16px;outline:none}
+.fchat-form input{flex:1;min-width:0;border:0;border-radius:999px;padding:10px 14px;background:rgba(255,255,255,.95);color:var(--ink);font-size:16px;outline:none}
 .fchat-log{position:absolute;z-index:2;left:12px;right:30%;bottom:calc(112px + var(--safe-b));display:flex;flex-direction:column;gap:3px;pointer-events:none}
 .fchat-log div{align-self:flex-start;max-width:100%;background:rgba(20,25,43,.55);color:#fff;font-size:13px;line-height:1.35;padding:4px 10px;border-radius:10px;word-break:break-all}
 .fchat-log b{font-weight:700;margin-right:4px;color:#cfe0ff}

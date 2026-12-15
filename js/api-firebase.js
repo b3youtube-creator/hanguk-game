@@ -17,6 +17,9 @@ export async function createFirebaseApi(config, emailDomain) {
   const email = id => `${/^[a-z0-9_]+$/.test(id) ? id : 'n.' + b32(id)}@${emailDomain}`;
   const userRef = uid => F.doc(db, 'users', uid);
   const now = () => F.serverTimestamp();
+  const anonRef = pid => F.doc(db, 'anonIds', `${pid}_${me.uid}`);
+  const aidCache = new Map();
+  const rid = () => Array.from(crypto.getRandomValues(new Uint8Array(9)), x => (x % 36).toString(36)).join('');
   const ms = t => (t && t.toMillis ? t.toMillis() : Date.now());
 
   const errMsg = e => {
@@ -31,7 +34,7 @@ export async function createFirebaseApi(config, emailDomain) {
   const wrap = fn => async (...a) => { try { return await fn(...a); } catch (e) { console.error(e); throw new Error(e.userMessage || errMsg(e)); } };
 
   let me = null;
-  return {
+  const api = {
     mode: 'online',
     onAuth(cb) {
       return A.onAuthStateChanged(auth, u => {
@@ -135,12 +138,27 @@ export async function createFirebaseApi(config, emailDomain) {
       const q = F.query(F.collection(db, 'posts'), F.orderBy('createdAt', 'desc'), F.limit(50));
       return F.onSnapshot(q, s => cb(s.docs.map(d => ({ id: d.id, ...d.data(), createdAt: ms(d.data().createdAt) }))));
     },
+    // 익명 글·댓글: 글에는 작성자 대신 임의의 익명 번호(aid)만 남기고,
+    // 누가 썼는지는 anonIds/{글id}_{uid} 에 따로 저장 (본인과 관리자만 볼 수 있음)
     addPost: wrap(async ({ title, body, anon, author, authorTitle }) => {
-      await F.addDoc(F.collection(db, 'posts'), {
-        uid: me.uid, author, authorTitle: authorTitle || '', anon: !!anon, title, body,
-        likes: [], commentCount: 0, createdAt: now(),
-      });
+      const ref = F.doc(F.collection(db, 'posts')), b = F.writeBatch(db);
+      const base = { title, body, likes: [], commentCount: 0, createdAt: now() };
+      if (anon) {
+        const aid = rid();
+        b.set(ref, { ...base, anon: true, aid, author: '', authorTitle: '' });
+        b.set(anonRef(ref.id), { uid: me.uid, pid: ref.id, aid, name: author });
+        aidCache.set(ref.id, aid);
+      } else b.set(ref, { ...base, uid: me.uid, author, authorTitle: authorTitle || '', anon: false });
+      await b.commit();
     }),
+    myAid: async pid => {
+      if (aidCache.has(pid)) return aidCache.get(pid);
+      try { const d = await F.getDoc(anonRef(pid)); const v = d.exists() ? d.data().aid : null; aidCache.set(pid, v); return v; } catch (e) { console.warn(e); return null; }
+    },
+    anonAuthors: async pid => { // 관리자용: 익명 번호 → 실제 작성자
+      const s = await F.getDocs(F.query(F.collection(db, 'anonIds'), F.where('pid', '==', pid)));
+      return new Map(s.docs.map(d => [d.data().aid, { uid: d.data().uid, name: d.data().name }]));
+    },
     toggleLike: wrap(async (pid, liked) => {
       await F.updateDoc(F.doc(db, 'posts', pid), { likes: liked ? F.arrayRemove(me.uid) : F.arrayUnion(me.uid) });
     }),
@@ -150,12 +168,15 @@ export async function createFirebaseApi(config, emailDomain) {
       return F.onSnapshot(q, s => cb(s.docs.map(d => ({ id: d.id, ...d.data(), createdAt: ms(d.data().createdAt) }))));
     },
     addComment: wrap(async (pid, { body, anon, author, authorTitle }) => {
-      const b = F.writeBatch(db);
-      b.set(F.doc(F.collection(db, 'posts', pid, 'comments')), {
-        uid: me.uid, author, authorTitle: authorTitle || '', anon: !!anon, body, createdAt: now(),
-      });
+      const b = F.writeBatch(db), ref = F.doc(F.collection(db, 'posts', pid, 'comments'));
+      if (anon) {
+        let aid = await api.myAid(pid);
+        if (!aid) { aid = rid(); b.set(anonRef(pid), { uid: me.uid, pid, aid, name: author }); aidCache.set(pid, aid); }
+        b.set(ref, { anon: true, aid, author: '', authorTitle: '', body, createdAt: now() });
+      } else b.set(ref, { uid: me.uid, author, authorTitle: authorTitle || '', anon: false, body, createdAt: now() });
       b.update(F.doc(db, 'posts', pid), { commentCount: F.increment(1) });
       await b.commit();
     }),
   };
+  return api;
 }
