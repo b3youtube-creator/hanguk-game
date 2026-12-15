@@ -7,12 +7,14 @@ const PART = {"skin0": [0, 0, 139, 271, 35, 44], "skin1": [141, 0, 139, 273, 35,
 
 const HAIR_C = ['#1f1f1f', '#5a5a5a', '#574f46', '#a5a09b', '#ebddcd'];
 const CLOTH_C = ['원래 색', '#3a3a44', '#ececf2', '#9a9ca8', '#2f3d66', '#cdb592', '#6f7651', '#8fb8e0', '#e7a5b8', '#b8473f'];
+const EYE_C = ['원래 색', '#2a2a30', '#6b4a35', '#a0764f', '#8a8f99', '#4a6fb0', '#4f8a5f', '#a8444a'];
 const PANTS_C = ['원래 색', '#3a3a44', '#9a9ca8', '#2f3d66', '#4d6fa0', '#cdb592', '#6f7651'];
 export const OPTIONS = {
   skin: ['피부 1', '피부 2', '피부 3'],
   hair: ['머리 1', '머리 2', '머리 3', '머리 4', '머리 5'],
   hairColor: HAIR_C,
   eyes: ['눈 1', '눈 2', '눈 3'],
+  eyeColor: EYE_C,
   brow: ['눈썹 1', '눈썹 2', '눈썹 3'],
   top: ['상의 1', '상의 2', '상의 3'],
   topColor: CLOTH_C,
@@ -20,7 +22,7 @@ export const OPTIONS = {
   bottomColor: PANTS_C,
   fx: ['없음', '반짝이', '땀방울', '화남 표시', '물음표', '하트', '당황', '말풍선', '느낌표', '음표', '소용돌이'],
 };
-export const LABELS = { skin: '피부', hair: '머리', hairColor: '머리 색', eyes: '눈', brow: '눈썹', top: '상의', topColor: '상의 색', bottom: '바지', bottomColor: '바지 색', fx: '이펙트' };
+export const LABELS = { skin: '피부', hair: '머리', hairColor: '머리 색', eyes: '눈', eyeColor: '눈 색', brow: '눈썹', top: '상의', topColor: '상의 색', bottom: '바지', bottomColor: '바지 색', fx: '이펙트' };
 // 꾸미기 화면에서 그림으로 고르는 항목과, 얼굴만 크게 보여 줄 항목
 export const PICK = { skin: 'body', hair: 'face', eyes: 'face', brow: 'face', top: 'body', bottom: 'body' };
 
@@ -32,7 +34,7 @@ export function randomAvatar() {
   return a;
 }
 export function normalize(a) {
-  const out = { skin: 0, hair: 0, hairColor: 0, eyes: 0, brow: 0, top: 0, topColor: 0, bottom: 0, bottomColor: 0, fx: 0, ...(a || {}) };
+  const out = { skin: 0, hair: 0, hairColor: 0, eyes: 0, eyeColor: 0, brow: 0, top: 0, topColor: 0, bottom: 0, bottomColor: 0, fx: 0, ...(a || {}) };
   for (const k in OPTIONS) out[k] = Math.min(Math.max(0, out[k] | 0), OPTIONS[k].length - 1);
   return out;
 }
@@ -49,8 +51,8 @@ export const whenReady = f => { if (isReady()) f(); else waiting.add(f); };
 
 // 파츠 한 개 (색 바꾸기 포함) → 캔버스, 기억해 둠
 const partCache = new Map();
-function part(key, color) {
-  const id = key + color;
+function part(key, color, iris = false) {
+  const id = key + color + iris;
   if (partCache.has(id)) return partCache.get(id);
   const [x, y, w, h] = PART[key];
   const c = document.createElement('canvas'); c.width = w; c.height = h;
@@ -59,11 +61,13 @@ function part(key, color) {
     const T = [1, 3, 5].map(i => parseInt(color.slice(i, i + 2), 16));
     const d = g.getImageData(0, 0, w, h), p = d.data;
     const ls = [];
-    for (let i = 0; i < p.length; i += 4) if (p[i + 3] > 200) ls.push((p[i] + p[i + 1] + p[i + 2]) / 3);
+    // iris: 눈동자(보랏빛, 너무 어둡거나 하얗지 않은 곳)만 바꿈. 속눈썹·하이라이트·분홍 눈꺼풀은 그대로
+    const pick = i => !iris || (p[i + 2] > p[i] + 6 && (p[i] + p[i + 1] + p[i + 2]) / 3 >= 45 && (p[i] + p[i + 1] + p[i + 2]) / 3 < 215);
+    for (let i = 0; i < p.length; i += 4) if (p[i + 3] > 200 && pick(i)) ls.push((p[i] + p[i + 1] + p[i + 2]) / 3);
     ls.sort((a, b) => a - b);
     const m = Math.max(20, ls[ls.length >> 1] || 128); // 원래 그림의 가운데 밝기 = 새 색
     for (let i = 0; i < p.length; i += 4) {
-      if (!p[i + 3]) continue;
+      if (!p[i + 3] || !pick(i)) continue;
       const l = (p[i] + p[i + 1] + p[i + 2]) / 3;
       for (let j = 0; j < 3; j++) p[i + j] = l <= m ? T[j] * l / m : T[j] + (255 - T[j]) * (l - m) / (255 - m);
     }
@@ -76,13 +80,13 @@ function part(key, color) {
 const bodyCache = new Map();
 function body(av) {
   const a = normalize(av);
-  const id = [a.skin, a.hair, a.hairColor, a.eyes, a.brow, a.top, a.topColor, a.bottom, a.bottomColor].join('.');
+  const id = [a.skin, a.hair, a.hairColor, a.eyes, a.eyeColor, a.brow, a.top, a.topColor, a.bottom, a.bottomColor].join('.');
   if (bodyCache.has(id)) return bodyCache.get(id);
   const c = document.createElement('canvas'); c.width = SRC_W; c.height = SRC_H;
   const g = c.getContext('2d');
-  const put = (key, color) => { const p = PART[key], src = part(key, color); g.drawImage(src, p[4], p[5]); };
+  const put = (key, color, iris) => { const p = PART[key], src = part(key, color, iris); g.drawImage(src, p[4], p[5]); };
   put('skin' + a.skin); put('bottom' + a.bottom, PANTS_C[a.bottomColor]); put('top' + a.top, CLOTH_C[a.topColor]);
-  put('eyes' + a.eyes); put('hair' + a.hair, HAIR_C[a.hairColor]); put('brow' + a.brow);
+  put('eyes' + a.eyes, EYE_C[a.eyeColor], true); put('hair' + a.hair, HAIR_C[a.hairColor]); put('brow' + a.brow);
   if (bodyCache.size > 80) bodyCache.clear();
   bodyCache.set(id, c);
   return c;
