@@ -59,15 +59,15 @@ export function openFieldScene(ctx, { onPuzzle, onEdit }) {
     if (box && bgImg.complete && bgImg.naturalWidth) { g.imageSmoothingEnabled = true; g.drawImage(bgImg, box.x, box.y, box.w, box.h); }
     const items = [...actors.values()].filter(a => a.x != null).map(a => ({ y: a.y, a })).sort((p, q) => p.y - q.y);
     for (const it of items) {
-      const a = it.a, sc = 1.5;
-      g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.ellipse(a.x, a.y, 16, 5, 0, 0, 7); g.fill();
+      const a = it.a, sc = 1.05; // 들판 캐릭터 크기 (예전 1.5의 0.7배)
+      g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.ellipse(a.x, a.y, 11, 3.5, 0, 0, 7); g.fill();
       drawAvatar(g, a.av, a.x, a.y + 2, sc, { frame: a.state === 'walk' ? a.frame : 0, pose: a.state === 'sit' ? 'sit' : 'stand', flip: a.flip, blink: a.blinkT < 0 });
       g.font = '700 12px Pretendard Variable, sans-serif'; g.textAlign = 'center';
       const tw = g.measureText(a.name).width + 12, ty = a.y - (AH - 12) * sc;
       g.fillStyle = a.me ? '#3a6ee8' : 'rgba(20,25,43,.72)';
       g.beginPath(); g.roundRect(a.x - tw / 2, ty - 15, tw, 19, 9); g.fill();
       g.fillStyle = '#fff'; g.fillText(a.name, a.x, ty - 1);
-      if (a.state === 'sit') { g.font = '12px sans-serif'; g.fillText('💤', a.x + 22, ty + 6); }
+      if (a.state === 'sit') { g.font = '12px sans-serif'; g.fillText('💤', a.x + 16, ty + 6); }
     }
     raf = requestAnimationFrame(render);
   }

@@ -1,9 +1,9 @@
 // 캐릭터: 사용자가 그린 파츠(피부·눈·눈썹·머리·상의·바지)를 같은 캔버스(212x321) 위치 그대로 겹쳐 그림
-// assets/avatar-parts-v8.png 한 장에 모아 둠. 색은 원래 그림의 명암을 살려서 바꿈
+// assets/avatar-parts-v9.png 한 장에 모아 둠. 색은 원래 그림의 명암을 살려서 바꿈
 // 이펙트는 예전 시트(assets/chars.png) 아래 줄을 씀
 const SRC_W = 212, SRC_H = 321;
 export const W = 60, H = Math.round(SRC_H * W / SRC_W); // 그리기 단위 (발이 아래 끝)
-const PART = {"skin0": [0, 0, 154, 271, 29, 44], "skin1": [156, 0, 155, 273, 28, 43], "skin2": [313, 0, 155, 273, 28, 43], "eyes0": [470, 0, 102, 27, 54, 136], "eyes1": [574, 0, 103, 25, 53, 138], "eyes2": [679, 0, 102, 29, 54, 134], "brow0": [783, 0, 92, 3, 58, 128], "brow1": [877, 0, 94, 8, 57, 125], "brow2": [0, 275, 95, 10, 57, 126], "hair0": [97, 275, 166, 138, 24, 25], "hair1": [265, 275, 172, 138, 21, 25], "hair2": [439, 275, 191, 143, 10, 16], "hair3": [632, 275, 180, 131, 17, 24], "hair4": [814, 275, 184, 140, 12, 24], "top0": [0, 420, 114, 72, 49, 182], "top1": [116, 420, 119, 73, 48, 183], "top2": [237, 420, 98, 69, 58, 187], "bottom0": [337, 420, 91, 69, 60, 248], "bottom1": [430, 420, 90, 72, 62, 245]};
+const PART = {"skin0": [0, 0, 139, 271, 35, 44], "skin1": [141, 0, 139, 273, 35, 43], "skin2": [282, 0, 139, 273, 35, 43], "eyes0": [423, 0, 101, 30, 53, 135], "eyes1": [526, 0, 101, 25, 53, 138], "eyes2": [629, 0, 101, 29, 53, 135], "brow0": [732, 0, 93, 5, 58, 132], "brow1": [827, 0, 98, 8, 55, 128], "brow2": [0, 275, 100, 10, 53, 129], "hair0": [102, 275, 161, 138, 24, 25], "hair1": [265, 275, 166, 138, 22, 25], "hair2": [433, 275, 186, 143, 10, 16], "hair3": [621, 275, 173, 131, 18, 24], "hair4": [796, 275, 178, 140, 13, 24], "top0": [0, 420, 110, 72, 50, 182], "top1": [112, 420, 114, 73, 49, 183], "top2": [228, 420, 96, 69, 57, 187], "bottom0": [326, 420, 85, 67, 62, 248], "bottom1": [413, 420, 88, 72, 62, 245]};
 
 const HAIR_C = ['#1f1f1f', '#5a5a5a', '#574f46', '#a5a09b', '#ebddcd'];
 const CLOTH_C = ['원래 색', '#3a3a44', '#ececf2', '#9a9ca8', '#2f3d66', '#cdb592', '#6f7651', '#8fb8e0', '#e7a5b8', '#b8473f'];
@@ -42,7 +42,7 @@ let left = 2;
 const waiting = new Set();
 const done = () => { if (--left === 0) { for (const f of waiting) f(); waiting.clear(); } };
 sheet.onload = done; fxImg.onload = done;
-sheet.src = new URL('../assets/avatar-parts-v8.png', import.meta.url).href;
+sheet.src = new URL('../assets/avatar-parts-v9.png', import.meta.url).href;
 fxImg.src = new URL('../assets/chars.png', import.meta.url).href + '?v=7';
 const isReady = () => left === 0;
 export const whenReady = f => { if (isReady()) f(); else waiting.add(f); };
