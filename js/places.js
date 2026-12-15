@@ -252,24 +252,53 @@ export function openCafe(ctx) {
 }
 
 /* ---------- 기숙사 ---------- */
+const dormBar = (ctx, cur) => [{ label: '복지동', on: cur === 0, go: () => openWelfare(ctx) }, ...[1, 2, 3, 4].map(f => ({ label: `${f}층`, on: f === cur, go: () => openDorm(ctx, f) }))];
 export function openDorm(ctx, floor = null) {
   const pf = ctx.profile();
   const myFloor = pf.dorm?.floor || 1;
   floor = floor || myFloor;
   const users = ctx.users();
-  const inRoom = (f, r) => users.filter(u => u.dorm && u.dorm.floor === f && u.dorm.room === r);
-  const admin = pf.role === 'admin';
+  const inRoom = (f, r) => users.filter(u => u.dorm && u.dorm.floor === f && u.dorm.room === r && tierOf(u) === 4);
+  const admin = pf.role === 'admin', tier = tierOf(pf);
   const spots = [];
   // 문 위치 (복도 그림 기준 %): 왼쪽 앞, 왼쪽 안, 오른쪽 안, 오른쪽 앞
   const DOORS = [[15, 20, 10, 43], [27, 28, 6, 26], [67, 28, 6, 26], [75, 20, 10, 43]];
   DOORS.forEach(([x, y, w, h], i) => { const r = i + 1; spots.push({ label: `${floor}0${r}호 ${inRoom(floor, r).length}/${DORM.beds}`, x, y, w, h, go: () => openRoom(ctx, floor, r) }); });
+  if (tier < 4) spots.push({ label: `내 ${tier}인실 가기`, x: 30, y: 68, w: 40, h: 6, go: () => openMyRoom(ctx, () => openDorm(ctx, floor)) });
   if (admin) spots.push({ label: '방 배정 (관리자)', x: 30, y: 78, w: 40, h: 6, go: () => assignRooms(ctx, floor) });
   scene(ctx, {
-    bar: [1, 2, 3, 4].map(f => ({ label: `${f}층`, on: f === floor, go: () => openDorm(ctx, f) })),
-    title: '', sub: pf.dorm ? `내 방: ${pf.dorm.floor}0${pf.dorm.room}호` : '아직 방이 배정되지 않았어요',
+    bar: dormBar(ctx, floor),
+    title: '', sub: tier < 4 ? `내 방: ${tier}인실` : pf.dorm ? `내 방: ${pf.dorm.floor}0${pf.dorm.room}호` : '아직 방이 배정되지 않았어요',
     bg: { src: `assets/dorm${floor}.jpg`, w: 941, h: 1672 },
     spots,
     actors: [{ av: normalize(pf.avatar), x: 50, y: 70, me: true }],
+  });
+}
+// 기숙사 지하 1층 복지동: 가구 카탈로그 + 방 업그레이드
+export function openWelfare(ctx) {
+  const tier = tierOf(ctx.profile());
+  scene(ctx, {
+    bar: dormBar(ctx, 0),
+    title: '복지동', sub: `기숙사 지하 1층 · 지금 ${tier}인실`,
+    paint(g, W, H) {
+      const fy = wallFloor(g, W, H, '#ece2d3', '#e4d7c4', '#b59b7c', '#a58a6b', .4, 'wood');
+      const k = Math.min(W / 390, 1.6);
+      R(g, 0, fy - 10, W, 10, '#8a6a4a');
+      drawSpr(g, 'lights', W / 2, H * .09 + 20 * k, k * 2.2);
+      drawSpr(g, 'shelf', W * .14, fy + 4, k * 1.2); drawSpr(g, 'cabinet', W * .86, fy + 4, k * 1.2);
+      drawSpr(g, 'frame_bf', W * .5, fy - 70 * k, k * 1.3);
+      // 방 업그레이드 진열: 침대들
+      [['bed1', .3], ['bed4', .5], ['bed3', .7]].forEach(([b, x]) => drawSpr(g, b, W * x, H * .52, k * 1.05));
+      drawSpr(g, 'rug', W * .5, H * .86, k * 1.1);
+      drawSpr(g, 'table', W * .5, H * .78, k * .9);
+      drawSpr(g, 'plant', W * .12, H * .86, k * 1.1); drawSpr(g, 'lamp', W * .88, H * .84, k * 1.1);
+    },
+    spots: [
+      { label: '방 업그레이드', x: 22, y: 34, w: 56, h: 18, keep: true, go: () => ctx.shop('welfare', 'room') },
+      { label: '가구 카탈로그', x: 28, y: 64, w: 44, h: 14, keep: true, go: () => ctx.shop('welfare', 'furn') },
+    ],
+    actors: [{ av: normalize(ctx.profile().avatar), x: 50, y: 92, me: true, sc: 1.1 }],
+    back: () => openDorm(ctx),
   });
 }
 
@@ -277,7 +306,9 @@ function wallOf(u) { return WALLS.find(w => w.id === u?.deco?.wall) || WALLS[0];
 const floorOf = u => FLOORS.find(f => f.id === u?.deco?.floor) || FLOORS[0];
 const bedOf = u => BEDS.find(x => x.id === u?.deco?.bed) || BEDS[0];
 const deskOf = u => DESKS.find(x => x.id === u?.deco?.desk) || DESKS[0];
-const SLOT_MAX = { wall: 2, floor: 3, rug: 1, top: 1 };
+// 방 등급(4인실·2인실·1인실)별로 놓을 수 있는 소품 수
+export const tierOf = u => (u?.owned || []).includes('room1') ? 1 : (u?.owned || []).includes('room2') ? 2 : 4;
+const slotMax = tier => ({ wall: { 4: 2, 2: 3, 1: 4 }[tier], floor: { 4: 3, 2: 5, 1: 7 }[tier], rug: 1, top: 1 });
 const decoOf = u => (u?.deco?.items || []).map(itemById).filter(it => it && it.sp);
 
 // 내 자리 한 칸(벽지 위 절반 + 바닥 아래 절반)을 그림
@@ -311,8 +342,9 @@ function paintZone(g, zx, zy, zw, zh, u, t, o = {}) {
   const top = by('top')[0]; if (top) drawSpr(g, top.sp, zx + zw / 2, zy + 16 * k, k * 1.5);
   const desk = deskOf(u), bed = bedOf(u);
   const [dw, dh] = size(desk.sp, k), dcx = zx + zw * .97 - dw / 2, dby = fy + zh * .15;
-  const wallSlots = [[dcx, dby - dh - 6 * k], [zx + zw * .34, fy - zh * .2]];
-  by('wall').slice(0, 2).forEach((it, i) => drawSpr(g, it.sp, wallSlots[i][0], wallSlots[i][1], k));
+  const cap = slotMax(o.tier || 4);
+  const wallSlots = [[dcx, dby - dh - 6 * k], [zx + zw * .34, fy - zh * .2], [zx + zw * .58, fy - zh * .2], [zx + zw * .16, fy - zh * .27]];
+  by('wall').slice(0, cap.wall).forEach((it, i) => drawSpr(g, it.sp, wallSlots[i][0], wallSlots[i][1], k));
   const list = [];
   list.push({ y: dby, f: () => drawSpr(g, desk.sp, dcx, dby, k) });
   if (desk.chair) list.push({ y: dby + zh * .1, f: () => drawSpr(g, desk.chair, dcx, dby + zh * .1, k) });
@@ -332,48 +364,63 @@ function paintZone(g, zx, zy, zw, zh, u, t, o = {}) {
       g.fillStyle = o.lying.me ? '#3a6ee8' : 'rgba(20,25,43,.72)'; g.beginPath(); g.roundRect(bcx - tw / 2, ly - 15, tw, 19, 9); g.fill(); g.fillStyle = '#fff'; g.fillText(lb, bcx, ly - 1);
     }
   } });
-  const floorSlots = [[zx + zw * .5, fy + zh * .1], [zx + zw * .85, zy + zh * .99], [zx + zw * .63, zy + zh * .97]];
-  by('floor').slice(0, 3).forEach((it, i) => list.push({ y: floorSlots[i][1], f: () => drawSpr(g, it.sp, floorSlots[i][0], floorSlots[i][1], k) }));
+  const floorSlots = [[zx + zw * .5, fy + zh * .1], [zx + zw * .85, zy + zh * .99], [zx + zw * .63, zy + zh * .97], [zx + zw * .45, zy + zh * .8], [zx + zw * .74, zy + zh * .76], [zx + zw * .36, zy + zh * .99], [zx + zw * .6, fy + zh * .12]];
+  by('floor').slice(0, cap.floor).forEach((it, i) => list.push({ y: floorSlots[i][1], f: () => drawSpr(g, it.sp, floorSlots[i][0], floorSlots[i][1], k) }));
   list.sort((a, b) => a.y - b.y).forEach(o => o.f());
   g.restore();
   return { bx: bcx, by: bby, bh };
 }
 
-// 4인실: 가운데 거실 + 위아래로 개인 방 4개. 손가락으로 끌어서 둘러봄
-const SUITE = { rw: 320, rh: 300, lh: 340 };
-SUITE.w = SUITE.rw * 2; SUITE.h = SUITE.rh * 2 + SUITE.lh;
+// 기숙사 구조. rooms: 개인 방 [x, y, w, h, 문 위치('bottom' 아래 벽 / 'wall' 방 안쪽 벽)], living: 거실
 const DOOR = [.42, .6];
-function roomRect(i) { const { rw, rh, lh } = SUITE; return [(i % 2) * rw, i < 2 ? 0 : rh + lh, rw, rh]; }
-function paintLiving(g, t) {
-  const { w, rh, lh } = SUITE, y0 = rh, k = 1;
-  R(g, 0, y0, w, lh, '#c79f74');
-  const ph = 18; for (let y = y0, r = 0; y < y0 + lh; y += ph, r++) { R(g, 0, y + ph - 2, w, 2, '#b88f65'); for (let x = (r % 2 ? 40 : 100); x < w; x += 130) R(g, x, y, 2, ph, '#b88f65'); }
-  drawSpr(g, 'rug', w / 2, y0 + 300, 1.15);
+const LAYOUT = {
+  4: { w: 720, h: 980, living: [0, 320, 720, 340], rooms: [[0, 0, 360, 320, 'bottom'], [360, 0, 360, 320, 'bottom'], [0, 660, 360, 320, 'wall'], [360, 660, 360, 320, 'wall']] },
+  2: { w: 840, h: 700, living: [0, 380, 840, 320], rooms: [[0, 0, 420, 380, 'bottom'], [420, 0, 420, 380, 'bottom']] },
+  1: { w: 760, h: 720, living: [0, 420, 760, 300], rooms: [[0, 0, 760, 420, 'bottom']] },
+};
+function paintLiving(g, L) {
+  const [x0, y0, w, lh] = L.living;
+  R(g, x0, y0, w, lh, '#c79f74');
+  const ph = 18; for (let y = y0, r = 0; y < y0 + lh; y += ph, r++) { R(g, x0, y + ph - 2, w, 2, '#b88f65'); for (let x = x0 + (r % 2 ? 40 : 100); x < x0 + w; x += 130) R(g, x, y, 2, ph, '#b88f65'); }
+  const cx = x0 + w / 2, cy = y0 + lh * .62;
+  drawSpr(g, 'rug', cx, cy + 60, 1.15);
   const list = [
-    ['shelf', 70, y0 + 120, 1], ['plant', 135, y0 + 118, 1], ['cabinet', w - 70, y0 + 105, 1], ['lamp', w - 140, y0 + 112, 1],
-    ['cat', w / 2 - 140, y0 + 235, .8], ['cat', w / 2 + 140, y0 + 235, .8], ['table', w / 2, y0 + 245, .85],
-    ['candle', 40, y0 + lh - 12, .8], ['trunk', w - 70, y0 + lh - 14, .9],
+    ['shelf', x0 + 70, y0 + 120, 1], ['plant', x0 + 135, y0 + 118, 1], ['cabinet', x0 + w - 70, y0 + 105, 1], ['lamp', x0 + w - 140, y0 + 112, 1],
+    ['cat', cx - 140, cy - 5, .8], ['cat', cx + 140, cy - 5, .8], ['table', cx, cy + 5, .85],
+    ['candle', x0 + 40, y0 + lh - 12, .8], ['trunk', x0 + w - 70, y0 + lh - 14, .9],
   ];
-  list.sort((a, b) => a[2] - b[2]).forEach(([sp, x, y, kk]) => drawSpr(g, sp, x, y, kk * k));
+  list.sort((a, b) => a[2] - b[2]).forEach(([sp, x, y, kk]) => drawSpr(g, sp, x, y, kk));
+  g.font = '700 13px Pretendard Variable, sans-serif'; g.textAlign = 'center'; g.fillStyle = 'rgba(60,40,20,.55)'; g.fillText('거실', cx, y0 + 30);
+}
+function paintWalls(g, L) {
+  const wt = 8, wc = '#5a4029', [lx, ly, lw, lh] = L.living;
+  for (const [x, y, w, h, door] of L.rooms) {
+    if (x > 0) R(g, x - wt / 2, y, wt, h, wc); // 옆 방과 사이 벽
+    if (door === 'bottom') {
+      const d0 = x + w * DOOR[0], d1 = x + w * DOOR[1], yb = y + h;
+      R(g, x, yb - wt / 2, d0 - x, wt, wc); R(g, d1, yb - wt / 2, x + w - d1, wt, wc); R(g, d0 - 4, yb - 10, 4, 14, wc); R(g, d1, yb - 10, 4, 14, wc);
+    } else R(g, x, y - 2, w, 4, '#00000030');
+  }
+  R(g, 0, 0, L.w, 4, wc); R(g, 0, 0, 4, L.h, wc); R(g, L.w - 4, 0, 4, L.h, wc); R(g, 0, L.h - 4, L.w, 4, wc);
 }
 // 방 안에서 걸어 다닐 수 있는 바닥, 문 앞 지점
 const rnd2 = (a, b) => a + Math.random() * (b - a);
-function floorRect(i) {
-  if (i === 'L') return [30, SUITE.rh + 45, SUITE.w - 30, SUITE.rh + SUITE.lh - 16];
-  const [zx, zy, zw, zh] = roomRect(i), fy = zy + zh * .46;
+function floorRect(L, i) {
+  if (i === 'L') { const [x, y, w, h] = L.living; return [x + 30, y + 45, x + w - 30, y + h - 16]; }
+  const [zx, zy, zw, zh] = L.rooms[i], fy = zy + zh * .46;
   return [zx + 22, fy + 24, zx + zw - 22, zy + zh - 10];
 }
-function doorPts(i) { // [방 안쪽, 거실 쪽]
-  const [zx, zy, zw, zh] = roomRect(i), dx = zx + zw * (DOOR[0] + DOOR[1]) / 2;
-  return i < 2 ? [[dx, zy + zh - 14], [dx, SUITE.rh + 22]] : [[dx, zy + zh * .46 + 16], [dx, SUITE.rh + SUITE.lh - 12]];
+function doorPts(L, i) { // [방 안쪽, 거실 쪽]
+  const [zx, zy, zw, zh, door] = L.rooms[i], dx = zx + zw * (DOOR[0] + DOOR[1]) / 2;
+  return door === 'bottom' ? [[dx, zy + zh - 14], [dx, zy + zh + 22]] : [[dx, zy + zh * .46 + 16], [dx, zy - 12]];
 }
-function walker(a) {
+function walker(L, a) {
   const plan = () => {
-    const to = Math.random() < .6 ? a.home : 'L', r = floorRect(to), tgt = [rnd2(r[0], r[2]), rnd2(r[1], r[3])];
+    const to = Math.random() < .6 ? a.home : 'L', r = floorRect(L, to), tgt = [rnd2(r[0], r[2]), rnd2(r[1], r[3])];
     const path = [];
     if (a.at !== to) {
-      if (a.at !== 'L') path.push(...doorPts(a.at));
-      if (to !== 'L') path.push(...doorPts(to).reverse());
+      if (a.at !== 'L') path.push(...doorPts(L, a.at));
+      if (to !== 'L') path.push(...doorPts(L, to).reverse());
     }
     path.push(tgt); a.path = path; a.at = to;
   };
@@ -387,55 +434,70 @@ function walker(a) {
     a.ft = (a.ft || 0) + dt; if (a.ft > .22) { a.ft = 0; a.frame ^= 1; }
   };
 }
-function openRoom(ctx, floor, room) {
-  const pf = ctx.profile(), my = ctx.me().uid;
-  const users = ctx.users().filter(u => u.dorm && u.dorm.floor === floor && u.dorm.room === room).map(u => u.uid === my ? { ...u, ...pf, uid: my } : u);
-  const byBed = Array.from({ length: DORM.beds }, (_, i) => users.find(u => u.dorm.bed === i));
-  const mine = pf.dorm && pf.dorm.floor === floor && pf.dorm.room === room;
+// 2인실은 해금한 순서대로 두 명씩 짝지어 같은 집을 씀
+function pairOf(ctx, uid) {
+  const list = ctx.users().filter(u => tierOf(u) === 2).sort((a, b) => (a.room2At || 0) - (b.room2At || 0) || (a.uid < b.uid ? -1 : 1));
+  const i = list.findIndex(u => u.uid === uid);
+  return i < 0 ? [] : list.slice(i - i % 2, i - i % 2 + 2);
+}
+// 집 하나 그리기: tier 4·2·1, residents: 방 순서대로 사람(없으면 빈 방)
+function openSuite(ctx, { tier, title, sub, residents, back, reopen }) {
+  const L = LAYOUT[tier], pf = ctx.profile(), my = ctx.me().uid;
+  const people = residents.map(u => u && (u.uid === my ? { ...u, ...pf, uid: my } : u));
   const lying = u => !!(u && u.rest);
-  // 누워 있지 않은 사람은 방·거실을 걸어 다님
-  const actors = byBed.map((u, i) => {
+  const actors = people.map((u, i) => {
     if (!u || lying(u)) return null;
-    const r = floorRect(i);
+    const r = floorRect(L, i);
     const a = { i, home: i, at: i, av: normalize(u.avatar), x: rnd2(r[0], r[2]), y: rnd2(r[1], r[3]), sc: 1.05, label: dn(u), me: u.uid === my, frame: 0 };
-    a.step = walker(a);
+    a.step = walker(L, a);
     return a;
   }).filter(Boolean);
+  const mine = people.some(u => u && u.uid === my);
   const meLying = mine && lying(pf);
-  const setRest = rest => async () => {
-    try { await ctx.api.updateProfile(my, { rest }); } catch (e) { ctx.toast(e.message); }
-    openRoom(ctx, floor, room);
-  };
+  const setRest = rest => async () => { try { await ctx.api.updateProfile(my, { rest }); } catch (e) { ctx.toast(e.message); } reopen(); };
   scene(ctx, {
-    title: `${floor}0${room}호`, sub: `4인실 · ${users.length}명 · 두 손가락으로 확대`,
-    world: { w: SUITE.w, h: SUITE.h },
+    title, sub,
+    world: { w: L.w, h: L.h },
     tick: dt => actors.forEach(a => a.step(dt)),
     paint(g, W, H, t) {
       R(g, 0, 0, W, H, '#4a3726');
-      paintLiving(g, t);
-      byBed.forEach((u, i) => {
-        const [zx, zy, zw, zh] = roomRect(i);
-        const z = paintZone(g, zx, zy, zw, zh, u, t, { k: 1.25, door: i >= 2 ? DOOR : null, lying: lying(u) ? { av: normalize(u.avatar), label: dn(u), me: u.uid === my } : null });
+      paintLiving(g, L);
+      L.rooms.forEach(([zx, zy, zw, zh, door], i) => {
+        const u = people[i];
+        const z = paintZone(g, zx, zy, zw, zh, u, t, { k: 1.25, tier, door: door === 'wall' ? DOOR : null, lying: lying(u) ? { av: normalize(u.avatar), label: dn(u), me: u.uid === my } : null });
         if (!u) { g.font = '600 13px Pretendard Variable, sans-serif'; g.textAlign = 'center'; g.fillStyle = 'rgba(20,25,43,.6)'; g.beginPath(); g.roundRect(z.bx - 28, z.by - z.bh * .55 - 14, 56, 22, 11); g.fill(); g.fillStyle = '#fff'; g.fillText('빈 방', z.bx, z.by - z.bh * .55 + 1); }
       });
-      // 벽: 방과 방 사이, 위쪽 방과 거실 사이(문 있음), 바깥 테두리
-      const { rw, rh, lh } = SUITE, wt = 8, wc = '#5a4029';
-      R(g, rw - wt / 2, 0, wt, rh, wc); R(g, rw - wt / 2, rh + lh, wt, rh, wc);
-      [0, 1].forEach(i => { const dx0 = i * rw + rw * DOOR[0], dx1 = i * rw + rw * DOOR[1]; R(g, i * rw, rh - wt / 2, dx0 - i * rw, wt, wc); R(g, dx1, rh - wt / 2, (i + 1) * rw - dx1, wt, wc); R(g, dx0 - 4, rh - 10, 4, 14, wc); R(g, dx1, rh - 10, 4, 14, wc); });
-      R(g, 0, rh + lh - 2, SUITE.w, 4, '#00000030');
-      R(g, 0, 0, SUITE.w, 4, wc); R(g, 0, 0, 4, SUITE.h, wc); R(g, SUITE.w - 4, 0, 4, SUITE.h, wc); R(g, 0, SUITE.h - 4, SUITE.w, 4, wc);
-      g.font = '700 13px Pretendard Variable, sans-serif'; g.textAlign = 'center'; g.fillStyle = 'rgba(60,40,20,.55)'; g.fillText('거실', SUITE.w / 2, rh + 30);
+      paintWalls(g, L);
     },
     spots: mine ? [
       { label: meLying ? '일어나기' : '침대에 눕기', x: 6, y: 91, w: 42, h: 7, go: setRest(!meLying) },
-      { label: '내 방 꾸미기', x: 52, y: 91, w: 42, h: 7, go: () => decorate(ctx, floor, room) },
+      { label: '내 방 꾸미기', x: 52, y: 91, w: 42, h: 7, go: () => decorate(ctx, reopen) },
     ] : [],
     actors,
-    back: () => openDorm(ctx, floor),
+    back,
+  });
+}
+function openRoom(ctx, floor, room) {
+  const users = ctx.users().filter(u => u.dorm && u.dorm.floor === floor && u.dorm.room === room && tierOf(u) === 4);
+  openSuite(ctx, {
+    tier: 4, title: `${floor}0${room}호`, sub: `4인실 · ${users.length}명 · 두 손가락으로 확대`,
+    residents: Array.from({ length: DORM.beds }, (_, i) => users.find(u => u.dorm.bed === i)),
+    back: () => openDorm(ctx, floor), reopen: () => openRoom(ctx, floor, room),
+  });
+}
+// 해금한 내 2인실·1인실
+export function openMyRoom(ctx, back) {
+  const pf = ctx.profile(), my = ctx.me().uid, tier = tierOf(pf);
+  if (tier === 4) return back();
+  const me = { ...pf, uid: my };
+  const residents = tier === 1 ? [me] : (() => { const p = pairOf(ctx, my); return [p[0] || me, p[1] || null]; })();
+  openSuite(ctx, {
+    tier, title: tier === 1 ? '내 1인실' : '내 2인실', sub: tier === 1 ? '혼자 쓰는 넓은 방' : `${residents.filter(Boolean).length}명 · 두 손가락으로 확대`,
+    residents, back, reopen: () => openMyRoom(ctx, back),
   });
 }
 
-function decorate(ctx, floor, room) {
+function decorate(ctx, reopen) {
   const pf = ctx.profile();
   const owned = pf.owned || [];
   const has = x => !x.price && !ITEMS.find(i => i.id === x.id) || owned.includes(x.id);
@@ -453,24 +515,25 @@ function decorate(ctx, floor, room) {
       <h3 class="ed-h">바닥</h3><div class="ed-choices">${floors.map(x => sw(x, 'floor')).join('')}</div>
       <h3 class="ed-h">침대</h3><div class="deco-grid">${beds.map(x => pic(x, 'bed')).join('')}</div>
       <h3 class="ed-h">책상</h3><div class="deco-grid">${desks.map(x => pic(x, 'desk')).join('')}</div>
-      <h3 class="ed-h">소품 <small class="muted-w">벽 2개 · 바닥 3개 · 러그 1개 · 전구 1개</small></h3>
-      ${decor.length ? `<div class="deco-grid">${decor.map(it => `<button class="${st.items.includes(it.id) ? 'on' : ''}" data-d="${it.id}">${sprHTML(it.sp, 44)}<span>${esc(it.name)}</span></button>`).join('')}</div>` : '<p class="muted-w">아직 소품이 없어요. 편의점·카페에서 사 보세요.</p>'}
-      <p class="muted-w">새 벽지·바닥·가구는 편의점에서 살 수 있어요.</p>
+      <h3 class="ed-h">소품 <small class="muted-w">벽 ${slotMax(tierOf(pf)).wall}개 · 바닥 ${slotMax(tierOf(pf)).floor}개 · 러그 1개 · 전구 1개</small></h3>
+      ${decor.length ? `<div class="deco-grid">${decor.map(it => `<button class="${st.items.includes(it.id) ? 'on' : ''}" data-d="${it.id}">${sprHTML(it.sp, 44)}<span>${esc(it.name)}</span></button>`).join('')}</div>` : '<p class="muted-w">아직 소품이 없어요. 기숙사 복지동에서 사 보세요.</p>'}
+      <p class="muted-w">새 벽지·바닥·가구는 기숙사 지하 1층 복지동에서 살 수 있어요.</p>
       <div class="row ed-actions"><button class="btn primary" data-save>저장하기</button></div>`;
-    b.querySelector('[data-x]').onclick = () => openRoom(ctx, floor, room);
+    b.querySelector('[data-x]').onclick = () => reopen();
     b.querySelectorAll('[data-k]').forEach(el => el.onclick = () => { st[el.dataset.k] = el.dataset.v; render(); });
     b.querySelectorAll('[data-d]').forEach(el => el.onclick = () => {
       const id = el.dataset.d, it = itemById(id);
       if (st.items.includes(id)) st.items = st.items.filter(x => x !== id);
       else {
         const same = st.items.filter(x => itemById(x)?.slot === it.slot);
+        const SLOT_MAX = slotMax(tierOf(pf));
         if (same.length >= SLOT_MAX[it.slot]) { if (SLOT_MAX[it.slot] === 1) st.items = st.items.filter(x => x !== same[0]); else return ctx.toast(`${SLOT_NAME[it.slot]}에는 ${SLOT_MAX[it.slot]}개까지 놓을 수 있어요`); }
         st.items = [...st.items, id];
       }
       render();
     });
     b.querySelector('[data-save]').onclick = async () => {
-      try { await ctx.api.updateProfile(ctx.me().uid, { deco: st }); ctx.toast('저장했어요'); openRoom(ctx, floor, room); } catch (e) { ctx.toast(e.message); }
+      try { await ctx.api.updateProfile(ctx.me().uid, { deco: st }); ctx.toast('저장했어요'); reopen(); } catch (e) { ctx.toast(e.message); }
     };
   };
   render();

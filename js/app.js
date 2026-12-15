@@ -49,7 +49,7 @@ const ctx = {
   openClassroom: () => openClassroom(ctx), openHomework: () => openHomework(ctx), openOffice: () => openOffice(ctx),
   openShelf: () => openShelf(ctx), quiz: () => quizMenu(ctx), openNotebook: () => openNotebook(ctx),
   exam: c => playQuiz(ctx, { subject: c.subject, exam: c }),
-  shop: id => renderShop(id),
+  shop: (id, tab) => { if (tab) shopTab[id] = tab; renderShop(id); },
 };
 let settings = { maxYear: 1 }, users = [];
 
@@ -186,10 +186,11 @@ function openPlace(p) {
 
 /* 상점 (편의점, 카페) */
 let openShop = null;
-const SHOP_TABS = [['food', '음식', t => t === 'consumable'], ['wall', '벽지', t => t === 'wall'], ['floor', '바닥', t => t === 'floor'],
+const SHOP_TABS = [['room', '방 업그레이드', t => t === 'room'], ['food', '음식', t => t === 'consumable'], ['wall', '벽지', t => t === 'wall'], ['floor', '바닥', t => t === 'floor'],
   ['furn', '가구', t => t === 'bed' || t === 'desk' || t === 'decor'], ['title', '칭호', t => t === 'title']];
 const shopTab = {};
-function renderShop(shop, place = PLACES.find(p => p.shop === shop)) {
+const WELFARE = { name: '복지동', desc: '기숙사 지하 1층. 가구 카탈로그와 방 업그레이드가 있어요.', thumb: 'assets/welfare.svg' };
+function renderShop(shop, place = shop === 'welfare' ? WELFARE : PLACES.find(p => p.shop === shop)) {
   openShop = shop;
   const owned = new Set(profile?.owned || []);
   const inv = profile?.inventory || {};
@@ -205,7 +206,7 @@ function renderShop(shop, place = PLACES.find(p => p.shop === shop)) {
       const have = i.type === 'consumable' ? (inv[i.same || i.id] || 0) : owned.has(i.id);
       return `<div class="item"><div class="ic">${i.sp ? sprHTML(i.sp, 40) : i.icon}</div><b>${esc(i.name)}</b><small>${esc(i.effect)}</small>
         <div class="row"><span class="price"><span class="coin-dot"></span>${i.price}</span>
-        ${i.type !== 'consumable' && have ? '<span class="tag">보유</span>' : `<button class="btn primary small" data-buy="${i.id}">사기</button>`}</div>
+        ${i.type !== 'consumable' && have ? `<span class="tag">${i.type === 'room' ? '해금됨' : '보유'}</span>` : i.needs && !owned.has(i.needs) ? '<span class="tag">잠김</span>' : `<button class="btn primary small" data-buy="${i.id}">${i.type === 'room' ? '해금' : '사기'}</button>`}</div>
         ${i.type === 'consumable' && have ? `<small>가진 개수 ${have}</small>` : ''}</div>`;
     }).join('')}</div>`);
   b.querySelectorAll('[data-stab]').forEach(el => el.onclick = () => { shopTab[shop] = el.dataset.stab; renderShop(shop, place); });
@@ -216,6 +217,8 @@ function renderShop(shop, place = PLACES.find(p => p.shop === shop)) {
       await api.buyItem(me.uid, it);
       toast(`${it.name} 샀어요!`);
       if (it.type === 'title' && !profile.title) await api.updateProfile(me.uid, { title: it.id });
+      if (it.id === 'room2') await api.updateProfile(me.uid, { room2At: Date.now() });
+      if (it.type === 'room') toast(`${it.name} 완료! 기숙사에서 내 방으로 가 보세요`);
     } catch (e) { toast(e.message); el.disabled = false; }
   });
   const obs = new MutationObserver(() => { if ($('#sheet').hidden) { openShop = null; obs.disconnect(); } });
