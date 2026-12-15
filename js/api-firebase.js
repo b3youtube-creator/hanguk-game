@@ -11,7 +11,10 @@ export async function createFirebaseApi(config, emailDomain) {
   const auth = A.getAuth(app);
   await A.setPersistence(auth, A.browserLocalPersistence); // 이 기기에서 로그인 유지
   const db = F.getFirestore(app);
-  const email = id => `${id}@${emailDomain}`;
+  // 영문 소문자·숫자·_ 아이디는 예전 그대로, 그 밖(한글 닉네임 등)은 글자를 영문 코드(base32)로 바꿔 이메일 주소로 씀
+  const B32 = 'abcdefghijklmnopqrstuvwxyz234567';
+  const b32 = str => { let bits = 0, v = 0, out = ''; for (const byte of new TextEncoder().encode(str)) { v = (v << 8) | byte; bits += 8; while (bits >= 5) { out += B32[(v >>> (bits - 5)) & 31]; bits -= 5; } } if (bits) out += B32[(v << (5 - bits)) & 31]; return out; };
+  const email = id => `${/^[a-z0-9_]+$/.test(id) ? id : 'n.' + b32(id)}@${emailDomain}`;
   const userRef = uid => F.doc(db, 'users', uid);
   const now = () => F.serverTimestamp();
   const ms = t => (t && t.toMillis ? t.toMillis() : Date.now());

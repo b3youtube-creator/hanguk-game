@@ -83,17 +83,18 @@ function showScreen(id) { $$('.screen').forEach(s => s.classList.toggle('show', 
 let signup = false;
 $('#toggleMode').onclick = () => {
   signup = !signup;
-  $('#loginTitle').textContent = signup ? '처음 오셨네요! 아이디를 만들어요' : '로그인';
+  $('#loginTitle').textContent = signup ? '처음 오셨네요! 밴드 닉네임으로 가입해요' : '로그인';
   $('#loginBtn').textContent = signup ? '가입하고 시작하기' : '로그인';
-  $('#toggleMode').textContent = signup ? '이미 아이디가 있어요' : '처음이에요? 가입하기';
+  $('#toggleMode').textContent = signup ? '이미 가입했어요' : '처음이에요? 가입하기';
   $('#lpw').autocomplete = signup ? 'new-password' : 'current-password';
   $('#loginErr').textContent = '';
 };
 $('#loginForm').onsubmit = async e => {
   e.preventDefault();
-  const id = $('#lid').value.trim().toLowerCase(), pw = $('#lpw').value;
+  const id = $('#lid').value.normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase(), pw = $('#lpw').value;
   const err = $('#loginErr');
-  if (!/^[a-z0-9_]{3,16}$/.test(id)) { err.textContent = '아이디는 영문 소문자·숫자·_ 3~16자로 해 주세요.'; return; }
+  if (!id) { err.textContent = '밴드 닉네임을 적어 주세요.'; return; }
+  if ([...id].length > 12 || new TextEncoder().encode(id).length > 36) { err.textContent = '닉네임이 너무 길어요. 12자(한글) 안으로 적어 주세요.'; return; }
   if (pw.length < 6) { err.textContent = '비밀번호는 6자 이상이어야 해요.'; return; }
   err.textContent = ''; $('#loginBtn').disabled = true;
   try { signup ? await api.register(id, pw) : await api.login(id, pw); $('#lpw').value = ''; }

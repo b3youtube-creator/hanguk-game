@@ -32,14 +32,14 @@
       <form id="loginForm" autocomplete="on">
         <h2 id="loginTitle">로그인</h2>
         <div class="field-group">
-          <input id="lid" name="username" placeholder="아이디" autocomplete="username" autocapitalize="off" spellcheck="false" required>
+          <input id="lid" name="username" placeholder="본인 밴드 닉네임을 적어주세요" maxlength="20" autocomplete="username" autocapitalize="off" spellcheck="false" required>
           <input id="lpw" name="password" type="password" placeholder="비밀번호 (6자 이상)" autocomplete="current-password" required>
         </div>
         <p id="loginErr" class="err" role="alert"></p>
         <button class="btn primary wide" id="loginBtn" type="submit">로그인</button>
         <button class="btn link" id="toggleMode" type="button">처음이에요? 가입하기</button>
       </form>
-      <p class="hint">한 번 로그인하면 이 기기에서는 자동으로 들어가져요.<br>다른 기기에서도 같은 아이디로 이어서 할 수 있어요.</p>
+      <p class="hint">한 번 로그인하면 이 기기에서는 자동으로 들어가져요.<br>다른 기기에서도 같은 닉네임으로 이어서 할 수 있어요.</p>
       <p id="demoNote" class="demo-note" hidden>체험 모드: 아직 서버 연결 전이라 이 기기에만 저장돼요.</p>
     </div>
   </section>
