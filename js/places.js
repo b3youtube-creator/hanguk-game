@@ -20,7 +20,8 @@ export function progress(profile, maxYear = 1) {
 export const yearLabel = pr => pr.graduated ? '졸업' : `${pr.year}학년`;
 
 /* ---------- 장면 공통 ---------- */
-function scene(ctx, { title, sub, paint, spots, actors = [], back, bg, bar }) {
+function scene(ctx, { title, sub, paint, spots, actors = [], back, bg, bar, world }) {
+  // world: 손가락으로 끌어서 둘러보는 넓은 그림 {w, h, focus:{x,y}}. paint·actors 좌표는 world 단위
   // bar: 아래 한 줄 버튼 [{label, on, go}]
   // bg: 배경 그림 {src, w, h}. 화면을 꽉 채우고, 이때 spots·actors 좌표는 그림 기준 %
   const b = ctx.openFull();
@@ -33,6 +34,12 @@ function scene(ctx, { title, sub, paint, spots, actors = [], back, bg, bar }) {
   const cv = b.querySelector('canvas'), g = cv.getContext('2d');
   let W = 0, H = 0, raf = 0, t0 = performance.now(), blinkT = 3;
   let bgImg = null, box = null; // box: 그림이 그려지는 위치 {x, y, w, h}
+  const cam = { x: 0, y: 0, z: 1, set: false };
+  const clampCam = () => {
+    const ww = world.w * cam.z, wh = world.h * cam.z;
+    cam.x = ww <= W ? (ww - W) / 2 : Math.max(0, Math.min(ww - W, cam.x));
+    cam.y = wh <= H ? (wh - H) / 2 : Math.max(-60, Math.min(wh - H + 70, cam.y));
+  };
   if (bg) { bgImg = new Image(); bgImg.src = bg.src; }
   const layout = () => {
     if (!bg) return;
@@ -44,15 +51,17 @@ function scene(ctx, { title, sub, paint, spots, actors = [], back, bg, bar }) {
     });
   };
   if (bg) paint = (g2, W2, H2, t) => { g2.fillStyle = '#e9e4dc'; g2.fillRect(0, 0, W2, H2); if (bgImg.complete && bgImg.naturalWidth) { g2.imageSmoothingEnabled = true; g2.drawImage(bgImg, box.x, box.y, box.w, box.h); } };
-  const ro = new ResizeObserver(() => { const d = Math.min(2, devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0); layout(); });
+  const ro = new ResizeObserver(() => { const d = Math.min(2, devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0); layout();
+    if (world && W) { cam.z = Math.min(W, 520) / 380; if (!cam.set) { cam.set = true; const f = world.focus || { x: world.w / 2, y: world.h / 2 }; cam.x = f.x * cam.z - W / 2; cam.y = f.y * cam.z - H / 2; } clampCam(); } });
   ro.observe(cv);
   const loop = now => {
     if (W) {
       g.imageSmoothingEnabled = false;
-      paint(g, W, H, (now - t0) / 1000);
+      if (world) { g.fillStyle = '#4a3726'; g.fillRect(0, 0, W, H); g.save(); g.translate(-Math.round(cam.x), -Math.round(cam.y)); g.scale(cam.z, cam.z); paint(g, world.w, world.h, (now - t0) / 1000); }
+      else paint(g, W, H, (now - t0) / 1000);
       blinkT -= 1 / 60; if (blinkT < -.15) blinkT = 2 + Math.random() * 3;
       for (const a of actors) {
-        const x = box ? box.x + a.x / 100 * box.w : a.x * W / 100, y = box ? box.y + a.y / 100 * box.h : a.y * H / 100, sc = a.sc || (W < 520 ? 1.5 : 2);
+        const x = world ? a.x : box ? box.x + a.x / 100 * box.w : a.x * W / 100, y = world ? a.y : box ? box.y + a.y / 100 * box.h : a.y * H / 100, sc = a.sc || (W < 520 ? 1.5 : 2);
         g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.ellipse(x, y, 7 * sc, 2.2 * sc, 0, 0, 7); g.fill();
         drawAvatar(g, a.av, x, y + 2, sc, { pose: a.pose, blink: blinkT < 0, flip: a.flip });
         if (a.label) {
@@ -63,9 +72,18 @@ function scene(ctx, { title, sub, paint, spots, actors = [], back, bg, bar }) {
         }
       }
     }
+    if (world && W) g.restore();
     raf = requestAnimationFrame(loop);
   };
   raf = requestAnimationFrame(loop);
+  if (world) {
+    cv.style.touchAction = 'none';
+    let drag = null;
+    cv.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y }; cv.setPointerCapture(e.pointerId); });
+    cv.addEventListener('pointermove', e => { if (!drag) return; cam.x = drag.cx - (e.clientX - drag.x); cam.y = drag.cy - (e.clientY - drag.y); clampCam(); });
+    const up = () => { drag = null; };
+    cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  }
   const close = () => { cancelAnimationFrame(raf); ro.disconnect(); b.classList.remove('scene-wrap'); };
   b.querySelector('[data-back]').onclick = () => { close(); back ? back() : ctx.closeFull(); };
   b.querySelectorAll('[data-bar]').forEach(el => el.onclick = () => { close(); bar[+el.dataset.bar].go(); });
@@ -236,9 +254,10 @@ const SLOT_MAX = { wall: 2, floor: 3, rug: 1, top: 1 };
 const decoOf = u => (u?.deco?.items || []).map(itemById).filter(it => it && it.sp);
 
 // 내 자리 한 칸(벽지 위 절반 + 바닥 아래 절반)을 그림
-function paintZone(g, zx, zy, zw, zh, u, t) {
-  const k = zw / 175, wallH = Math.round(zh * .46), fy = zy + wallH;
+function paintZone(g, zx, zy, zw, zh, u, t, o = {}) {
+  const k = o.k || zw / 175, wallH = Math.round(zh * .46), fy = zy + wallH;
   const wl = wallOf(u), fl = floorOf(u);
+  g.save(); g.beginPath(); g.rect(zx, zy, zw, zh); g.clip();
   // 벽지
   R(g, zx, zy, zw, wallH, wl.a);
   const sw = Math.max(6, Math.round(8 * k));
@@ -254,6 +273,11 @@ function paintZone(g, zx, zy, zw, zh, u, t) {
   else if (fl.pat === 'check') { const ts = Math.round(16 * k); for (let y = fy, r = 0; y < zy + zh; y += ts, r++) for (let x = zx + (r % 2) * ts; x < zx + zw; x += ts * 2) R(g, x, y, ts, ts, fl.b); }
   else for (let i = 0; i < 60; i++) R(g, zx + (i * 37 % zw), fy + (i * 23 % fh), 3, 2, fl.b);
   R(g, zx, fy - 3, zw, 5, '#00000026'); R(g, zx, fy - 5, zw, 3, '#ffffff55');
+  if (o.door) { // 거실로 나가는 문 (벽에 뚫린 문틀)
+    const dx = zx + zw * o.door[0], dw = zw * (o.door[1] - o.door[0]), dt = zy + 10;
+    R(g, dx - 5, dt - 5, dw + 10, fy - dt + 5, '#5a4029'); R(g, dx, dt, dw, fy - dt, o.doorColor || '#c79f74');
+    R(g, dx, dt, dw, 6, '#00000022');
+  }
   // 가구
   const items = decoOf(u), by = s => items.filter(it => it.slot === s);
   const rug = by('rug')[0]; if (rug) drawSpr(g, rug.sp, zx + zw * .6, zy + zh * .99, k * .62);
@@ -270,32 +294,57 @@ function paintZone(g, zx, zy, zw, zh, u, t) {
   const floorSlots = [[zx + zw * .5, fy + zh * .1], [zx + zw * .85, zy + zh * .99], [zx + zw * .63, zy + zh * .97]];
   by('floor').slice(0, 3).forEach((it, i) => list.push({ y: floorSlots[i][1], f: () => drawSpr(g, it.sp, floorSlots[i][0], floorSlots[i][1], k) }));
   list.sort((a, b) => a.y - b.y).forEach(o => o.f());
+  g.restore();
   return { bx: bcx, by: bby, bh };
 }
 
+// 4인실: 가운데 거실 + 위아래로 개인 방 4개. 손가락으로 끌어서 둘러봄
+const SUITE = { rw: 320, rh: 300, lh: 340 };
+SUITE.w = SUITE.rw * 2; SUITE.h = SUITE.rh * 2 + SUITE.lh;
+const DOOR = [.42, .6];
+function roomRect(i) { const { rw, rh, lh } = SUITE; return [(i % 2) * rw, i < 2 ? 0 : rh + lh, rw, rh]; }
+function paintLiving(g, t) {
+  const { w, rh, lh } = SUITE, y0 = rh, k = 1;
+  R(g, 0, y0, w, lh, '#c79f74');
+  const ph = 18; for (let y = y0, r = 0; y < y0 + lh; y += ph, r++) { R(g, 0, y + ph - 2, w, 2, '#b88f65'); for (let x = (r % 2 ? 40 : 100); x < w; x += 130) R(g, x, y, 2, ph, '#b88f65'); }
+  drawSpr(g, 'rug', w / 2, y0 + 300, 1.15);
+  const list = [
+    ['shelf', 70, y0 + 120, 1], ['plant', 135, y0 + 118, 1], ['cabinet', w - 70, y0 + 105, 1], ['lamp', w - 140, y0 + 112, 1],
+    ['cat', w / 2 - 140, y0 + 235, .8], ['cat', w / 2 + 140, y0 + 235, .8], ['table', w / 2, y0 + 245, .85],
+    ['candle', 40, y0 + lh - 12, .8], ['trunk', w - 70, y0 + lh - 14, .9],
+  ];
+  list.sort((a, b) => a[2] - b[2]).forEach(([sp, x, y, kk]) => drawSpr(g, sp, x, y, kk * k));
+}
 function openRoom(ctx, floor, room) {
   const pf = ctx.profile();
   const users = ctx.users().filter(u => u.dorm && u.dorm.floor === floor && u.dorm.room === room);
   const byBed = Array.from({ length: DORM.beds }, (_, i) => users.find(u => u.dorm.bed === i));
   const mine = pf.dorm && pf.dorm.floor === floor && pf.dorm.room === room;
-  const T = 10, B = 89; // 방 그림이 들어가는 세로 범위(%)
-  const actors = byBed.map((u, i) => u && { i, av: normalize(u.avatar), x: 0, y: 0, pose: 'sit', sc: 1, label: dn(u), me: u.uid === ctx.me().uid }).filter(Boolean);
+  const myBed = mine ? pf.dorm.bed : -1;
+  const actors = byBed.map((u, i) => u && { i, av: normalize(u.avatar), x: 0, y: 0, pose: 'sit', sc: 1.25, label: dn(u), me: u.uid === ctx.me().uid }).filter(Boolean);
+  const focus = myBed >= 0 ? (([x, y, w, h]) => ({ x: x + w / 2, y: myBed < 2 ? y + h * .6 : y + h * .4 }))(roomRect(myBed)) : { x: SUITE.w / 2, y: SUITE.rh + SUITE.lh / 2 };
   scene(ctx, {
-    title: `${floor}0${room}호`, sub: `4인실 · ${users.length}명`,
+    title: `${floor}0${room}호`, sub: `4인실 · ${users.length}명 · 끌어서 둘러보기`,
+    world: { w: SUITE.w, h: SUITE.h, focus },
     paint(g, W, H, t) {
-      R(g, 0, 0, W, H, '#6e5238');
-      const top = H * T / 100, zh = (H * (B - T) / 100) / 2, zw = W / 2;
+      R(g, 0, 0, W, H, '#4a3726');
+      paintLiving(g, t);
       byBed.forEach((u, i) => {
-        const zx = (i % 2) * zw, zy = top + Math.floor(i / 2) * zh;
-        const z = paintZone(g, zx, zy, zw, zh, u, t);
+        const [zx, zy, zw, zh] = roomRect(i);
+        const z = paintZone(g, zx, zy, zw, zh, u, t, { k: 1.25, door: i >= 2 ? DOOR : null });
         const a = actors.find(a => a.i === i);
-        if (a) { a.x = z.bx / W * 100; a.y = (z.by - z.bh * .28) / H * 100; }
-        if (!u) { g.font = '600 12px Pretendard Variable, sans-serif'; g.textAlign = 'center'; g.fillStyle = 'rgba(20,25,43,.6)'; g.beginPath(); g.roundRect(z.bx - 26, z.by - z.bh * .55 - 13, 52, 20, 10); g.fill(); g.fillStyle = '#fff'; g.fillText('빈 침대', z.bx, z.by - z.bh * .55 + 1); }
+        if (a) { a.x = z.bx; a.y = z.by - z.bh * .3; }
+        if (!u) { g.font = '600 13px Pretendard Variable, sans-serif'; g.textAlign = 'center'; g.fillStyle = 'rgba(20,25,43,.6)'; g.beginPath(); g.roundRect(z.bx - 28, z.by - z.bh * .55 - 14, 56, 22, 11); g.fill(); g.fillStyle = '#fff'; g.fillText('빈 방', z.bx, z.by - z.bh * .55 + 1); }
       });
-      // 칸 사이 나무 기둥
-      R(g, W / 2 - 3, top, 6, zh * 2, '#6e5238'); R(g, 0, top + zh - 3, W, 6, '#6e5238');
+      // 벽: 방과 방 사이, 위쪽 방과 거실 사이(문 있음), 바깥 테두리
+      const { rw, rh, lh } = SUITE, wt = 8, wc = '#5a4029';
+      R(g, rw - wt / 2, 0, wt, rh, wc); R(g, rw - wt / 2, rh + lh, wt, rh, wc);
+      [0, 1].forEach(i => { const dx0 = i * rw + rw * DOOR[0], dx1 = i * rw + rw * DOOR[1]; R(g, i * rw, rh - wt / 2, dx0 - i * rw, wt, wc); R(g, dx1, rh - wt / 2, (i + 1) * rw - dx1, wt, wc); R(g, dx0 - 4, rh - 10, 4, 14, wc); R(g, dx1, rh - 10, 4, 14, wc); });
+      R(g, 0, rh + lh - 2, SUITE.w, 4, '#00000030');
+      R(g, 0, 0, SUITE.w, 4, wc); R(g, 0, 0, 4, SUITE.h, wc); R(g, SUITE.w - 4, 0, 4, SUITE.h, wc); R(g, 0, SUITE.h - 4, SUITE.w, 4, wc);
+      g.font = '700 13px Pretendard Variable, sans-serif'; g.textAlign = 'center'; g.fillStyle = 'rgba(60,40,20,.55)'; g.fillText('거실', SUITE.w / 2, rh + 30);
     },
-    spots: mine ? [{ label: '내 자리 꾸미기', x: 30, y: 91, w: 40, h: 7, go: () => decorate(ctx, floor, room) }] : [],
+    spots: mine ? [{ label: '내 방 꾸미기', x: 30, y: 91, w: 40, h: 7, go: () => decorate(ctx, floor, room) }] : [],
     actors,
     back: () => openDorm(ctx, floor),
   });
@@ -314,7 +363,7 @@ function decorate(ctx, floor, room) {
   const pic = (x, key) => `<button class="${st[key] === x.id ? 'on' : ''}" data-k="${key}" data-v="${x.id}">${sprHTML(x.thumb || x.sp, 44)}<span>${esc(x.name)}</span></button>`;
   const render = () => {
     b.innerHTML = `
-      <div class="ghead"><span class="gtitle">내 자리 꾸미기</span><button class="icon-btn" data-x aria-label="닫기">✕</button></div>
+      <div class="ghead"><span class="gtitle">내 방 꾸미기</span><button class="icon-btn" data-x aria-label="닫기">✕</button></div>
       <h3 class="ed-h">벽지</h3><div class="ed-choices">${walls.map(x => sw(x, 'wall')).join('')}</div>
       <h3 class="ed-h">바닥</h3><div class="ed-choices">${floors.map(x => sw(x, 'floor')).join('')}</div>
       <h3 class="ed-h">침대</h3><div class="deco-grid">${beds.map(x => pic(x, 'bed')).join('')}</div>
