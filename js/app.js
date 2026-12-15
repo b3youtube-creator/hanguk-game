@@ -5,6 +5,7 @@ import { quizMenu, puzzleMenu, playQuiz } from './games.js';
 import { OPTIONS, LABELS, normalize, randomAvatar, canvasFor, draw as drawAvatar, W as AW, H as AH } from './avatar.js';
 import { openFieldScene } from './field.js';
 import { openMainHall, openLibrary, openCafe, openDorm, openClassroom, openHomework, openOffice, openShelf, openNotebook, progress, yearLabel } from './places.js';
+import { sprHTML } from './furniture.js';
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -184,20 +185,29 @@ function openPlace(p) {
 
 /* 상점 (편의점, 카페) */
 let openShop = null;
+const SHOP_TABS = [['food', '음식', t => t === 'consumable'], ['wall', '벽지', t => t === 'wall'], ['floor', '바닥', t => t === 'floor'],
+  ['furn', '가구', t => t === 'bed' || t === 'desk' || t === 'decor'], ['title', '칭호', t => t === 'title']];
+const shopTab = {};
 function renderShop(shop, place = PLACES.find(p => p.shop === shop)) {
   openShop = shop;
   const owned = new Set(profile?.owned || []);
   const inv = profile?.inventory || {};
+  const all = ITEMS.filter(i => i.shop === shop);
+  const tabs = SHOP_TABS.filter(([, , f]) => all.some(i => f(i.type)));
+  if (!tabs.some(t => t[0] === shopTab[shop])) shopTab[shop] = tabs[0][0];
+  const f = tabs.find(t => t[0] === shopTab[shop])[2];
   const b = openSheet(`
     <div class="place-head">${placeThumb(place)}<div><h2>${place.name}</h2><div class="muted">${place.desc}</div></div></div>
-    <div class="row" style="margin-bottom:12px"><span class="muted">내 코인</span><span class="price"><span class="coin-dot"></span>${(profile?.coins || 0).toLocaleString()}</span></div>
-    <div class="shop-grid">${ITEMS.filter(i => i.shop === shop).map(i => {
+    <div class="row" style="margin-bottom:10px"><span class="muted">내 코인</span><span class="price"><span class="coin-dot"></span>${(profile?.coins || 0).toLocaleString()}</span></div>
+    ${tabs.length > 1 ? `<div class="shop-tabs">${tabs.map(([id, label]) => `<button data-stab="${id}" class="${id === shopTab[shop] ? 'on' : ''}">${label}</button>`).join('')}</div>` : ''}
+    <div class="shop-grid">${all.filter(i => f(i.type)).map(i => {
       const have = i.type === 'consumable' ? (inv[i.same || i.id] || 0) : owned.has(i.id);
-      return `<div class="item"><div class="ic">${i.icon}</div><b>${esc(i.name)}</b><small>${esc(i.effect)}</small>
+      return `<div class="item"><div class="ic">${i.sp ? sprHTML(i.sp, 40) : i.icon}</div><b>${esc(i.name)}</b><small>${esc(i.effect)}</small>
         <div class="row"><span class="price"><span class="coin-dot"></span>${i.price}</span>
         ${i.type !== 'consumable' && have ? '<span class="tag">보유</span>' : `<button class="btn primary small" data-buy="${i.id}">사기</button>`}</div>
         ${i.type === 'consumable' && have ? `<small>가진 개수 ${have}</small>` : ''}</div>`;
     }).join('')}</div>`);
+  b.querySelectorAll('[data-stab]').forEach(el => el.onclick = () => { shopTab[shop] = el.dataset.stab; renderShop(shop, place); });
   b.querySelectorAll('[data-buy]').forEach(el => el.onclick = async () => {
     const it = itemById(el.dataset.buy);
     el.disabled = true;

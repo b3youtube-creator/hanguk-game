@@ -23,14 +23,38 @@ export const ITEMS = [
   { id: 'w2', shop: 'store', name: '벽지: 민트 체크', icon: '🟩', price: 60, type: 'wall', effect: '내 기숙사 자리 벽지' },
   { id: 'w3', shop: 'store', name: '벽지: 핑크 도트', icon: '🩷', price: 80, type: 'wall', effect: '내 기숙사 자리 벽지' },
   { id: 'w4', shop: 'store', name: '벽지: 밤하늘', icon: '🌌', price: 120, type: 'wall', effect: '내 기숙사 자리 벽지' },
-  { id: 'lamp',    shop: 'store', name: '책상 스탠드',   icon: '💡', price: 80,  type: 'decor',      effect: '기숙사에 놓는 스탠드' },
+  { id: 'f1', shop: 'store', name: '바닥: 밝은 원목', icon: '🟫', price: 60, type: 'floor', effect: '내 기숙사 자리 바닥' },
+  { id: 'f2', shop: 'store', name: '바닥: 회색 타일', icon: '⬜', price: 60, type: 'floor', effect: '내 기숙사 자리 바닥' },
+  { id: 'f3', shop: 'store', name: '바닥: 핑크 체크', icon: '🩷', price: 80, type: 'floor', effect: '내 기숙사 자리 바닥' },
+  { id: 'f4', shop: 'store', name: '바닥: 민트 카펫', icon: '🟩', price: 100, type: 'floor', effect: '내 기숙사 자리 바닥' },
+  { id: 'bed1', shop: 'store', name: '하늘색 침대', sp: 'bed1', price: 100, type: 'bed', effect: '내 침대를 바꿔요' },
+  { id: 'bed2', shop: 'store', name: '노란 침대', sp: 'bed2', price: 100, type: 'bed', effect: '내 침대를 바꿔요' },
+  { id: 'bed3', shop: 'store', name: '분홍 침대', sp: 'bed3', price: 100, type: 'bed', effect: '내 침대를 바꿔요' },
+  { id: 'bed4', shop: 'store', name: '원목 큰 침대', sp: 'bed4', price: 250, type: 'bed', effect: '내 침대를 바꿔요' },
+  { id: 'desk3', shop: 'store', name: '파란 의자 책상', sp: 'chair1', price: 60, type: 'desk', effect: '책상과 의자를 바꿔요' },
+  { id: 'desk2', shop: 'store', name: '서랍장', sp: 'dresser', price: 120, type: 'desk', effect: '책상 자리에 서랍장을 놓아요' },
+  { id: 'desk1', shop: 'store', name: '화장대', sp: 'desk1', price: 150, type: 'desk', effect: '책상 자리에 화장대를 놓아요' },
+  { id: 'lamp',    shop: 'store', name: '스탠드',       sp: 'lamp', slot: 'floor', price: 80,  type: 'decor', effect: '바닥에 세우는 스탠드' },
+  { id: 'bear',    shop: 'store', name: '곰인형',       sp: 'bear', slot: 'floor', price: 70,  type: 'decor', effect: '바닥에 두는 인형' },
+  { id: 'bunny',   shop: 'store', name: '토끼인형',     sp: 'bunny', slot: 'floor', price: 70,  type: 'decor', effect: '바닥에 두는 인형' },
+  { id: 'globe',   shop: 'store', name: '지구본',       sp: 'globe', slot: 'floor', price: 90,  type: 'decor', effect: '바닥에 두는 지구본' },
+  { id: 'candle',  shop: 'store', name: '촛대',         sp: 'candle', slot: 'floor', price: 70,  type: 'decor', effect: '바닥에 세우는 촛대' },
+  { id: 'trunk',   shop: 'store', name: '트렁크',       sp: 'trunk', slot: 'floor', price: 120, type: 'decor', effect: '바닥에 두는 여행 가방' },
+  { id: 'bike',    shop: 'store', name: '자전거',       sp: 'bike', slot: 'floor', price: 160, type: 'decor', effect: '방에 세워 두는 자전거' },
+  { id: 'rack',    shop: 'store', name: '옷걸이',       sp: 'rack', slot: 'floor', price: 140, type: 'decor', effect: '바닥에 세우는 옷걸이' },
+  { id: 'shelf',   shop: 'store', name: '책장',         sp: 'shelf', slot: 'floor', price: 180, type: 'decor', effect: '바닥에 세우는 책장' },
+  { id: 'rug',     shop: 'store', name: '러그',         sp: 'rug', slot: 'rug', price: 150, type: 'decor', effect: '바닥에 까는 러그' },
+  { id: 'lights',  shop: 'store', name: '전구 줄',      sp: 'lights', slot: 'top', price: 100, type: 'decor', effect: '벽 위쪽에 거는 전구' },
+  { id: 'photos',  shop: 'store', name: '사진 메모',     sp: 'photos', slot: 'wall', price: 40,  type: 'decor', effect: '벽에 붙이는 사진' },
+  { id: 'frame_bf', shop: 'store', name: '나비 액자',    sp: 'frame_bf', slot: 'wall', price: 80,  type: 'decor', effect: '벽에 거는 액자' },
+  { id: 'frame_lv', shop: 'store', name: '라벤더 액자',  sp: 'frame_lv', slot: 'wall', price: 60,  type: 'decor', effect: '벽에 거는 액자' },
   { id: 'americano', shop: 'cafe', name: '아메리카노',  icon: '☕', price: 50,  type: 'consumable', effect: '다음 게임 보상이 2배 (1회)', same: 'double' },
   { id: 't_fresh', shop: 'cafe',  name: '칭호: 새내기',  icon: '🌱', price: 20,  type: 'title',      effect: '게시글 이름 옆에 칭호가 붙어요' },
   { id: 't_ace',   shop: 'cafe',  name: '칭호: 과탑',    icon: '🏆', price: 300, type: 'title',      effect: '게시글 이름 옆에 칭호가 붙어요' },
   { id: 't_night', shop: 'cafe',  name: '칭호: 밤샘러',  icon: '🌙', price: 120, type: 'title',      effect: '게시글 이름 옆에 칭호가 붙어요' },
-  { id: 'plant',   shop: 'cafe',  name: '화분',         icon: '🪴', price: 90,  type: 'decor',      effect: '기숙사에 놓는 화분' },
-  { id: 'poster',  shop: 'cafe',  name: '포스터',       icon: '🖼️', price: 110, type: 'decor',      effect: '기숙사 벽에 붙이는 포스터' },
-  { id: 'cat',     shop: 'cafe',  name: '고양이 쿠션',   icon: '🐱', price: 200, type: 'decor',      effect: '기숙사 침대 위 쿠션' },
+  { id: 'plant',   shop: 'cafe',  name: '화분',         sp: 'plant', slot: 'floor', price: 90,  type: 'decor', effect: '바닥에 두는 화분' },
+  { id: 'poster',  shop: 'cafe',  name: '꽃 액자',       sp: 'poster', slot: 'wall', price: 110, type: 'decor', effect: '벽에 거는 액자' },
+  { id: 'cat',     shop: 'cafe',  name: '큰 쿠션',       sp: 'cat', slot: 'floor', price: 200, type: 'decor', effect: '바닥에 두는 푹신한 쿠션' },
 ];
 
 // 강의: 학년별 4과목. 도서관에서 책 읽기 → 본관 과제실에서 과제 제출 → 본관 강의실에서 시험(5문제 중 4개) 통과하면 이수
@@ -69,6 +93,25 @@ export const WALLS = [
   { id: 'w2', name: '민트 체크',   a: '#dff5ea', b: '#c6ecd8', price: 60 },
   { id: 'w3', name: '핑크 도트',   a: '#ffe4ee', b: '#ffcade', price: 80 },
   { id: 'w4', name: '밤하늘',      a: '#2c3557', b: '#3a4670', price: 120 },
+];
+export const FLOORS = [
+  { id: 'f0', name: '기본 원목',  a: '#9a6a45', b: '#87593a', pat: 'wood' },
+  { id: 'f1', name: '밝은 원목',  a: '#d9b48a', b: '#c79f74', pat: 'wood', price: 60 },
+  { id: 'f2', name: '회색 타일',  a: '#c9ccd3', b: '#b4b8c1', pat: 'tile', price: 60 },
+  { id: 'f3', name: '핑크 체크',  a: '#f7d3dd', b: '#eebccb', pat: 'check', price: 80 },
+  { id: 'f4', name: '민트 카펫',  a: '#a9d8c0', b: '#9bcdb4', pat: 'carpet', price: 100 },
+];
+// 침대·책상: 앞의 것(값 없음)은 기본으로 누구나 씀
+export const BEDS = [
+  { id: 'bed0', name: '기본 침대', sp: 'bed0' },
+  { id: 'bed1', name: '하늘색 침대', sp: 'bed1' }, { id: 'bed2', name: '노란 침대', sp: 'bed2' },
+  { id: 'bed3', name: '분홍 침대', sp: 'bed3' }, { id: 'bed4', name: '원목 큰 침대', sp: 'bed4' },
+];
+export const DESKS = [
+  { id: 'desk0', name: '기본 책상', sp: 'desk0', chair: 'chair0' },
+  { id: 'desk3', name: '파란 의자 책상', sp: 'desk0', chair: 'chair1', thumb: 'chair1' },
+  { id: 'desk2', name: '서랍장', sp: 'dresser' },
+  { id: 'desk1', name: '화장대', sp: 'desk1' },
 ];
 export const DAYS = ['월', '화', '수', '목', '금'];
 
