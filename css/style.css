@@ -388,3 +388,4 @@ select option{color:#1d2433;background:#fff}
 .fchat-log{position:absolute;z-index:2;left:12px;right:30%;bottom:calc(112px + var(--safe-b));display:flex;flex-direction:column;gap:3px;pointer-events:none}
 .fchat-log div{align-self:flex-start;max-width:100%;background:rgba(20,25,43,.55);color:#fff;font-size:13px;line-height:1.35;padding:4px 10px;border-radius:10px;word-break:break-all}
 .fchat-log b{font-weight:700;margin-right:4px;color:#cfe0ff}
+.arrange-cv{display:block;margin:10px auto;border-radius:12px;touch-action:none;background:#2a2f3f;image-rendering:pixelated}

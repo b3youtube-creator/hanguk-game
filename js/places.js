@@ -326,21 +326,24 @@ function paintZone(g, zx, zy, zw, zh, u, t, o = {}) {
     R(g, dx - 5, dt - 5, dw + 10, fy - dt + 5, '#5a4029'); R(g, dx, dt, dw, fy - dt, o.doorColor || '#c79f74');
     R(g, dx, dt, dw, 6, '#00000022');
   }
-  // 가구
+  // 가구 (deco.pos에 사용자가 옮긴 위치가 있으면 그 자리: [가운데 x, 바닥 y] 방 크기 대비 비율)
   const items = decoOf(u), by = s => items.filter(it => it.slot === s);
-  const rug = by('rug')[0]; if (rug) drawSpr(g, rug.sp, zx + zw * .6, zy + zh * .99, k * .62);
-  const top = by('top')[0]; if (top) drawSpr(g, top.sp, zx + zw / 2, zy + 16 * k, k * 1.5);
+  const pos = u?.deco?.pos || {}, hits = o.hits;
+  const P = (key, x, y) => pos[key] ? [zx + zw * pos[key][0], zy + zh * pos[key][1]] : [x, y];
+  const put = (key, sp, x, y, kk) => { const [px, py] = P(key, x, y); const r = drawSpr(g, sp, px, py, kk); if (r && hits) hits.push({ key, ...r }); return r; };
+  const rug = by('rug')[0]; if (rug) put(rug.id, rug.sp, zx + zw * .6, zy + zh * .99, k * .62);
+  const top = by('top')[0]; if (top) put(top.id, top.sp, zx + zw / 2, zy + 16 * k, k * 1.5);
   const desk = deskOf(u), bed = bedOf(u);
   const [dw, dh] = size(desk.sp, k), dcx = zx + zw * .97 - dw / 2, dby = fy + zh * .15;
   const cap = slotMax(o.tier || 4);
   const wallSlots = [[dcx, dby - dh - 6 * k], [zx + zw * .34, fy - zh * .2], [zx + zw * .58, fy - zh * .2], [zx + zw * .16, fy - zh * .27]];
-  by('wall').slice(0, cap.wall).forEach((it, i) => drawSpr(g, it.sp, wallSlots[i][0], wallSlots[i][1], k));
+  by('wall').slice(0, cap.wall).forEach((it, i) => put(it.id, it.sp, wallSlots[i][0], wallSlots[i][1], k));
   const list = [];
-  list.push({ y: dby, f: () => drawSpr(g, desk.sp, dcx, dby, k) });
-  if (desk.chair) list.push({ y: dby + zh * .1, f: () => drawSpr(g, desk.chair, dcx, dby + zh * .1, k) });
-  const [bw, bh] = size(bed.sp, k), bcx = zx + zw * .04 + bw / 2, bby = zy + zh * .93;
+  list.push({ y: P('desk', dcx, dby)[1], f: () => put('desk', desk.sp, dcx, dby, k) });
+  const [bw, bh] = size(bed.sp, k);
+  const [bcx, bby] = P('bed', zx + zw * .04 + bw / 2, zy + zh * .93);
   list.push({ y: bby, f: () => {
-    drawSpr(g, bed.sp, bcx, bby, k);
+    const r = drawSpr(g, bed.sp, bcx, bby, k); if (r && hits) hits.push({ key: 'bed', ...r });
     if (o.lying) { // 침대에 누움: 베개에 머리를 대고 이불(침대N_이불 그림)을 덮음
       const top = bby - bh, sc = .95;
       g.save(); g.beginPath(); g.rect(bcx - bw / 2, top, bw, bh); g.clip();
@@ -355,7 +358,7 @@ function paintZone(g, zx, zy, zw, zh, u, t, o = {}) {
     }
   } });
   const floorSlots = [[zx + zw * .5, fy + zh * .1], [zx + zw * .85, zy + zh * .99], [zx + zw * .63, zy + zh * .97], [zx + zw * .45, zy + zh * .8], [zx + zw * .74, zy + zh * .76], [zx + zw * .36, zy + zh * .99], [zx + zw * .6, fy + zh * .12]];
-  by('floor').slice(0, cap.floor).forEach((it, i) => list.push({ y: floorSlots[i][1], f: () => drawSpr(g, it.sp, floorSlots[i][0], floorSlots[i][1], k) }));
+  by('floor').slice(0, cap.floor).forEach((it, i) => list.push({ y: P(it.id, ...floorSlots[i])[1], f: () => put(it.id, it.sp, floorSlots[i][0], floorSlots[i][1], k) }));
   list.sort((a, b) => a.y - b.y).forEach(o => o.f());
   g.restore();
   return { bx: bcx, by: bby, bh };
@@ -492,7 +495,7 @@ function decorate(ctx, reopen) {
   const has = x => !x.price && !ITEMS.find(i => i.id === x.id) || owned.includes(x.id);
   const walls = WALLS.filter(has), floors = FLOORS.filter(has), beds = BEDS.filter(has), desks = DESKS.filter(has);
   const decor = owned.map(itemById).filter(it => it?.type === 'decor' && it.sp);
-  let st = { wall: wallOf(pf).id, floor: floorOf(pf).id, bed: bedOf(pf).id, desk: deskOf(pf).id, items: (pf.deco?.items || []).filter(id => decor.some(d => d.id === id)) };
+  let st = { wall: wallOf(pf).id, floor: floorOf(pf).id, bed: bedOf(pf).id, desk: deskOf(pf).id, items: (pf.deco?.items || []).filter(id => decor.some(d => d.id === id)), pos: { ...(pf.deco?.pos || {}) } };
   const SLOT_NAME = { wall: '벽', floor: '바닥', rug: '러그', top: '벽 위쪽' };
   const b = ctx.openFull();
   const pic = (x, key) => `<button class="${st[key] === x.id ? 'on' : ''}" data-k="${key}" data-v="${x.id}">${sprHTML(x.thumb || x.sp, 44)}<span>${esc(x.name)}</span></button>`;
@@ -506,7 +509,7 @@ function decorate(ctx, reopen) {
       <h3 class="ed-h">소품 <small class="muted-w">벽 ${slotMax(tierOf(pf)).wall}개 · 바닥 ${slotMax(tierOf(pf)).floor}개 · 러그 1개 · 전구 1개</small></h3>
       ${decor.length ? `<div class="deco-grid">${decor.map(it => `<button class="${st.items.includes(it.id) ? 'on' : ''}" data-d="${it.id}">${sprHTML(it.sp, 44)}<span>${esc(it.name)}</span></button>`).join('')}</div>` : '<p class="muted-w">아직 소품이 없어요. 기숙사 복지동에서 사 보세요.</p>'}
       <p class="muted-w">새 벽지·바닥·가구는 기숙사 지하 1층 복지동에서 살 수 있어요.</p>
-      <div class="row ed-actions"><button class="btn primary" data-save>저장하기</button></div>`;
+      <div class="row ed-actions"><button class="btn" data-move>위치 옮기기</button><button class="btn primary" data-save>저장하기</button></div>`;
     b.querySelector('[data-x]').onclick = () => reopen();
     b.querySelectorAll('[data-k]').forEach(el => el.onclick = () => { st[el.dataset.k] = el.dataset.v; render(); });
     b.querySelectorAll('[data-d]').forEach(el => el.onclick = () => {
@@ -520,11 +523,53 @@ function decorate(ctx, reopen) {
       }
       render();
     });
+    b.querySelector('[data-move]').onclick = () => arrange(ctx, b, pf, st, render);
     b.querySelector('[data-save]').onclick = async () => {
+      const keep = new Set(['bed', 'desk', ...st.items]);
+      st.pos = Object.fromEntries(Object.entries(st.pos).filter(([key]) => keep.has(key)));
       try { await ctx.api.updateProfile(ctx.me().uid, { deco: st }); ctx.toast('저장했어요'); reopen(); } catch (e) { ctx.toast(e.message); }
     };
   };
   render();
+}
+
+// 내 방 가구를 손가락으로 끌어서 옮기기
+function arrange(ctx, b, pf, st, back) {
+  const tier = tierOf(pf), [, , zw, zh] = LAYOUT[tier].rooms[0], k = 1.25;
+  b.innerHTML = `
+    <div class="ghead"><span class="gtitle">위치 옮기기</span><button class="icon-btn" data-x aria-label="닫기">✕</button></div>
+    <p class="muted-w">가구를 손가락으로 끌어서 옮겨 보세요.</p>
+    <canvas class="arrange-cv"></canvas>
+    <div class="row ed-actions"><button class="btn" data-reset>처음 위치로</button><button class="btn primary" data-ok>다 옮겼어요</button></div>`;
+  const cv = b.querySelector('canvas'), g = cv.getContext('2d');
+  const cw = Math.min(b.clientWidth - 32, 520), ch = cw * zh / zw, dpr = devicePixelRatio || 1;
+  cv.style.width = cw + 'px'; cv.style.height = ch + 'px'; cv.width = cw * dpr; cv.height = ch * dpr;
+  let hits = [], drag = null;
+  const draw = () => {
+    hits = [];
+    g.setTransform(dpr * cw / zw, 0, 0, dpr * cw / zw, 0, 0); g.imageSmoothingEnabled = false;
+    g.clearRect(0, 0, zw, zh);
+    paintZone(g, 0, 0, zw, zh, { ...pf, deco: st }, 0, { k, tier, hits });
+    if (drag) { const h = drag.r; g.strokeStyle = '#3a6ee8'; g.lineWidth = 2; g.setLineDash([5, 4]); g.strokeRect(h.x - 2, h.y - 2, h.w + 4, h.h + 4); g.setLineDash([]); }
+  };
+  const pt = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * zw / r.width, (e.clientY - r.top) * zh / r.height]; };
+  cv.onpointerdown = e => {
+    const [x, y] = pt(e);
+    const h = [...hits].reverse().find(h => x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h);
+    if (!h) return;
+    cv.setPointerCapture(e.pointerId);
+    drag = { key: h.key, sx: x, sy: y, cx: h.x + h.w / 2, by: h.y + h.h, r: h }; draw();
+  };
+  cv.onpointermove = e => {
+    if (!drag) return;
+    const [x, y] = pt(e), cl = v => Math.max(0, Math.min(1, v));
+    st.pos[drag.key] = [cl((drag.cx + x - drag.sx) / zw), cl((drag.by + y - drag.sy) / zh)];
+    draw(); drag.r = hits.find(h => h.key === drag.key) || drag.r;
+  };
+  cv.onpointerup = cv.onpointercancel = () => { drag = null; draw(); };
+  b.querySelector('[data-reset]').onclick = () => { st.pos = {}; draw(); };
+  b.querySelector('[data-x]').onclick = b.querySelector('[data-ok]').onclick = () => back();
+  draw(); setTimeout(draw, 300);
 }
 
 // 관리자: 방 배정
