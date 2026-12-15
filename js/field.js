@@ -51,10 +51,16 @@ export function openFieldScene(ctx, { onPuzzle, onEdit }) {
 
   // 채팅
   const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  unsubs.push(ctx.api.onFieldChat(l => {
-    chat = l;
-    b.querySelector('#fLog').innerHTML = l.slice(0, 6).reverse().map(m => `<div><b>${esc(m.name)}</b> ${esc(m.text)}</div>`).join('');
-  }));
+  // 채팅은 10초 동안만 보이고 사라짐
+  const CHAT_MS = 10000;
+  let logKey = '';
+  const drawLog = () => {
+    const live = chat.filter(m => Date.now() - m.at < CHAT_MS).slice(0, 6).reverse(), key = live.map(m => m.id).join();
+    if (key === logKey) return; logKey = key;
+    b.querySelector('#fLog').innerHTML = live.map(m => `<div><b>${esc(m.name)}</b> ${esc(m.text)}</div>`).join('');
+  };
+  unsubs.push(ctx.api.onFieldChat(l => { chat = l; drawLog(); }));
+  const logTimer = setInterval(drawLog, 500);
   b.querySelector('#fForm').onsubmit = async e => {
     e.preventDefault();
     const inp = b.querySelector('#fIn'), text = inp.value.trim();
@@ -64,7 +70,7 @@ export function openFieldScene(ctx, { onPuzzle, onEdit }) {
     try { await ctx.api.sendFieldChat({ text, name: pf?.name || ctx.me().id || '?' }); } catch (x) { ctx.toast(x.message); inp.value = text; }
   };
   // 말풍선: 6초 안에 한 말
-  const BUBBLE = 6000;
+  const BUBBLE = CHAT_MS;
   function bubble(a, uid, topY) {
     const m = chat.find(c => c.uid === uid);
     if (!m || Date.now() - m.at > BUBBLE) return;
@@ -117,7 +123,7 @@ export function openFieldScene(ctx, { onPuzzle, onEdit }) {
   raf = requestAnimationFrame(render);
 
   const close = () => {
-    cancelAnimationFrame(raf); ro.disconnect(); unsubs.forEach(f => f && f()); clearInterval(beat);
+    cancelAnimationFrame(raf); ro.disconnect(); unsubs.forEach(f => f && f()); clearInterval(beat); clearInterval(logTimer);
     document.removeEventListener('visibilitychange', onVis); window.removeEventListener('pagehide', ctx.api.leaveField);
     ctx.api.leaveField(); b.classList.remove('field-wrap');
   };
