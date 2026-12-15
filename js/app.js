@@ -186,8 +186,9 @@ function openPlace(p) {
 
 /* 상점 (편의점, 카페) */
 let openShop = null;
-const SHOP_TABS = [['room', '방 업그레이드', t => t === 'room'], ['food', '음식', t => t === 'consumable'], ['wall', '벽지', t => t === 'wall'], ['floor', '바닥', t => t === 'floor'],
-  ['furn', '가구', t => t === 'bed' || t === 'desk' || t === 'decor'], ['title', '칭호', t => t === 'title']];
+const SHOP_TABS = [['room', '방 업그레이드', i => i.type === 'room'], ['food', '음식', i => i.type === 'consumable'], ['furn', '가구', i => i.cat === 'furn'],
+  ['bed', '침대·책상', i => i.type === 'bed' || i.type === 'desk'], ['prop', '소품', i => i.cat === 'prop'], ['wall', '벽지', i => i.type === 'wall'], ['floor', '바닥', i => i.type === 'floor'],
+  ['title', '칭호', i => i.type === 'title']];
 const shopTab = {};
 const WELFARE = { name: '복지동', desc: '기숙사 지하 1층. 가구 카탈로그와 방 업그레이드가 있어요.', thumb: 'assets/welfare.svg' };
 function renderShop(shop, place = shop === 'welfare' ? WELFARE : PLACES.find(p => p.shop === shop)) {
@@ -195,14 +196,14 @@ function renderShop(shop, place = shop === 'welfare' ? WELFARE : PLACES.find(p =
   const owned = new Set(profile?.owned || []);
   const inv = profile?.inventory || {};
   const all = ITEMS.filter(i => i.shop === shop);
-  const tabs = SHOP_TABS.filter(([, , f]) => all.some(i => f(i.type)));
+  const tabs = SHOP_TABS.filter(([, , f]) => all.some(i => f(i)));
   if (!tabs.some(t => t[0] === shopTab[shop])) shopTab[shop] = tabs[0][0];
   const f = tabs.find(t => t[0] === shopTab[shop])[2];
   const b = openSheet(`
     <div class="place-head">${placeThumb(place)}<div><h2>${place.name}</h2><div class="muted">${place.desc}</div></div></div>
     <div class="row" style="margin-bottom:10px"><span class="muted">내 코인</span><span class="price"><span class="coin-dot"></span>${(profile?.coins || 0).toLocaleString()}</span></div>
     ${tabs.length > 1 ? `<div class="shop-tabs">${tabs.map(([id, label]) => `<button data-stab="${id}" class="${id === shopTab[shop] ? 'on' : ''}">${label}</button>`).join('')}</div>` : ''}
-    <div class="shop-grid">${all.filter(i => f(i.type)).map(i => {
+    <div class="shop-grid">${all.filter(i => f(i)).map(i => {
       const have = i.type === 'consumable' ? (inv[i.same || i.id] || 0) : owned.has(i.id);
       return `<div class="item"><div class="ic">${i.sp ? sprHTML(i.sp, 40) : i.icon}</div><b>${esc(i.name)}</b><small>${esc(i.effect)}</small>
         <div class="row"><span class="price"><span class="coin-dot"></span>${i.price}</span>

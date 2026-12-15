@@ -1,7 +1,8 @@
 // 장소 내부: 본관, 도서관, 카페, 기숙사
 import { draw as drawAvatar, normalize, H as AH } from './avatar.js';
 import { COURSES, QUIZ, BOOKS, SUBJECT_NAMES, DORM, WALLS, FLOORS, BEDS, DESKS, ITEMS, DAYS } from './data.js';
-import { drawSpr, size, sprHTML } from './furniture.js';
+import { drawSpr, size, sprHTML, fillTile } from './furniture.js';
+const TILE = 2.4; // 바닥 타일 1칸(픽셀)당 크기
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const dn = u => (u && (u.name || u.id)) || '?';
@@ -281,17 +282,17 @@ export function openWelfare(ctx) {
     bar: dormBar(ctx, 0),
     title: '복지동', sub: `기숙사 지하 1층 · 지금 ${tier}인실`,
     paint(g, W, H) {
-      const fy = wallFloor(g, W, H, '#ece2d3', '#e4d7c4', '#b59b7c', '#a58a6b', .4, 'wood');
-      const k = Math.min(W / 390, 1.6);
-      R(g, 0, fy - 10, W, 10, '#8a6a4a');
-      drawSpr(g, 'lights', W / 2, H * .09 + 20 * k, k * 2.2);
-      drawSpr(g, 'shelf', W * .14, fy + 4, k * 1.2); drawSpr(g, 'cabinet', W * .86, fy + 4, k * 1.2);
-      drawSpr(g, 'frame_bf', W * .5, fy - 70 * k, k * 1.3);
+      const fy = Math.round(H * .4), k = Math.min(W / 390, 1.6);
+      R(g, 0, 0, W, H, '#e9e1d4'); fillTile(g, 'wall29', 0, 0, W, fy, fy / 48); fillTile(g, 'floor3', 0, fy, W, H - fy, TILE * k * .8);
+      R(g, 0, fy - 1, W, 4, '#00000022');
+      drawSpr(g, 'lamp3', W / 2, H * .09 + 20 * k, k * 1.4);
+      drawSpr(g, 'shelf1', W * .14, fy + 4, k * .9); drawSpr(g, 'shelf6', W * .86, fy + 4, k * .9);
+      drawSpr(g, 'frame5', W * .5, fy - 70 * k, k);
       // 방 업그레이드 진열: 침대들
-      [['bed1', .3], ['bed4', .5], ['bed3', .7]].forEach(([b, x]) => drawSpr(g, b, W * x, H * .52, k * 1.05));
-      drawSpr(g, 'rug', W * .5, H * .86, k * 1.1);
-      drawSpr(g, 'table', W * .5, H * .78, k * .9);
-      drawSpr(g, 'plant', W * .12, H * .86, k * 1.1); drawSpr(g, 'lamp', W * .88, H * .84, k * 1.1);
+      [['bed2', .27], ['bed7', .5], ['bed4', .73]].forEach(([b, x]) => drawSpr(g, b, W * x, H * .55, k * .75));
+      drawSpr(g, 'rug7', W * .5, H * .88, k * .6);
+      drawSpr(g, 'shelf8', W * .5, H * .78, k);
+      drawSpr(g, 'prop28', W * .12, H * .88, k * .9); drawSpr(g, 'lamp2', W * .88, H * .86, k * .9);
     },
     spots: [
       { label: '방 업그레이드', x: 22, y: 34, w: 56, h: 18, keep: true, go: () => ctx.shop('welfare', 'room') },
@@ -316,21 +317,10 @@ function paintZone(g, zx, zy, zw, zh, u, t, o = {}) {
   const k = o.k || zw / 175, wallH = Math.round(zh * .46), fy = zy + wallH;
   const wl = wallOf(u), fl = floorOf(u);
   g.save(); g.beginPath(); g.rect(zx, zy, zw, zh); g.clip();
-  // 벽지
-  R(g, zx, zy, zw, wallH, wl.a);
-  const sw = Math.max(6, Math.round(8 * k));
-  if (wl.id === 'w2') { for (let y = zy; y < fy; y += sw * 2) R(g, zx, y, zw, sw, wl.b); for (let x = zx; x < zx + zw; x += sw * 2) R(g, x, zy, sw, wallH, wl.b + '99'); }
-  else if (wl.id === 'w3') { for (let y = zy + 6, r = 0; y < fy - 4; y += 14, r++) for (let x = zx + 6 + (r % 2) * 7; x < zx + zw; x += 14) R(g, x, y, 4, 4, wl.b); }
-  else if (wl.id === 'w4') { for (let x = zx; x < zx + zw; x += sw * 2) R(g, x, zy, sw, wallH, wl.b); for (let i = 0; i < 14; i++) { const sx = zx + (i * 53 % zw), sy = zy + 4 + (i * 29 % (wallH - 10)); R(g, sx, sy, 2, 2, (i + Math.floor(t * 2)) % 5 ? '#fff' : '#ffe9a8'); } }
-  else for (let x = zx; x < zx + zw; x += sw * 2) R(g, x, zy, sw, wallH, wl.b);
-  // 바닥
-  R(g, zx, fy, zw, zh - wallH, fl.a);
-  const fh = zh - wallH;
-  if (fl.pat === 'wood') { const ph = Math.round(14 * k); for (let y = fy, r = 0; y < zy + zh; y += ph, r++) { R(g, zx, y + ph - 2, zw, 2, fl.b); for (let x = zx + (r % 2 ? 30 : 70) * k; x < zx + zw; x += 90 * k) R(g, x, y, 2, ph, fl.b); } }
-  else if (fl.pat === 'tile') { const ts = Math.round(26 * k); for (let y = fy; y < zy + zh; y += ts) R(g, zx, y, zw, 2, fl.b); for (let x = zx; x < zx + zw; x += ts) R(g, x, fy, 2, fh, fl.b); }
-  else if (fl.pat === 'check') { const ts = Math.round(16 * k); for (let y = fy, r = 0; y < zy + zh; y += ts, r++) for (let x = zx + (r % 2) * ts; x < zx + zw; x += ts * 2) R(g, x, y, ts, ts, fl.b); }
-  else for (let i = 0; i < 60; i++) R(g, zx + (i * 37 % zw), fy + (i * 23 % fh), 3, 2, fl.b);
-  R(g, zx, fy - 3, zw, 5, '#00000026'); R(g, zx, fy - 5, zw, 3, '#ffffff55');
+  // 벽지(세로 48칸 타일을 벽 높이에 맞춰 늘려서 반복), 바닥(32칸 타일 반복)
+  R(g, zx, zy, zw, wallH, '#e9e1d4'); fillTile(g, wl.sp, zx, zy, zw, wallH, wallH / 48);
+  R(g, zx, fy, zw, zh - wallH, '#b59b7c'); fillTile(g, fl.sp, zx, fy, zw, zh - wallH, TILE);
+  R(g, zx, fy - 1, zw, 4, '#00000022');
   if (o.door) { // 거실로 나가는 문 (벽에 뚫린 문틀)
     const dx = zx + zw * o.door[0], dw = zw * (o.door[1] - o.door[0]), dt = zy + 10;
     R(g, dx - 5, dt - 5, dw + 10, fy - dt + 5, '#5a4029'); R(g, dx, dt, dw, fy - dt, o.doorColor || '#c79f74');
@@ -351,13 +341,13 @@ function paintZone(g, zx, zy, zw, zh, u, t, o = {}) {
   const [bw, bh] = size(bed.sp, k), bcx = zx + zw * .04 + bw / 2, bby = zy + zh * .93;
   list.push({ y: bby, f: () => {
     drawSpr(g, bed.sp, bcx, bby, k);
-    if (o.lying) { // 침대에 누움: 베개 위로 머리·어깨만 보이고 아래는 이불
-      const cut = bby - bh + bh * .47, sc = 1.2;
-      g.save(); g.beginPath(); g.rect(bcx - bw / 2, bby - bh, bw, cut - (bby - bh)); g.clip();
-      drawAvatar(g, o.lying.av, bcx, cut + AH * sc * .5, sc, { blink: true });
+    if (o.lying) { // 침대에 누움: 베개에 머리를 대고 이불(침대N_이불 그림)을 덮음
+      const top = bby - bh, sc = .95;
+      g.save(); g.beginPath(); g.rect(bcx - bw / 2, top, bw, bh); g.clip();
+      drawAvatar(g, o.lying.av, bcx, top + bh * .03 + AH * sc, sc, { blink: true });
       g.restore();
-      const yy = bby - bh * .62;
-      R(g, bcx - bw / 2 + 4, cut - 3, bw - 8, 7, '#ffffffcc');
+      drawSpr(g, bed.sp.replace('bed', 'quilt'), bcx, bby, k);
+      const yy = top + bh * .1;
       g.font = '700 13px Pretendard Variable, sans-serif'; g.textAlign = 'left'; g.fillStyle = '#5a6aa8'; g.fillText('z', bcx + bw * .32, yy - 6 - Math.sin(t * 2) * 3); g.font = '700 10px Pretendard Variable, sans-serif'; g.fillText('z', bcx + bw * .5, yy - 18 - Math.sin(t * 2 + 1) * 3);
       g.font = '700 12px Pretendard Variable, sans-serif'; g.textAlign = 'center';
       const lb = o.lying.label, tw = g.measureText(lb).width + 12, ly = bby - bh - 4;
@@ -380,14 +370,13 @@ const LAYOUT = {
 };
 function paintLiving(g, L) {
   const [x0, y0, w, lh] = L.living;
-  R(g, x0, y0, w, lh, '#c79f74');
-  const ph = 18; for (let y = y0, r = 0; y < y0 + lh; y += ph, r++) { R(g, x0, y + ph - 2, w, 2, '#b88f65'); for (let x = x0 + (r % 2 ? 40 : 100); x < x0 + w; x += 130) R(g, x, y, 2, ph, '#b88f65'); }
-  const cx = x0 + w / 2, cy = y0 + lh * .62;
-  drawSpr(g, 'rug', cx, cy + 60, 1.15);
+  R(g, x0, y0, w, lh, '#c79f74'); fillTile(g, 'floor3', x0, y0, w, lh, TILE);
+  const cx = x0 + w / 2, cy = y0 + lh * .62, K = 1.25;
+  drawSpr(g, 'rug7', cx, cy + 85, K * .8);
   const list = [
-    ['shelf', x0 + 70, y0 + 120, 1], ['plant', x0 + 135, y0 + 118, 1], ['cabinet', x0 + w - 70, y0 + 105, 1], ['lamp', x0 + w - 140, y0 + 112, 1],
-    ['cat', cx - 140, cy - 5, .8], ['cat', cx + 140, cy - 5, .8], ['table', cx, cy + 5, .85],
-    ['candle', x0 + 40, y0 + lh - 12, .8], ['trunk', x0 + w - 70, y0 + lh - 14, .9],
+    ['shelf1', x0 + 70, y0 + 135, K], ['prop28', x0 + 150, y0 + 130, K], ['shelf6', x0 + w - 70, y0 + 130, K], ['lamp2', x0 + w - 150, y0 + 125, K],
+    ['sofa3', cx, cy - 10, K], ['sofa4', cx - 170, cy + 10, K], ['shelf8', cx, cy + 60, K],
+    ['prop36', x0 + w - 110, y0 + lh - 10, K], ['prop12', x0 + 40, y0 + lh - 12, K],
   ];
   list.sort((a, b) => a[2] - b[2]).forEach(([sp, x, y, kk]) => drawSpr(g, sp, x, y, kk));
   g.font = '700 13px Pretendard Variable, sans-serif'; g.textAlign = 'center'; g.fillStyle = 'rgba(60,40,20,.55)'; g.fillText('거실', cx, y0 + 30);
@@ -503,16 +492,15 @@ function decorate(ctx, reopen) {
   const has = x => !x.price && !ITEMS.find(i => i.id === x.id) || owned.includes(x.id);
   const walls = WALLS.filter(has), floors = FLOORS.filter(has), beds = BEDS.filter(has), desks = DESKS.filter(has);
   const decor = owned.map(itemById).filter(it => it?.type === 'decor' && it.sp);
-  let st = { wall: pf.deco?.wall || 'w0', floor: pf.deco?.floor || 'f0', bed: pf.deco?.bed || 'bed0', desk: pf.deco?.desk || 'desk0', items: (pf.deco?.items || []).filter(id => decor.some(d => d.id === id)) };
+  let st = { wall: wallOf(pf).id, floor: floorOf(pf).id, bed: bedOf(pf).id, desk: deskOf(pf).id, items: (pf.deco?.items || []).filter(id => decor.some(d => d.id === id)) };
   const SLOT_NAME = { wall: '벽', floor: '바닥', rug: '러그', top: '벽 위쪽' };
   const b = ctx.openFull();
-  const sw = (x, key) => `<button class="opt-chip ${st[key] === x.id ? 'on' : ''}" data-k="${key}" data-v="${x.id}"><span class="wsw" style="background:linear-gradient(90deg,${x.a} 50%,${x.b} 50%)"></span>${esc(x.name)}</button>`;
   const pic = (x, key) => `<button class="${st[key] === x.id ? 'on' : ''}" data-k="${key}" data-v="${x.id}">${sprHTML(x.thumb || x.sp, 44)}<span>${esc(x.name)}</span></button>`;
   const render = () => {
     b.innerHTML = `
       <div class="ghead"><span class="gtitle">내 방 꾸미기</span><button class="icon-btn" data-x aria-label="닫기">✕</button></div>
-      <h3 class="ed-h">벽지</h3><div class="ed-choices">${walls.map(x => sw(x, 'wall')).join('')}</div>
-      <h3 class="ed-h">바닥</h3><div class="ed-choices">${floors.map(x => sw(x, 'floor')).join('')}</div>
+      <h3 class="ed-h">벽지</h3><div class="deco-grid">${walls.map(x => pic(x, 'wall')).join('')}</div>
+      <h3 class="ed-h">바닥</h3><div class="deco-grid">${floors.map(x => pic(x, 'floor')).join('')}</div>
       <h3 class="ed-h">침대</h3><div class="deco-grid">${beds.map(x => pic(x, 'bed')).join('')}</div>
       <h3 class="ed-h">책상</h3><div class="deco-grid">${desks.map(x => pic(x, 'desk')).join('')}</div>
       <h3 class="ed-h">소품 <small class="muted-w">벽 ${slotMax(tierOf(pf)).wall}개 · 바닥 ${slotMax(tierOf(pf)).floor}개 · 러그 1개 · 전구 1개</small></h3>
