@@ -108,6 +108,17 @@ export async function createFirebaseApi(config, emailDomain) {
       }
       return s.size;
     }),
+    // 들판: 지금 들어와 있는 사람 (25초마다 at 갱신, 나가면 지움)
+    enterField: wrap(async () => { await F.setDoc(F.doc(db, 'field', me.uid), { uid: me.uid, at: now() }); }),
+    leaveField: async () => { try { await F.deleteDoc(F.doc(db, 'field', me.uid)); } catch (e) { console.warn(e); } },
+    onField(cb) {
+      return F.onSnapshot(F.collection(db, 'field'), s => cb(s.docs.map(d => ({ uid: d.id, at: d.data().at ? ms(d.data().at) : Date.now() }))), e => { console.error(e); cb([]); });
+    },
+    sendFieldChat: wrap(async ({ text, name }) => { await F.addDoc(F.collection(db, 'fieldChat'), { uid: me.uid, name, text, at: now() }); }),
+    onFieldChat(cb) {
+      const q = F.query(F.collection(db, 'fieldChat'), F.orderBy('at', 'desc'), F.limit(30));
+      return F.onSnapshot(q, s => cb(s.docs.map(d => ({ id: d.id, ...d.data(), at: d.data().at ? ms(d.data().at) : Date.now() }))), e => { console.error(e); cb([]); });
+    },
     onUsers(cb) {
       const q = F.query(F.collection(db, 'users'), F.orderBy('coins', 'desc'), F.limit(40));
       return F.onSnapshot(q, s => cb(s.docs.map(d => ({ uid: d.id, ...d.data() }))));

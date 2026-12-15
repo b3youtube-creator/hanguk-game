@@ -312,7 +312,7 @@ textarea{min-height:180px;resize:vertical}
 .field-top .muted-w{flex:1;font-size:13px;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.4)}
 .field-top .icon-btn{background:rgba(20,25,43,.6);color:#fff}
 .field-bar{position:absolute;z-index:2;left:12px;right:12px;bottom:calc(14px + var(--safe-b));display:flex;gap:8px;justify-content:center}
-.field-bar .btn:first-child{background:#fff;color:var(--ink)}
+.field-bar .btn{background:#fff;color:var(--ink)}
 
 /* 장소 내부 */
 #fullBody.scene-wrap{padding:0;position:relative;height:100%}
@@ -380,3 +380,9 @@ textarea{min-height:180px;resize:vertical}
 
 .nb-admin{display:flex;justify-content:space-between;align-items:center;margin:-4px 0 14px;padding:8px 12px;border-radius:12px;background:rgba(229,48,59,.14);font-size:13px;font-weight:700;color:#ffb3b8}
 .nb-admin .btn.danger{background:#e5303b;color:#fff}
+/* 들판 채팅 */
+.fchat-form{position:absolute;z-index:2;left:12px;right:12px;bottom:calc(62px + var(--safe-b));display:flex;gap:6px}
+.fchat-form input{flex:1;min-width:0;border:0;border-radius:999px;padding:10px 14px;background:rgba(255,255,255,.95);font-size:16px;outline:none}
+.fchat-log{position:absolute;z-index:2;left:12px;right:30%;bottom:calc(112px + var(--safe-b));display:flex;flex-direction:column;gap:3px;pointer-events:none}
+.fchat-log div{align-self:flex-start;max-width:100%;background:rgba(20,25,43,.55);color:#fff;font-size:13px;line-height:1.35;padding:4px 10px;border-radius:10px;word-break:break-all}
+.fchat-log b{font-weight:700;margin-right:4px;color:#cfe0ff}

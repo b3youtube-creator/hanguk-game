@@ -42,6 +42,20 @@ service cloud.firestore {
     }
 
     // 도서관 낙서 노트: 모두 읽고 씀. 지우기는 쓴 사람이나 관리자
+    // 들판에 지금 들어와 있는 사람
+    match /field/{uid} {
+      allow read: if signedIn();
+      allow create, update: if signedIn() && request.auth.uid == uid && request.resource.data.uid == uid;
+      allow delete: if signedIn() && (request.auth.uid == uid || isAdmin());
+    }
+    // 들판 채팅
+    match /fieldChat/{cid} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid
+                    && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 100
+                    && request.resource.data.name is string && request.resource.data.name.size() <= 40;
+      allow delete: if signedIn() && isAdmin();
+    }
     match /notes/{mid} {
       allow read: if signedIn();
       allow create: if signedIn() && request.resource.data.uid == request.auth.uid

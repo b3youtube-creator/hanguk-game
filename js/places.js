@@ -34,11 +34,11 @@ function scene(ctx, { title, sub, paint, spots, actors = [], back, bg, bar, worl
   const cv = b.querySelector('canvas'), g = cv.getContext('2d');
   let W = 0, H = 0, raf = 0, t0 = performance.now(), blinkT = 3;
   let bgImg = null, box = null; // box: 그림이 그려지는 위치 {x, y, w, h}
-  const cam = { x: 0, y: 0, z: 1, set: false };
+  const cam = { x: 0, y: 0, z: 1, min: .5, max: 2, set: false };
   const clampCam = () => {
     const ww = world.w * cam.z, wh = world.h * cam.z;
     cam.x = ww <= W ? (ww - W) / 2 : Math.max(0, Math.min(ww - W, cam.x));
-    cam.y = wh <= H ? (wh - H) / 2 : Math.max(-60, Math.min(wh - H + 70, cam.y));
+    cam.y = wh <= H - 130 ? (wh - H) / 2 + 5 : Math.max(-70, Math.min(wh - H + 70, cam.y));
   };
   if (bg) { bgImg = new Image(); bgImg.src = bg.src; }
   const layout = () => {
@@ -52,7 +52,7 @@ function scene(ctx, { title, sub, paint, spots, actors = [], back, bg, bar, worl
   };
   if (bg) paint = (g2, W2, H2, t) => { g2.fillStyle = '#e9e4dc'; g2.fillRect(0, 0, W2, H2); if (bgImg.complete && bgImg.naturalWidth) { g2.imageSmoothingEnabled = true; g2.drawImage(bgImg, box.x, box.y, box.w, box.h); } };
   const ro = new ResizeObserver(() => { const d = Math.min(2, devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0); layout();
-    if (world && W) { cam.z = Math.min(W, 520) / 380; if (!cam.set) { cam.set = true; const f = world.focus || { x: world.w / 2, y: world.h / 2 }; cam.x = f.x * cam.z - W / 2; cam.y = f.y * cam.z - H / 2; } clampCam(); } });
+    if (world && W) { cam.min = Math.min(W / world.w, (H - 140) / world.h); cam.max = Math.max(cam.min * 1.2, Math.min(W, 520) / 260); if (!cam.set) { cam.set = true; cam.z = cam.min; } cam.z = Math.min(cam.max, Math.max(cam.min, cam.z)); clampCam(); } });
   ro.observe(cv);
   const loop = now => {
     if (W) {
@@ -77,12 +77,36 @@ function scene(ctx, { title, sub, paint, spots, actors = [], back, bg, bar, worl
   };
   raf = requestAnimationFrame(loop);
   if (world) {
+    // 한 손가락: 끌어서 이동, 두 손가락: 벌리고 오므려서 확대·축소 (마우스 휠도)
     cv.style.touchAction = 'none';
-    let drag = null;
-    cv.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y }; cv.setPointerCapture(e.pointerId); });
-    cv.addEventListener('pointermove', e => { if (!drag) return; cam.x = drag.cx - (e.clientX - drag.x); cam.y = drag.cy - (e.clientY - drag.y); clampCam(); });
-    const up = () => { drag = null; };
+    const pts = new Map();
+    let drag = null, pinch = null;
+    const zoomAt = (z, sx, sy) => {
+      z = Math.min(cam.max, Math.max(cam.min, z));
+      const wx = (cam.x + sx) / cam.z, wy = (cam.y + sy) / cam.z;
+      cam.z = z; cam.x = wx * z - sx; cam.y = wy * z - sy; clampCam();
+    };
+    const local = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    cv.addEventListener('pointerdown', e => {
+      cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, local(e));
+      if (pts.size === 1) { const [x, y] = local(e); drag = { x, y, cx: cam.x, cy: cam.y }; pinch = null; }
+      else if (pts.size === 2) { const [a, b2] = [...pts.values()]; pinch = { d: Math.hypot(a[0] - b2[0], a[1] - b2[1]), z: cam.z }; drag = null; }
+    });
+    cv.addEventListener('pointermove', e => {
+      if (!pts.has(e.pointerId)) return;
+      pts.set(e.pointerId, local(e));
+      if (pinch && pts.size >= 2) {
+        const [a, b2] = [...pts.values()], d = Math.hypot(a[0] - b2[0], a[1] - b2[1]);
+        zoomAt(pinch.z * d / Math.max(1, pinch.d), (a[0] + b2[0]) / 2, (a[1] + b2[1]) / 2);
+      } else if (drag) { const [x, y] = local(e); cam.x = drag.cx - (x - drag.x); cam.y = drag.cy - (y - drag.y); clampCam(); }
+    });
+    const up = e => {
+      pts.delete(e.pointerId);
+      if (pts.size === 1) { const [x, y] = [...pts.values()][0]; drag = { x, y, cx: cam.x, cy: cam.y }; pinch = null; }
+      if (!pts.size) { drag = null; pinch = null; }
+    };
     cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+    cv.addEventListener('wheel', e => { e.preventDefault(); const [x, y] = local(e); zoomAt(cam.z * Math.exp(-e.deltaY * .0015), x, y); }, { passive: false });
   }
   const close = () => { cancelAnimationFrame(raf); ro.disconnect(); b.classList.remove('scene-wrap'); };
   b.querySelector('[data-back]').onclick = () => { close(); back ? back() : ctx.closeFull(); };
@@ -324,7 +348,7 @@ function openRoom(ctx, floor, room) {
   const actors = byBed.map((u, i) => u && { i, av: normalize(u.avatar), x: 0, y: 0, pose: 'sit', sc: 1.25, label: dn(u), me: u.uid === ctx.me().uid }).filter(Boolean);
   const focus = myBed >= 0 ? (([x, y, w, h]) => ({ x: x + w / 2, y: myBed < 2 ? y + h * .6 : y + h * .4 }))(roomRect(myBed)) : { x: SUITE.w / 2, y: SUITE.rh + SUITE.lh / 2 };
   scene(ctx, {
-    title: `${floor}0${room}호`, sub: `4인실 · ${users.length}명 · 끌어서 둘러보기`,
+    title: `${floor}0${room}호`, sub: `4인실 · ${users.length}명 · 두 손가락으로 확대`,
     world: { w: SUITE.w, h: SUITE.h, focus },
     paint(g, W, H, t) {
       R(g, 0, 0, W, H, '#4a3726');
