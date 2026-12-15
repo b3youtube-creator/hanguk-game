@@ -27,7 +27,7 @@ export const ITEMS = [
   { id: 't_ace',   shop: 'cafe',  name: '칭호: 과탑',    icon: '🏆', price: 300, type: 'title',      effect: '게시글 이름 옆에 칭호가 붙어요' },
   { id: 't_night', shop: 'cafe',  name: '칭호: 밤샘러',  icon: '🌙', price: 120, type: 'title',      effect: '게시글 이름 옆에 칭호가 붙어요' },
   // 복지동 가구 카탈로그
-  ...CATALOG.filter(c => c.price).map(c => ({ id: c.id, shop: 'welfare', name: c.name, sp: c.id, slot: c.slot || undefined, price: c.price, type: c.kind, cat: c.cat,
+  ...CATALOG.filter(c => c.price).map(c => ({ id: c.id, shop: 'welfare', name: c.name, sp: c.id, slot: c.slot || undefined, price: c.price, type: c.kind, cat: c.cat, alt: c.alt,
     effect: { wall: '내 방 벽지', floor: '내 방 바닥', bed: '내 침대를 바꿔요', desk: '내 책상을 바꿔요' }[c.kind] || { wall: '벽에 걸어요', floor: '바닥에 놓아요', rug: '바닥에 깔아요', top: '벽 위쪽에 걸어요' }[c.slot] })),
 ];
 

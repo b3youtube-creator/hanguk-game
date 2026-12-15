@@ -328,9 +328,10 @@ function paintZone(g, zx, zy, zw, zh, u, t, o = {}) {
   }
   // 가구 (deco.pos에 사용자가 옮긴 위치가 있으면 그 자리: [가운데 x, 바닥 y] 방 크기 대비 비율)
   const items = decoOf(u), by = s => items.filter(it => it.slot === s);
-  const pos = u?.deco?.pos || {}, hits = o.hits;
+  const pos = u?.deco?.pos || {}, rot = u?.deco?.rot || {}, hits = o.hits;
+  const look = (key, sp) => { const al = itemById(key)?.alt; return al && rot[key] ? [sp, ...al][rot[key] % (al.length + 1)] : sp; };
   const P = (key, x, y) => pos[key] ? [zx + zw * pos[key][0], zy + zh * pos[key][1]] : [x, y];
-  const put = (key, sp, x, y, kk) => { const [px, py] = P(key, x, y); const r = drawSpr(g, sp, px, py, kk); if (r && hits) hits.push({ key, ...r }); return r; };
+  const put = (key, sp, x, y, kk) => { let [px, py] = P(key, x, y); const sh = size(look(key, sp), kk)[1]; if (!pos[key] && py - sh < zy + 4) py = zy + 4 + sh; const r = drawSpr(g, look(key, sp), px, py, kk); if (r && hits) hits.push({ key, ...r }); return r; };
   const rug = by('rug')[0]; if (rug) put(rug.id, rug.sp, zx + zw * .6, zy + zh * .99, k * .62);
   const top = by('top')[0]; if (top) put(top.id, top.sp, zx + zw / 2, zy + 16 * k, k * 1.5);
   const desk = deskOf(u), bed = bedOf(u);
@@ -495,7 +496,7 @@ function decorate(ctx, reopen) {
   const has = x => !x.price && !ITEMS.find(i => i.id === x.id) || owned.includes(x.id);
   const walls = WALLS.filter(has), floors = FLOORS.filter(has), beds = BEDS.filter(has), desks = DESKS.filter(has);
   const decor = owned.map(itemById).filter(it => it?.type === 'decor' && it.sp);
-  let st = { wall: wallOf(pf).id, floor: floorOf(pf).id, bed: bedOf(pf).id, desk: deskOf(pf).id, items: (pf.deco?.items || []).filter(id => decor.some(d => d.id === id)), pos: { ...(pf.deco?.pos || {}) } };
+  let st = { wall: wallOf(pf).id, floor: floorOf(pf).id, bed: bedOf(pf).id, desk: deskOf(pf).id, items: (pf.deco?.items || []).filter(id => decor.some(d => d.id === id)), pos: { ...(pf.deco?.pos || {}) }, rot: { ...(pf.deco?.rot || {}) } };
   const SLOT_NAME = { wall: '벽', floor: '바닥', rug: '러그', top: '벽 위쪽' };
   const b = ctx.openFull();
   const pic = (x, key) => `<button class="${st[key] === x.id ? 'on' : ''}" data-k="${key}" data-v="${x.id}">${sprHTML(x.thumb || x.sp, 44)}<span>${esc(x.name)}</span></button>`;
@@ -527,6 +528,7 @@ function decorate(ctx, reopen) {
     b.querySelector('[data-save]').onclick = async () => {
       const keep = new Set(['bed', 'desk', ...st.items]);
       st.pos = Object.fromEntries(Object.entries(st.pos).filter(([key]) => keep.has(key)));
+      st.rot = Object.fromEntries(Object.entries(st.rot || {}).filter(([key, v]) => keep.has(key) && v));
       try { await ctx.api.updateProfile(ctx.me().uid, { deco: st }); ctx.toast('저장했어요'); reopen(); } catch (e) { ctx.toast(e.message); }
     };
   };
@@ -540,12 +542,15 @@ function arrange(ctx, b, pf, st, back) {
     <div class="ghead"><span class="gtitle">위치 옮기기</span><button class="icon-btn" data-x aria-label="닫기">✕</button></div>
     <p class="muted-w">가구를 손가락으로 끌어서 옮겨 보세요.</p>
     <canvas class="arrange-cv"></canvas>
-    <div class="row ed-actions"><button class="btn" data-reset>처음 위치로</button><button class="btn primary" data-ok>다 옮겼어요</button></div>`;
+    <div class="row ed-actions"><button class="btn" data-reset>처음 위치로</button><button class="btn" data-rot disabled>방향 돌리기</button><button class="btn primary" data-ok>다 옮겼어요</button></div>`;
   const cv = b.querySelector('canvas'), g = cv.getContext('2d');
   const cw = Math.min(b.clientWidth - 32, 520), ch = cw * zh / zw, dpr = devicePixelRatio || 1;
   cv.style.width = cw + 'px'; cv.style.height = ch + 'px'; cv.width = cw * dpr; cv.height = ch * dpr;
-  let hits = [], drag = null;
+  let hits = [], drag = null, sel = null;
+  st.rot = st.rot || {};
+  const rotBtn = b.querySelector('[data-rot]');
   const draw = () => {
+    rotBtn.disabled = !(sel && itemById(sel)?.alt);
     hits = [];
     g.setTransform(dpr * cw / zw, 0, 0, dpr * cw / zw, 0, 0); g.imageSmoothingEnabled = false;
     g.clearRect(0, 0, zw, zh);
@@ -558,7 +563,7 @@ function arrange(ctx, b, pf, st, back) {
     const h = [...hits].reverse().find(h => x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h);
     if (!h) return;
     cv.setPointerCapture(e.pointerId);
-    drag = { key: h.key, sx: x, sy: y, cx: h.x + h.w / 2, by: h.y + h.h, r: h }; draw();
+    sel = h.key; drag = { key: h.key, sx: x, sy: y, cx: h.x + h.w / 2, by: h.y + h.h, r: h }; draw();
   };
   cv.onpointermove = e => {
     if (!drag) return;
@@ -567,6 +572,7 @@ function arrange(ctx, b, pf, st, back) {
     draw(); drag.r = hits.find(h => h.key === drag.key) || drag.r;
   };
   cv.onpointerup = cv.onpointercancel = () => { drag = null; draw(); };
+  rotBtn.onclick = () => { const al = itemById(sel)?.alt; if (!al) return; st.rot[sel] = ((st.rot[sel] || 0) + 1) % (al.length + 1); draw(); };
   b.querySelector('[data-reset]').onclick = () => { st.pos = {}; draw(); };
   b.querySelector('[data-x]').onclick = b.querySelector('[data-ok]').onclick = () => back();
   draw(); setTimeout(draw, 300);
