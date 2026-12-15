@@ -1,0 +1,24 @@
+# Actions 탭에서 직접 실행: 모든 사용자에게 코인 지급
+name: 코인 지급
+on:
+  workflow_dispatch:
+    inputs:
+      amount:
+        description: 한 명당 줄 코인 수
+        required: true
+        default: '2000'
+jobs:
+  give:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm i --no-save firebase-admin@13
+      - name: 코인 지급
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          AMOUNT: ${{ inputs.amount }}
+        run: |
+          printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"
+          GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json" node tools/give-coins.mjs "$AMOUNT"
