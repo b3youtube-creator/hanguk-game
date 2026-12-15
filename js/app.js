@@ -2,7 +2,7 @@ import { firebaseConfig, EMAIL_DOMAIN } from './config.js';
 import { createLocalApi } from './api-local.js';
 import { PLACES, MAP, ITEMS, COURSES, DAYS, COMMUNITY_NAME, SUBJECT_NAMES } from './data.js';
 import { quizMenu, puzzleMenu, playQuiz } from './games.js';
-import { OPTIONS, LABELS, normalize, randomAvatar, canvasFor, draw as drawAvatar, W as AW, H as AH } from './avatar.js';
+import { OPTIONS, LABELS, PICK, normalize, randomAvatar, canvasFor, draw as drawAvatar, W as AW, H as AH } from './avatar.js';
 import { openFieldScene } from './field.js';
 import { openMainHall, openLibrary, openCafe, openDorm, openClassroom, openHomework, openOffice, openShelf, openNotebook, progress, yearLabel } from './places.js';
 import { sprHTML } from './furniture.js';
@@ -254,13 +254,13 @@ function openEditor(first = false) {
   b.innerHTML = `
     <div class="ghead"><span class="gtitle">${first ? '내 캐릭터 만들기' : '캐릭터 꾸미기'}</span><button class="icon-btn" data-x aria-label="닫기">✕</button></div>
     ${first ? '<p style="margin:0 0 8px;opacity:.85">들판에서 친구들이 볼 내 캐릭터예요. 언제든 개인 탭에서 바꿀 수 있어요.</p>' : ''}
-    <div class="ed-stage"><canvas id="edCv" width="${AW * 3}" height="${(AH + 10) * 3}"></canvas></div>
+    <div class="ed-stage"><canvas id="edCv" width="${AW * 6}" height="${(AH + 10) * 6}"></canvas></div>
     <div id="edOpts" class="ed-opts"></div>
     <div class="row ed-actions"><button class="btn small" data-rand>랜덤</button><button class="btn primary" data-save>저장하기</button></div>`;
   const cv = b.querySelector('#edCv'), g = cv.getContext('2d');
   let fr = 0, t = 0, raf;
   const loop = now => {
-    if (now - t > 260) { t = now; fr ^= 1; g.clearRect(0, 0, cv.width, cv.height); drawAvatar(g, av, cv.width / 2, cv.height - 3, 3, { frame: fr }); }
+    if (now - t > 260) { t = now; fr ^= 1; g.clearRect(0, 0, cv.width, cv.height); drawAvatar(g, av, cv.width / 2, cv.height - 6, 6, { frame: fr }); }
     raf = requestAnimationFrame(loop);
   };
   raf = requestAnimationFrame(loop);
@@ -268,12 +268,12 @@ function openEditor(first = false) {
   function opts() {
     b.querySelector('#edOpts').innerHTML = Object.keys(OPTIONS).map(k => {
       const isColor = OPTIONS[k].some(v => v.startsWith('#'));
-      if (k === 'hair') return `<div class="ed-row"><span>${LABELS[k]}</span><div class="ed-choices ed-chars">${OPTIONS[k].map((v, i) => `<button class="char-pick ${av[k] === i ? 'on' : ''}" data-k="${k}" data-i="${i}" data-thumb="${i}" aria-label="${v}"><small>${v}</small></button>`).join('')}</div></div>`;
+      if (PICK[k]) return `<div class="ed-row"><span>${LABELS[k]}</span><div class="ed-choices ed-chars">${OPTIONS[k].map((v, i) => `<button class="char-pick ${av[k] === i ? 'on' : ''}" data-k="${k}" data-i="${i}" data-thumb="${i}" aria-label="${v}"><small>${v}</small></button>`).join('')}</div></div>`;
       return `<div class="ed-row"><span>${LABELS[k]}</span><div class="ed-choices">${OPTIONS[k].map((v, i) => isColor
         ? `<button class="sw ${av[k] === i ? 'on' : ''} ${v.startsWith('#') ? '' : 'sw-orig'}" data-k="${k}" data-i="${i}" style="background:${v.startsWith('#') ? v : 'transparent'}" aria-label="${LABELS[k]} ${v.startsWith('#') ? i + 1 : v}">${v.startsWith('#') ? '' : v}</button>`
         : `<button class="opt-chip ${av[k] === i ? 'on' : ''}" data-k="${k}" data-i="${i}">${v}</button>`).join('')}</div></div>`;
     }).join('');
-    b.querySelectorAll('[data-thumb]').forEach(el => el.prepend(canvasFor({ ...av, fx: 0, hair: +el.dataset.thumb }, 1)));
+    b.querySelectorAll('[data-thumb]').forEach(el => { const k = el.dataset.k; el.prepend(canvasFor({ ...av, fx: 0, [k]: +el.dataset.thumb }, PICK[k] === 'face' ? .9 : 1, { crop: PICK[k] === 'face' ? 'face' : '' })); });
     b.querySelectorAll('[data-k]').forEach(el => el.onclick = () => { av = { ...av, [el.dataset.k]: +el.dataset.i }; opts(); redraw(); });
   }
   opts();

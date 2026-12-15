@@ -1,51 +1,121 @@
-// 캐릭터 (기본 세팅): 사용자가 준 시트의 전신 캐릭터 7명을 그대로 잘라 씀 (assets/chars.png)
-// 위 줄: 캐릭터 7명 (칸 60x86, 발이 칸 아래 끝), 아래 줄: 이펙트 10개 (칸 60x30)
-export const W = 60, H = 86;
-const FX_H = 30;
+// 캐릭터: 사용자가 그린 파츠(피부·눈·눈썹·머리·상의·바지)를 같은 캔버스(212x321) 위치 그대로 겹쳐 그림
+// assets/avatar-parts-v8.png 한 장에 모아 둠. 색은 원래 그림의 명암을 살려서 바꿈
+// 이펙트는 예전 시트(assets/chars.png) 아래 줄을 씀
+const SRC_W = 212, SRC_H = 321;
+export const W = 60, H = Math.round(SRC_H * W / SRC_W); // 그리기 단위 (발이 아래 끝)
+const PART = {"skin0": [0, 0, 154, 271, 29, 44], "skin1": [156, 0, 155, 273, 28, 43], "skin2": [313, 0, 155, 273, 28, 43], "eyes0": [470, 0, 102, 27, 54, 136], "eyes1": [574, 0, 103, 25, 53, 138], "eyes2": [679, 0, 102, 29, 54, 134], "brow0": [783, 0, 92, 3, 58, 128], "brow1": [877, 0, 94, 8, 57, 125], "brow2": [0, 275, 95, 10, 57, 126], "hair0": [97, 275, 166, 138, 24, 25], "hair1": [265, 275, 172, 138, 21, 25], "hair2": [439, 275, 191, 143, 10, 16], "hair3": [632, 275, 180, 131, 17, 24], "hair4": [814, 275, 184, 140, 12, 24], "top0": [0, 420, 114, 72, 49, 182], "top1": [116, 420, 119, 73, 48, 183], "top2": [237, 420, 98, 69, 58, 187], "bottom0": [337, 420, 91, 69, 60, 248], "bottom1": [430, 420, 90, 72, 62, 245]};
 
+const HAIR_C = ['원래 색', '#6b4630', '#a0714a', '#d9b36a', '#b9bccb', '#a8443e', '#3f5c9e', '#d98aa6'];
+const CLOTH_C = ['원래 색', '#3a3a44', '#ececf2', '#9a9ca8', '#2f3d66', '#cdb592', '#6f7651', '#8fb8e0', '#e7a5b8', '#b8473f'];
+const PANTS_C = ['원래 색', '#3a3a44', '#9a9ca8', '#2f3d66', '#4d6fa0', '#cdb592', '#6f7651'];
 export const OPTIONS = {
-  hair: ['캐릭터 1', '캐릭터 2', '캐릭터 3', '캐릭터 4', '캐릭터 5', '캐릭터 6', '캐릭터 7'],
+  skin: ['피부 1', '피부 2', '피부 3'],
+  hair: ['머리 1', '머리 2', '머리 3', '머리 4', '머리 5'],
+  hairColor: HAIR_C,
+  eyes: ['눈 1', '눈 2', '눈 3'],
+  brow: ['눈썹 1', '눈썹 2', '눈썹 3'],
+  top: ['상의 1', '상의 2', '상의 3'],
+  topColor: CLOTH_C,
+  bottom: ['바지 1', '바지 2'],
+  bottomColor: PANTS_C,
   fx: ['없음', '반짝이', '땀방울', '화남 표시', '물음표', '하트', '당황', '말풍선', '느낌표', '음표', '소용돌이'],
 };
-export const LABELS = { hair: '캐릭터', fx: '이펙트' };
+export const LABELS = { skin: '피부', hair: '머리', hairColor: '머리 색', eyes: '눈', brow: '눈썹', top: '상의', topColor: '상의 색', bottom: '바지', bottomColor: '바지 색', fx: '이펙트' };
+// 꾸미기 화면에서 그림으로 고르는 항목과, 얼굴만 크게 보여 줄 항목
+export const PICK = { skin: 'body', hair: 'face', eyes: 'face', brow: 'face', top: 'body', bottom: 'body' };
 
+const rnd = n => Math.random() * n | 0;
 export function randomAvatar() {
-  return { hair: Math.random() * OPTIONS.hair.length | 0, fx: Math.random() < .6 ? 0 : 1 + (Math.random() * 10 | 0) };
+  const a = {};
+  for (const k in OPTIONS) a[k] = rnd(OPTIONS[k].length);
+  a.fx = Math.random() < .6 ? 0 : a.fx;
+  return a;
 }
 export function normalize(a) {
-  const out = { hair: 0, fx: 0, ...(a || {}) };
+  const out = { skin: 0, hair: 0, hairColor: 0, eyes: 0, brow: 0, top: 0, topColor: 0, bottom: 0, bottomColor: 0, fx: 0, ...(a || {}) };
   for (const k in OPTIONS) out[k] = Math.min(Math.max(0, out[k] | 0), OPTIONS[k].length - 1);
   return out;
 }
 
-const img = new Image();
-let ready = false;
+const sheet = new Image(), fxImg = new Image();
+let left = 2;
 const waiting = new Set();
-img.onload = () => { ready = true; for (const f of waiting) f(); waiting.clear(); };
-img.src = new URL('../assets/chars.png', import.meta.url).href + '?v=7';
-export const whenReady = f => { if (ready) f(); else waiting.add(f); };
+const done = () => { if (--left === 0) { for (const f of waiting) f(); waiting.clear(); } };
+sheet.onload = done; fxImg.onload = done;
+sheet.src = new URL('../assets/avatar-parts-v8.png', import.meta.url).href;
+fxImg.src = new URL('../assets/chars.png', import.meta.url).href + '?v=7';
+const isReady = () => left === 0;
+export const whenReady = f => { if (isReady()) f(); else waiting.add(f); };
 
-// 캔버스에 그리기 (x, y는 발 중앙 기준). opts: frame(걷기), pose 'sit'(다리 가림), flip
-export function draw(ctx, av, x, y, scale, opts = {}) {
-  if (!ready) return;
+// 파츠 한 개 (색 바꾸기 포함) → 캔버스, 기억해 둠
+const partCache = new Map();
+function part(key, color) {
+  const id = key + color;
+  if (partCache.has(id)) return partCache.get(id);
+  const [x, y, w, h] = PART[key];
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d'); g.drawImage(sheet, x, y, w, h, 0, 0, w, h);
+  if (color && color.startsWith('#')) {
+    const T = [1, 3, 5].map(i => parseInt(color.slice(i, i + 2), 16));
+    const d = g.getImageData(0, 0, w, h), p = d.data;
+    const ls = [];
+    for (let i = 0; i < p.length; i += 4) if (p[i + 3] > 200) ls.push((p[i] + p[i + 1] + p[i + 2]) / 3);
+    ls.sort((a, b) => a - b);
+    const m = Math.max(20, ls[ls.length >> 1] || 128); // 원래 그림의 가운데 밝기 = 새 색
+    for (let i = 0; i < p.length; i += 4) {
+      if (!p[i + 3]) continue;
+      const l = (p[i] + p[i + 1] + p[i + 2]) / 3;
+      for (let j = 0; j < 3; j++) p[i + j] = l <= m ? T[j] * l / m : T[j] + (255 - T[j]) * (l - m) / (255 - m);
+    }
+    g.putImageData(d, 0, 0);
+  }
+  partCache.set(id, c);
+  return c;
+}
+// 캐릭터 한 명 (원본 크기 212x321) → 캔버스, 기억해 둠
+const bodyCache = new Map();
+function body(av) {
   const a = normalize(av);
+  const id = [a.skin, a.hair, a.hairColor, a.eyes, a.brow, a.top, a.topColor, a.bottom, a.bottomColor].join('.');
+  if (bodyCache.has(id)) return bodyCache.get(id);
+  const c = document.createElement('canvas'); c.width = SRC_W; c.height = SRC_H;
+  const g = c.getContext('2d');
+  const put = (key, color) => { const p = PART[key], src = part(key, color); g.drawImage(src, p[4], p[5]); };
+  put('skin' + a.skin); put('bottom' + a.bottom, PANTS_C[a.bottomColor]); put('top' + a.top, CLOTH_C[a.topColor]);
+  put('eyes' + a.eyes); put('hair' + a.hair, HAIR_C[a.hairColor]); put('brow' + a.brow);
+  if (bodyCache.size > 80) bodyCache.clear();
+  bodyCache.set(id, c);
+  return c;
+}
+
+// 캔버스에 그리기 (x, y는 발 중앙 기준). opts: frame(걷기), pose 'sit'(다리 가림), flip, crop 'face'(얼굴만)
+const SIT = 16, FX_W = 60, FX_H = 30, OLD_H = 86;
+export function draw(ctx, av, x, y, scale, opts = {}) {
+  if (!isReady()) return;
+  const a = normalize(av), src = body(a), k = SRC_W / W;
   const sit = opts.pose === 'sit';
-  const srcH = sit ? H - 16 : H;
+  const h = sit ? H - SIT : H;
   const bob = opts.frame === 1 ? -1 : 0;
   ctx.save();
-  ctx.imageSmoothingEnabled = false;
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
   ctx.translate(Math.round(x), Math.round(y + bob * scale));
   if (opts.flip) ctx.scale(-1, 1);
-  ctx.drawImage(img, a.hair * W, 0, W, srcH, -W * scale / 2, -srcH * scale, W * scale, srcH * scale);
+  ctx.drawImage(src, 0, 0, SRC_W, h * k, -W * scale / 2, -h * scale, W * scale, h * scale);
   if (opts.flip) ctx.scale(-1, 1);
-  if (a.fx) ctx.drawImage(img, (a.fx - 1) * W, H, W, FX_H, -W * scale * .62, -(H + 4 - (sit ? 16 : 0)) * scale, W * scale * .6, FX_H * scale * .6);
+  ctx.imageSmoothingEnabled = false;
+  if (a.fx) ctx.drawImage(fxImg, (a.fx - 1) * FX_W, OLD_H, FX_W, FX_H, -W * scale * .62, -(h + 2) * scale, W * scale * .6, FX_H * scale * .6);
   ctx.restore();
 }
 
 export function canvasFor(av, scale = 2, opts = {}) {
   const c = document.createElement('canvas');
-  c.width = W * scale; c.height = (H + 6) * scale;
   c.className = 'avatar-canvas';
+  if (opts.crop === 'face') { // 얼굴만 크게
+    c.width = W * scale; c.height = W * scale;
+    whenReady(() => { const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(body(av), 6, 4, 200, 200, 0, 0, c.width, c.height); });
+    return c;
+  }
+  c.width = W * scale; c.height = (H + 6) * scale;
   whenReady(() => { const g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height); draw(g, av, W * scale / 2, c.height, scale, opts); });
   return c;
 }
