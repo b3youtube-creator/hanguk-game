@@ -187,8 +187,8 @@ function openPlace(p) {
 /* 상점 (편의점, 카페) */
 let openShop = null;
 const SHOP_TABS = [['room', '방 업그레이드', i => i.type === 'room'], ['food', '음식', i => i.type === 'consumable'],
-  ['chair', '의자', i => i.cat === 'chair'], ['sofa', '소파', i => i.cat === 'sofa'], ['storage', '수납장', i => i.cat === 'storage'], ['window', '창문', i => i.cat === 'window'], ['furn', '탁자·기타', i => i.cat === 'furn'],
-  ['bed', '침대·책상', i => i.type === 'bed' || i.type === 'desk'], ['prop', '소품', i => i.cat === 'prop'], ['wall', '벽지', i => i.type === 'wall'], ['floor', '바닥', i => i.type === 'floor'],
+  ['chair', '의자', i => i.cat === 'chair'], ['sofa', '소파', i => i.cat === 'sofa'], ['storage', '수납장', i => i.cat === 'storage'], ['window', '창문', i => i.cat === 'window'], ['rug', '카펫', i => i.cat === 'rug'], ['wallprop', '벽 장식', i => i.cat === 'wallprop'], ['furn', '탁자·기타', i => i.cat === 'furn'],
+  ['bed', '침대', i => i.type === 'bed'], ['desk', '책상', i => i.type === 'desk'], ['prop', '소품', i => i.cat === 'prop'], ['wall', '벽지', i => i.type === 'wall'], ['floor', '바닥', i => i.type === 'floor'],
   ['title', '칭호', i => i.type === 'title']];
 const shopTab = {};
 const WELFARE = { name: '복지동', desc: '기숙사 지하 1층. 가구 카탈로그와 방 업그레이드가 있어요.', thumb: 'assets/welfare.svg' };

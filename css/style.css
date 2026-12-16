@@ -222,7 +222,7 @@ textarea{min-height:180px;resize:vertical}
 .item{background:var(--bg);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:4px}
 .item .ic{font-size:34px;line-height:1.1;height:44px;display:flex;align-items:flex-end}
 .spr{display:inline-block;background-repeat:no-repeat;image-rendering:pixelated;flex:none}
-.shop-tabs{display:flex;gap:6px;margin:0 0 12px;overflow-x:auto}
+.shop-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
 .shop-tabs button{flex:none;border:0;background:var(--bg);color:#5b6275;font:600 13px/1 var(--sans);padding:8px 14px;border-radius:999px;cursor:pointer}
 .shop-tabs button.on{background:#3a6ee8;color:#fff}
 .deco-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}

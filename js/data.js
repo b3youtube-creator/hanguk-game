@@ -60,17 +60,19 @@ export const BOOKS = {
   campus: { title: '슬기로운 대학 생활', color: '#9b6fd1' },
 };
 // 기숙사: 4층 × 층마다 4개 방 × 4인실
-// 상점 칸 나누기: 의자(1인용) / 소파(2인용 이상) / 수납장 / 창문 / 탁자·기타
+// 상점 칸 나누기: 의자(1인용) / 소파(2인용 이상) / 수납장 / 창문 / 카펫 / 벽 장식 / 탁자·기타
 function catOf(c) {
   if (/^chair/.test(c.id)) return 'chair';
   if (/^sofa/.test(c.id)) return 'sofa';
   if (/^shelf/.test(c.id) || ['prop48', 'prop49', 'prop50'].includes(c.id)) return 'storage';
-  if (/^window/.test(c.id)) return 'window';
+  if (/^window/.test(c.id) || ['prop33', 'prop34'].includes(c.id)) return 'window';
+  if (c.slot === 'rug') return 'rug';
+  if (c.slot === 'wall' || c.slot === 'top') return 'wallprop';
   return c.cat;
 }
 export const DORM = { floors: 4, roomsPerFloor: 4, beds: 4 };
 // 벽지·바닥·침대·책상: 카탈로그에서 (첫 번째는 기본)
-const pick = kind => CATALOG.filter(c => c.kind === kind).map(c => ({ id: c.id, name: c.name, sp: c.id, price: c.price }));
+const pick = kind => CATALOG.filter(c => c.kind === kind).sort((a, b) => (a.price ? 1 : 0) - (b.price ? 1 : 0)).map(c => ({ id: c.id, name: c.name, sp: c.id, price: c.price }));
 export const WALLS = pick('wall'), FLOORS = pick('floor'), BEDS = pick('bed'), DESKS = pick('desk');
 export const DAYS = ['월', '화', '수', '목', '금'];
 

@@ -379,15 +379,20 @@ const LAYOUT = {
 };
 function paintLiving(g, L) {
   const [x0, y0, w, lh] = L.living;
-  R(g, x0, y0, w, lh, '#c79f74'); fillTile(g, 'floor3', x0, y0, w, lh, TILE);
   const cx = x0 + w / 2, cy = y0 + lh * .62, K = 1.25;
-  drawSpr(g, 'rug7', cx, cy + 85, K * .8);
-  const list = [
-    ['shelf1', x0 + 70, y0 + 135, K], ['prop28', x0 + 150, y0 + 130, K], ['shelf6', x0 + w - 70, y0 + 130, K], ['lamp2', x0 + w - 150, y0 + 125, K],
-    ['sofa3', cx, cy - 10, K], ['sofa4', cx - 170, cy + 10, K], ['shelf8', cx, cy + 60, K],
-    ['prop36', x0 + w - 110, y0 + lh - 10, K], ['prop12', x0 + 40, y0 + lh - 12, K],
-  ];
-  list.sort((a, b) => a[2] - b[2]).forEach(([sp, x, y, kk]) => drawSpr(g, sp, x, y, kk));
+  if (L !== LAYOUT[1]) { // 4인실·2인실 거실: 바닥 2번 + 소파 1번만 (단순하게)
+    R(g, x0, y0, w, lh, '#c79f74'); fillTile(g, 'floor2', x0, y0, w, lh, TILE);
+    drawSpr(g, 'sofa1', cx, cy, K);
+  } else {
+    R(g, x0, y0, w, lh, '#c79f74'); fillTile(g, 'floor3', x0, y0, w, lh, TILE);
+    drawSpr(g, 'rug7', cx, cy + 85, K * .8);
+    const list = [
+      ['shelf1', x0 + 70, y0 + 135, K], ['prop28', x0 + 150, y0 + 130, K], ['shelf6', x0 + w - 70, y0 + 130, K], ['lamp2', x0 + w - 150, y0 + 125, K],
+      ['sofa3', cx, cy - 10, K], ['sofa4', cx - 170, cy + 10, K], ['shelf8', cx, cy + 60, K],
+      ['prop36', x0 + w - 110, y0 + lh - 10, K], ['prop12', x0 + 40, y0 + lh - 12, K],
+    ];
+    list.sort((a, b) => a[2] - b[2]).forEach(([sp, x, y, kk]) => drawSpr(g, sp, x, y, kk));
+  }
   g.font = '700 13px Pretendard Variable, sans-serif'; g.textAlign = 'center'; g.fillStyle = 'rgba(60,40,20,.55)'; g.fillText('거실', cx, y0 + 30);
 }
 function paintWalls(g, L) {
