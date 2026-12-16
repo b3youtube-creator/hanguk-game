@@ -397,3 +397,9 @@ select option{color:#1d2433;background:#fff}
 .pick-ask{position:fixed;inset:0;background:rgba(0,0,0,.5);display:grid;place-items:center;padding:24px;z-index:50}
 .pick-ask .card-w{background:#fff;color:var(--ink);border-radius:18px;padding:20px;max-width:340px}
 .pick-ask .ed-actions .btn:not(.primary){background:var(--blue2);color:var(--blue)}
+.dir-h{margin:18px 0 8px;font-size:16px}
+.dir-floor{display:grid;gap:6px;margin-bottom:12px}
+.dir-floor>b{font-size:14px;color:var(--sub)}
+.dir-room{display:grid;grid-template-columns:52px 36px 1fr;align-items:center;gap:8px;background:var(--bg);border-radius:10px;padding:9px 12px;font-size:14px}
+.dir-room span{font-weight:700}.dir-room em{font-style:normal;color:var(--blue);font-weight:700}.dir-room small{color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dir-room.dr-empty{opacity:.45}.dir-room.dr-full em{color:var(--red)}

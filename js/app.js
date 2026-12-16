@@ -4,7 +4,7 @@ import { PLACES, MAP, ITEMS, COURSES, DAYS, COMMUNITY_NAME, SUBJECT_NAMES } from
 import { quizMenu, puzzleMenu, playQuiz } from './games.js';
 import { OPTIONS, LABELS, PICK, normalize, randomAvatar, canvasFor, draw as drawAvatar, W as AW, H as AH } from './avatar.js';
 import { openFieldScene } from './field.js';
-import { openMainHall, openLibrary, openCafe, openDorm, openClassroom, openHomework, openOffice, openShelf, openNotebook, pickRoom, progress, yearLabel } from './places.js';
+import { openMainHall, openLibrary, openCafe, openDorm, openClassroom, openHomework, openOffice, openShelf, openNotebook, pickRoom, capOf, progress, yearLabel } from './places.js';
 import { sprHTML } from './furniture.js';
 
 const $ = s => document.querySelector(s);
@@ -49,7 +49,7 @@ const ctx = {
   openClassroom: () => openClassroom(ctx), openHomework: () => openHomework(ctx), openOffice: () => openOffice(ctx),
   openShelf: () => openShelf(ctx), quiz: () => quizMenu(ctx), openNotebook: () => openNotebook(ctx),
   exam: c => playQuiz(ctx, { subject: c.subject, exam: c }),
-  shop: (id, tab) => { if (tab) shopTab[id] = tab; renderShop(id); },
+  shop: (id, tab) => { if (tab) shopTab[id] = tab; shopMode[id] = tab === 'room' ? 'upgrade' : 'catalog'; renderShop(id); },
 };
 let settings = { maxYear: 1 }, users = [];
 
@@ -184,24 +184,40 @@ function openPlace(p) {
   };
 }
 
+/* 기숙사 층별 호실 현황 (빈 자리는 연하게) */
+function dormDirectory() {
+  let h = '<h3 class="dir-h">기숙사 호실 현황</h3>';
+  for (let f = 1; f <= 4; f++) {
+    const cap = capOf(f);
+    h += `<div class="dir-floor"><b>${f}층 · ${cap}인실</b>`;
+    for (let r = 1; r <= 4; r++) {
+      const p = users.filter(u => u.dorm && u.dorm.floor === f && u.dorm.room === r).sort((a, b) => a.dorm.bed - b.dorm.bed);
+      h += `<div class="dir-room ${p.length ? '' : 'dr-empty'} ${p.length >= cap ? 'dr-full' : ''}"><span>${f}0${r}호</span><em>${p.length}/${cap}</em><small>${p.length ? esc(p.map(dn).join(', ')) : '빈 방'}</small></div>`;
+    }
+    h += '</div>';
+  }
+  return h;
+}
 /* 상점 (편의점, 카페) */
 let openShop = null;
 const SHOP_TABS = [['room', '방 업그레이드', i => i.type === 'room'], ['food', '음식', i => i.type === 'consumable'],
   ['chair', '의자', i => i.cat === 'chair'], ['sofa', '소파', i => i.cat === 'sofa'], ['storage', '수납장', i => i.cat === 'storage'], ['window', '창문', i => i.cat === 'window'], ['rug', '카펫', i => i.cat === 'rug'], ['wallprop', '벽 장식', i => i.cat === 'wallprop'], ['furn', '탁자·기타', i => i.cat === 'furn'],
   ['bed', '침대', i => i.type === 'bed'], ['desk', '책상', i => i.type === 'desk'], ['prop', '소품', i => i.cat === 'prop'], ['wall', '벽지', i => i.type === 'wall'], ['floor', '바닥', i => i.type === 'floor'],
   ['title', '칭호', i => i.type === 'title']];
-const shopTab = {};
+const shopTab = {}, shopMode = {};
 const WELFARE = { name: '복지동', desc: '기숙사 지하 1층. 가구 카탈로그와 방 업그레이드가 있어요.', thumb: 'assets/welfare.svg' };
 function renderShop(shop, place = shop === 'welfare' ? WELFARE : PLACES.find(p => p.shop === shop)) {
   openShop = shop;
   const owned = new Set(profile?.owned || []);
   const inv = profile?.inventory || {};
   const all = ITEMS.filter(i => i.shop === shop);
-  const tabs = SHOP_TABS.filter(([, , f]) => all.some(i => f(i)));
+  // 복지동: '방 업그레이드'는 방 해금 + 층별 호실 현황만, '가구 카탈로그'는 가구만
+  const upgrade = shop === 'welfare' && shopMode[shop] === 'upgrade';
+  const tabs = SHOP_TABS.filter(([, , f]) => all.some(i => f(i))).filter(([id]) => shop !== 'welfare' || (upgrade ? id === 'room' : id !== 'room'));
   if (!tabs.some(t => t[0] === shopTab[shop])) shopTab[shop] = tabs[0][0];
   const f = tabs.find(t => t[0] === shopTab[shop])[2];
   const b = openSheet(`
-    <div class="place-head">${placeThumb(place)}<div><h2>${place.name}</h2><div class="muted">${place.desc}</div></div></div>
+    <div class="place-head">${placeThumb(place)}<div><h2>${upgrade ? '방 업그레이드' : shop === 'welfare' ? '가구 카탈로그' : place.name}</h2><div class="muted">${upgrade ? '2인실(3층)·1인실(4층)을 해금하고 빈 방을 골라 들어가요.' : place.desc}</div></div></div>
     <div class="row" style="margin-bottom:10px"><span class="muted">내 코인</span><span class="price"><span class="coin-dot"></span>${(profile?.coins || 0).toLocaleString()}</span></div>
     ${tabs.length > 1 ? `<div class="shop-tabs">${tabs.map(([id, label]) => `<button data-stab="${id}" class="${id === shopTab[shop] ? 'on' : ''}">${label}</button>`).join('')}</div>` : ''}
     <div class="shop-grid">${all.filter(i => f(i)).map(i => {
@@ -210,7 +226,7 @@ function renderShop(shop, place = shop === 'welfare' ? WELFARE : PLACES.find(p =
         <div class="row"><span class="price"><span class="coin-dot"></span>${i.price}</span>
         ${i.type !== 'consumable' && have ? `<span class="tag">${i.type === 'room' ? '해금됨' : '보유'}</span>` : i.needs && !owned.has(i.needs) ? '<span class="tag">잠김</span>' : `<button class="btn primary small" data-buy="${i.id}">${i.type === 'room' ? '해금' : '사기'}</button>`}</div>
         ${i.type === 'consumable' && have ? `<small>가진 개수 ${have}</small>` : ''}</div>`;
-    }).join('')}</div>`);
+    }).join('')}</div>${upgrade ? dormDirectory() : ''}`);
   b.querySelectorAll('[data-stab]').forEach(el => el.onclick = () => { shopTab[shop] = el.dataset.stab; renderShop(shop, place); });
   b.querySelectorAll('[data-buy]').forEach(el => el.onclick = async () => {
     const it = itemById(el.dataset.buy);
