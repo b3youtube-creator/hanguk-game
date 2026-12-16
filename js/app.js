@@ -4,7 +4,7 @@ import { PLACES, MAP, ITEMS, COURSES, DAYS, COMMUNITY_NAME, SUBJECT_NAMES } from
 import { quizMenu, puzzleMenu, playQuiz } from './games.js';
 import { OPTIONS, LABELS, PICK, normalize, randomAvatar, canvasFor, draw as drawAvatar, W as AW, H as AH } from './avatar.js';
 import { openFieldScene } from './field.js';
-import { openMainHall, openLibrary, openCafe, openDorm, openClassroom, openHomework, openOffice, openShelf, openNotebook, progress, yearLabel } from './places.js';
+import { openMainHall, openLibrary, openCafe, openDorm, openClassroom, openHomework, openOffice, openShelf, openNotebook, pickRoom, progress, yearLabel } from './places.js';
 import { sprHTML } from './furniture.js';
 
 const $ = s => document.querySelector(s);
@@ -186,7 +186,8 @@ function openPlace(p) {
 
 /* 상점 (편의점, 카페) */
 let openShop = null;
-const SHOP_TABS = [['room', '방 업그레이드', i => i.type === 'room'], ['food', '음식', i => i.type === 'consumable'], ['furn', '가구', i => i.cat === 'furn'],
+const SHOP_TABS = [['room', '방 업그레이드', i => i.type === 'room'], ['food', '음식', i => i.type === 'consumable'],
+  ['chair', '의자', i => i.cat === 'chair'], ['sofa', '소파', i => i.cat === 'sofa'], ['storage', '수납장', i => i.cat === 'storage'], ['window', '창문', i => i.cat === 'window'], ['furn', '탁자·기타', i => i.cat === 'furn'],
   ['bed', '침대·책상', i => i.type === 'bed' || i.type === 'desk'], ['prop', '소품', i => i.cat === 'prop'], ['wall', '벽지', i => i.type === 'wall'], ['floor', '바닥', i => i.type === 'floor'],
   ['title', '칭호', i => i.type === 'title']];
 const shopTab = {};
@@ -218,8 +219,7 @@ function renderShop(shop, place = shop === 'welfare' ? WELFARE : PLACES.find(p =
       await api.buyItem(me.uid, it);
       toast(`${it.name} 샀어요!`);
       if (it.type === 'title' && !profile.title) await api.updateProfile(me.uid, { title: it.id });
-      if (it.id === 'room2') await api.updateProfile(me.uid, { room2At: Date.now() });
-      if (it.type === 'room') toast(`${it.name} 완료! 기숙사에서 내 방으로 가 보세요`);
+      if (it.type === 'room') { closeSheet(); toast(`${it.name} 완료! 들어갈 방을 골라 주세요`); pickRoom(ctx, it.id === 'room1' ? 4 : 3, () => openDorm(ctx)); return; }
     } catch (e) { toast(e.message); el.disabled = false; }
   });
   const obs = new MutationObserver(() => { if ($('#sheet').hidden) { openShop = null; obs.disconnect(); } });

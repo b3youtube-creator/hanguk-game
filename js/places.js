@@ -259,17 +259,20 @@ export function openDorm(ctx, floor = null) {
   const myFloor = pf.dorm?.floor || 1;
   floor = floor || myFloor;
   const users = ctx.users();
-  const inRoom = (f, r) => users.filter(u => u.dorm && u.dorm.floor === f && u.dorm.room === r && tierOf(u) === 4);
-  const admin = pf.role === 'admin', tier = tierOf(pf);
+  const inRoom = (f, r) => users.filter(u => u.dorm && u.dorm.floor === f && u.dorm.room === r);
+  const admin = pf.role === 'admin', owned = pf.owned || [], cap = capOf(floor);
   const spots = [];
   // 문 위치 (복도 그림 기준 %): 왼쪽 앞, 왼쪽 안, 오른쪽 안, 오른쪽 앞
   const DOORS = [[15, 20, 10, 43], [27, 28, 6, 26], [67, 28, 6, 26], [75, 20, 10, 43]];
-  DOORS.forEach(([x, y, w, h], i) => { const r = i + 1; spots.push({ label: `${floor}0${r}호 ${inRoom(floor, r).length}/${DORM.beds}`, x, y, w, h, go: () => openRoom(ctx, floor, r) }); });
-  if (tier < 4) spots.push({ label: `내 ${tier}인실 가기`, x: 30, y: 68, w: 40, h: 6, go: () => openMyRoom(ctx, () => openDorm(ctx, floor)) });
+  DOORS.forEach(([x, y, w, h], i) => { const r = i + 1; spots.push({ label: `${floor}0${r}호 ${inRoom(floor, r).length}/${cap}`, x, y, w, h, go: () => openRoom(ctx, floor, r) }); });
+  // 해금했는데 아직 그 층으로 이사 안 했으면 방 고르기
+  const want = owned.includes('room1') && pf.dorm?.floor !== 4 ? 4 : owned.includes('room2') && ![3, 4].includes(pf.dorm?.floor) ? 3 : 0;
+  if (want) spots.push({ label: `${capOf(want)}인실 방 고르기`, x: 30, y: 68, w: 40, h: 6, go: () => pickRoom(ctx, want, () => openDorm(ctx, floor)) });
+  else if (pf.dorm && pf.dorm.floor !== floor) spots.push({ label: `내 방(${pf.dorm.floor}0${pf.dorm.room}호) 가기`, x: 30, y: 68, w: 40, h: 6, go: () => openRoom(ctx, pf.dorm.floor, pf.dorm.room) });
   if (admin) spots.push({ label: '방 배정 (관리자)', x: 30, y: 78, w: 40, h: 6, go: () => assignRooms(ctx, floor) });
   scene(ctx, {
     bar: dormBar(ctx, floor),
-    title: '', sub: tier < 4 ? `내 방: ${tier}인실` : pf.dorm ? `내 방: ${pf.dorm.floor}0${pf.dorm.room}호` : '아직 방이 배정되지 않았어요',
+    title: '', sub: `${floor}층 · ${cap}인실` + (pf.dorm ? ` · 내 방 ${pf.dorm.floor}0${pf.dorm.room}호` : ' · 아직 방이 없어요'),
     bg: { src: `assets/dorm${floor}.jpg`, w: 941, h: 1672 },
     spots,
     actors: [{ av: normalize(pf.avatar), x: 50, y: 70, me: true }],
@@ -296,7 +299,7 @@ export function openWelfare(ctx) {
     },
     spots: [
       { label: '방 업그레이드', x: 22, y: 34, w: 56, h: 18, keep: true, go: () => ctx.shop('welfare', 'room') },
-      { label: '가구 카탈로그', x: 28, y: 64, w: 44, h: 14, keep: true, go: () => ctx.shop('welfare', 'furn') },
+      { label: '가구 카탈로그', x: 28, y: 64, w: 44, h: 14, keep: true, go: () => ctx.shop('welfare', 'chair') },
     ],
     actors: [{ av: normalize(ctx.profile().avatar), x: 50, y: 92, me: true, sc: 1.1 }],
     back: () => openDorm(ctx),
@@ -308,7 +311,9 @@ const floorOf = u => FLOORS.find(f => f.id === u?.deco?.floor) || FLOORS[0];
 const bedOf = u => BEDS.find(x => x.id === u?.deco?.bed) || BEDS[0];
 const deskOf = u => DESKS.find(x => x.id === u?.deco?.desk) || DESKS[0];
 // 방 등급(4인실·2인실·1인실)별로 놓을 수 있는 소품 수
-export const tierOf = u => (u?.owned || []).includes('room1') ? 1 : (u?.owned || []).includes('room2') ? 2 : 4;
+// 층마다 방 크기: 1·2층 4인실, 3층 2인실, 4층 1인실
+export const capOf = floor => ({ 3: 2, 4: 1 }[floor] || 4);
+export const tierOf = u => u?.dorm ? capOf(u.dorm.floor) : 4;
 const slotMax = tier => ({ wall: { 4: 2, 2: 3, 1: 4 }[tier], floor: { 4: 3, 2: 5, 1: 7 }[tier], rug: 1, top: 1 });
 const decoOf = u => (u?.deco?.items || []).map(itemById).filter(it => it && it.sp);
 
@@ -427,12 +432,6 @@ function walker(L, a) {
     a.ft = (a.ft || 0) + dt; if (a.ft > .22) { a.ft = 0; a.frame ^= 1; }
   };
 }
-// 2인실은 해금한 순서대로 두 명씩 짝지어 같은 집을 씀
-function pairOf(ctx, uid) {
-  const list = ctx.users().filter(u => tierOf(u) === 2).sort((a, b) => (a.room2At || 0) - (b.room2At || 0) || (a.uid < b.uid ? -1 : 1));
-  const i = list.findIndex(u => u.uid === uid);
-  return i < 0 ? [] : list.slice(i - i % 2, i - i % 2 + 2);
-}
 // 집 하나 그리기: tier 4·2·1, residents: 방 순서대로 사람(없으면 빈 방)
 function openSuite(ctx, { tier, title, sub, residents, back, reopen }) {
   const L = LAYOUT[tier], pf = ctx.profile(), my = ctx.me().uid;
@@ -471,23 +470,36 @@ function openSuite(ctx, { tier, title, sub, residents, back, reopen }) {
   });
 }
 function openRoom(ctx, floor, room) {
-  const users = ctx.users().filter(u => u.dorm && u.dorm.floor === floor && u.dorm.room === room && tierOf(u) === 4);
+  const cap = capOf(floor);
+  const users = ctx.users().filter(u => u.dorm && u.dorm.floor === floor && u.dorm.room === room);
   openSuite(ctx, {
-    tier: 4, title: `${floor}0${room}호`, sub: `4인실 · ${users.length}명 · 두 손가락으로 확대`,
-    residents: Array.from({ length: DORM.beds }, (_, i) => users.find(u => u.dorm.bed === i)),
+    tier: cap, title: `${floor}0${room}호`, sub: `${cap}인실 · ${users.length}명 · 두 손가락으로 확대`,
+    residents: Array.from({ length: cap }, (_, i) => users.find(u => u.dorm.bed === i)),
     back: () => openDorm(ctx, floor), reopen: () => openRoom(ctx, floor, room),
   });
 }
-// 해금한 내 2인실·1인실
-export function openMyRoom(ctx, back) {
-  const pf = ctx.profile(), my = ctx.me().uid, tier = tierOf(pf);
-  if (tier === 4) return back();
-  const me = { ...pf, uid: my };
-  const residents = tier === 1 ? [me] : (() => { const p = pairOf(ctx, my); return [p[0] || me, p[1] || null]; })();
-  openSuite(ctx, {
-    tier, title: tier === 1 ? '내 1인실' : '내 2인실', sub: tier === 1 ? '혼자 쓰는 넓은 방' : `${residents.filter(Boolean).length}명 · 두 손가락으로 확대`,
-    residents, back, reopen: () => openMyRoom(ctx, back),
-  });
+// 2인실(3층)·1인실(4층) 해금 후 들어갈 방 고르기. 꽉 찬 방은 못 고르고, 누가 있으면 한 번 물어봄
+export function pickRoom(ctx, floor, back) {
+  const cap = capOf(floor), my = ctx.me().uid, b = ctx.openFull();
+  const inRoom = r => ctx.users().filter(u => u.uid !== my && u.dorm && u.dorm.floor === floor && u.dorm.room === r);
+  const move = async r => {
+    const used = new Set(inRoom(r).map(u => u.dorm.bed)), bed = [...Array(cap).keys()].find(i => !used.has(i));
+    if (bed === undefined) return ctx.toast('방이 꽉 찼어요');
+    try { await ctx.api.updateProfile(my, { dorm: { floor, room: r, bed } }); ctx.toast(`${floor}0${r}호에 입실했어요!`); openRoom(ctx, floor, r); } catch (e) { ctx.toast(e.message); }
+  };
+  const render = (ask = 0) => {
+    b.innerHTML = `
+      <div class="ghead"><span class="gtitle">${cap}인실 방 고르기</span><button class="icon-btn" data-x aria-label="닫기">✕</button></div>
+      <p class="muted-w">${floor}층에서 들어갈 방을 골라 주세요. 꽉 찬 방은 고를 수 없어요.</p>
+      <div class="room-pick">${[1, 2, 3, 4].map(r => { const p = inRoom(r), full = p.length >= cap;
+        return `<button data-r="${r}" ${full ? 'disabled' : ''}><b>${floor}0${r}호</b><span>${p.length}/${cap}명</span><small>${full ? '꽉 찼어요' : p.length ? esc(p.map(dn).join(', ')) : '빈 방'}</small></button>`; }).join('')}</div>
+      ${ask ? `<div class="pick-ask"><div class="card-w"><p>이미 <b>${esc(inRoom(ask).map(dn).join(', '))}</b>님이 입실해 있어요.<br>${floor}0${ask}호 남은 자리에 들어갈까요?</p>
+        <div class="row ed-actions"><button class="btn" data-no>다른 방 보기</button><button class="btn primary" data-yes>들어가기</button></div></div></div>` : ''}`;
+    b.querySelector('[data-x]').onclick = back;
+    b.querySelectorAll('[data-r]').forEach(el => el.onclick = () => { const r = +el.dataset.r; inRoom(r).length ? render(r) : move(r); });
+    if (ask) { b.querySelector('[data-no]').onclick = () => render(); b.querySelector('[data-yes]').onclick = () => move(ask); }
+  };
+  render();
 }
 
 function decorate(ctx, reopen) {
@@ -583,7 +595,7 @@ function assignRooms(ctx, floor) {
   const users = ctx.users().slice().sort((a, b) => dn(a).localeCompare(dn(b)));
   const b = ctx.openFull();
   const opts = [];
-  for (let f = 1; f <= DORM.floors; f++) for (let r = 1; r <= DORM.roomsPerFloor; r++) for (let bd = 0; bd < DORM.beds; bd++) opts.push({ v: `${f}-${r}-${bd}`, l: `${f}0${r}호 ${bd + 1}번 침대` });
+  for (let f = 1; f <= DORM.floors; f++) for (let r = 1; r <= DORM.roomsPerFloor; r++) for (let bd = 0; bd < capOf(f); bd++) opts.push({ v: `${f}-${r}-${bd}`, l: `${f}0${r}호 ${bd + 1}번 침대 (${capOf(f)}인실)` });
   const taken = u => users.find(x => x.uid !== u.uid && x.dorm && `${x.dorm.floor}-${x.dorm.room}-${x.dorm.bed}`);
   b.innerHTML = `
     <div class="ghead"><span class="gtitle">방 배정</span><button class="icon-btn" data-x aria-label="닫기">✕</button></div>

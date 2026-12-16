@@ -27,7 +27,7 @@ export const ITEMS = [
   { id: 't_ace',   shop: 'cafe',  name: '칭호: 과탑',    icon: '🏆', price: 300, type: 'title',      effect: '게시글 이름 옆에 칭호가 붙어요' },
   { id: 't_night', shop: 'cafe',  name: '칭호: 밤샘러',  icon: '🌙', price: 120, type: 'title',      effect: '게시글 이름 옆에 칭호가 붙어요' },
   // 복지동 가구 카탈로그
-  ...CATALOG.filter(c => c.price).map(c => ({ id: c.id, shop: 'welfare', name: c.name, sp: c.id, slot: c.slot || undefined, price: c.price, type: c.kind, cat: c.cat, alt: c.alt,
+  ...CATALOG.filter(c => c.price).map(c => ({ id: c.id, shop: 'welfare', name: c.name, sp: c.id, slot: c.slot || undefined, price: c.price, type: c.kind, cat: catOf(c), alt: c.alt,
     effect: { wall: '내 방 벽지', floor: '내 방 바닥', bed: '내 침대를 바꿔요', desk: '내 책상을 바꿔요' }[c.kind] || { wall: '벽에 걸어요', floor: '바닥에 놓아요', rug: '바닥에 깔아요', top: '벽 위쪽에 걸어요' }[c.slot] })),
 ];
 
@@ -60,6 +60,14 @@ export const BOOKS = {
   campus: { title: '슬기로운 대학 생활', color: '#9b6fd1' },
 };
 // 기숙사: 4층 × 층마다 4개 방 × 4인실
+// 상점 칸 나누기: 의자(1인용) / 소파(2인용 이상) / 수납장 / 창문 / 탁자·기타
+function catOf(c) {
+  if (/^chair/.test(c.id)) return 'chair';
+  if (/^sofa/.test(c.id)) return 'sofa';
+  if (/^shelf/.test(c.id) || ['prop48', 'prop49', 'prop50'].includes(c.id)) return 'storage';
+  if (/^window/.test(c.id)) return 'window';
+  return c.cat;
+}
 export const DORM = { floors: 4, roomsPerFloor: 4, beds: 4 };
 // 벽지·바닥·침대·책상: 카탈로그에서 (첫 번째는 기본)
 const pick = kind => CATALOG.filter(c => c.kind === kind).map(c => ({ id: c.id, name: c.name, sp: c.id, price: c.price }));

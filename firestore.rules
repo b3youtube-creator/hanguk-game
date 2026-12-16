@@ -12,6 +12,11 @@ service cloud.firestore {
             && request.resource.data.name is string
             && request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 10);
     }
+    function roomMoveOk(d, owned) {
+      return d.keys().hasOnly(['floor', 'room', 'bed']) && d.room is int && d.room >= 1 && d.room <= 4 && d.bed is int
+        && ((d.floor == 3 && owned.hasAny(['room2']) && d.bed >= 0 && d.bed <= 1)
+         || (d.floor == 4 && owned.hasAny(['room1']) && d.bed == 0));
+    }
     function isAdmin() {
       return signedIn() && get(/databases/$(db)/documents/users/$(request.auth.uid)).data.get('role', '') == 'admin';
     }
@@ -24,6 +29,10 @@ service cloud.firestore {
       allow update: if signedIn() && request.auth.uid == uid
                     && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['id', 'role', 'dorm'])
                     && nameOk();
+      // 2인실(3층)·1인실(4층)을 해금한 사람은 그 층의 방으로 직접 이사할 수 있음
+      allow update: if signedIn() && request.auth.uid == uid
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['dorm'])
+                    && roomMoveOk(request.resource.data.dorm, resource.data.get('owned', []));
       // 관리자는 기숙사 방(dorm)만 배정할 수 있음
       allow update: if isAdmin()
                     && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['dorm']);

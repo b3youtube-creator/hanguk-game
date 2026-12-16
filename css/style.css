@@ -390,3 +390,10 @@ select option{color:#1d2433;background:#fff}
 .fchat-log div{align-self:flex-start;max-width:100%;background:rgba(20,25,43,.55);color:#fff;font-size:13px;line-height:1.35;padding:4px 10px;border-radius:10px;word-break:break-all}
 .fchat-log b{font-weight:700;margin-right:4px;color:#cfe0ff}
 .arrange-cv{display:block;margin:10px auto;border-radius:12px;touch-action:none;background:#2a2f3f;image-rendering:pixelated}
+.room-pick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.room-pick button{display:grid;gap:2px;text-align:left;padding:14px;border-radius:14px;border:0;background:#fff;color:var(--ink)}
+.room-pick button b{font-size:18px}.room-pick button span{color:var(--blue);font-weight:700}.room-pick button small{color:var(--sub)}
+.room-pick button:disabled{opacity:.45}
+.pick-ask{position:fixed;inset:0;background:rgba(0,0,0,.5);display:grid;place-items:center;padding:24px;z-index:50}
+.pick-ask .card-w{background:#fff;color:var(--ink);border-radius:18px;padding:20px;max-width:340px}
+.pick-ask .ed-actions .btn:not(.primary){background:var(--blue2);color:var(--blue)}
