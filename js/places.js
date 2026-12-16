@@ -567,23 +567,45 @@ function arrange(ctx, b, pf, st, back) {
     g.setTransform(dpr * cw / zw, 0, 0, dpr * cw / zw, 0, 0); g.imageSmoothingEnabled = false;
     g.clearRect(0, 0, zw, zh);
     paintZone(g, 0, 0, zw, zh, { ...pf, deco: st }, 0, { k, tier, hits });
-    if (drag) { const h = drag.r; g.strokeStyle = '#3a6ee8'; g.lineWidth = 2; g.setLineDash([5, 4]); g.strokeRect(h.x - 2, h.y - 2, h.w + 4, h.h + 4); g.setLineDash([]); }
+    if (drag) {
+      // 칸(격자) 보여 주기: 벽 구역·바닥 구역
+      g.strokeStyle = 'rgba(255,255,255,.28)'; g.lineWidth = 1;
+      for (let x = 0; x <= zw; x += G) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, zh); g.stroke(); }
+      for (let y = FY; y <= zh; y += G) { g.beginPath(); g.moveTo(0, y); g.lineTo(zw, y); g.stroke(); }
+      for (let y = FY; y >= 0; y -= G) { g.beginPath(); g.moveTo(0, y); g.lineTo(zw, y); g.stroke(); }
+      const h = drag.r; g.strokeStyle = drag.bad ? '#e5484d' : '#3a6ee8'; g.lineWidth = 2; g.setLineDash([5, 4]); g.strokeRect(h.x - 2, h.y - 2, h.w + 4, h.h + 4); g.setLineDash([]);
+    }
   };
+  // 규칙: 가구는 칸(G)에 맞춰 붙고, 벽 가구(액자·창문 등)는 벽에만, 바닥 가구는 바닥에만. 같은 층(벽/바닥)끼리 겹치면 안 놓임
+  const G = 8 * 1.92 * k, FY = Math.round(zh * .46);
+  const layer = key => key === 'bed' || key === 'desk' ? 'floor' : ({ wall: 'wall', top: 'wall', rug: 'rug' }[itemById(key)?.slot] || 'floor');
+  const foot = h => layer(h.key) === 'wall' ? [h.x, h.y, h.w, h.h] : (d => [h.x, h.y + h.h - d, h.w, d])(Math.max(G, h.key === 'bed' ? h.h * .85 : h.h * .45));
+  const overlap = (a, b) => a[0] < b[0] + b[2] - 1 && b[0] < a[0] + a[2] - 1 && a[1] < b[1] + b[3] - 1 && b[1] < a[1] + a[3] - 1;
+  const clash = key => { const me = hits.find(h => h.key === key); if (!me) return false; const L = layer(key);
+    return hits.some(h => h.key !== key && layer(h.key) === L && overlap(foot(me), foot(h))); };
   const pt = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * zw / r.width, (e.clientY - r.top) * zh / r.height]; };
   cv.onpointerdown = e => {
     const [x, y] = pt(e);
     const h = [...hits].reverse().find(h => x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h);
     if (!h) return;
     cv.setPointerCapture(e.pointerId);
-    sel = h.key; drag = { key: h.key, sx: x, sy: y, cx: h.x + h.w / 2, by: h.y + h.h, r: h }; draw();
+    sel = h.key; drag = { key: h.key, sx: x, sy: y, left: h.x, by: h.y + h.h, w: h.w, hh: h.h, r: h, prev: st.pos[h.key], bad: false }; draw();
   };
   cv.onpointermove = e => {
     if (!drag) return;
-    const [x, y] = pt(e), cl = v => Math.max(0, Math.min(1, v));
-    st.pos[drag.key] = [cl((drag.cx + x - drag.sx) / zw), cl((drag.by + y - drag.sy) / zh)];
-    draw(); drag.r = hits.find(h => h.key === drag.key) || drag.r;
+    const [x, y] = pt(e), L = layer(drag.key), { w, hh } = drag;
+    let left = Math.round((drag.left + x - drag.sx) / G) * G;
+    let by = FY + Math.round((drag.by + y - drag.sy - FY) / G) * G;
+    left = Math.max(0, Math.min(Math.floor((zw - w) / G) * G, left));
+    if (L === 'wall') by = Math.max(FY - Math.floor((FY - hh) / G) * G, Math.min(FY - G, by)); // 벽 안에서만
+    else by = Math.max(FY + G, Math.min(FY + Math.floor((zh - FY) / G) * G, by));             // 바닥 안에서만
+    st.pos[drag.key] = [(left + w / 2) / zw, by / zh];
+    draw(); drag.r = hits.find(h => h.key === drag.key) || drag.r; drag.bad = clash(drag.key); draw();
   };
-  cv.onpointerup = cv.onpointercancel = () => { drag = null; draw(); };
+  cv.onpointerup = cv.onpointercancel = () => {
+    if (drag?.bad) { if (drag.prev) st.pos[drag.key] = drag.prev; else delete st.pos[drag.key]; ctx.toast('다른 가구랑 겹쳐서 놓을 수 없어요'); }
+    drag = null; draw();
+  };
   rotBtn.onclick = () => { const al = itemById(sel)?.alt; if (!al) return; st.rot[sel] = ((st.rot[sel] || 0) + 1) % (al.length + 1); draw(); };
   b.querySelector('[data-reset]').onclick = () => { st.pos = {}; draw(); };
   b.querySelector('[data-x]').onclick = b.querySelector('[data-ok]').onclick = () => back();
