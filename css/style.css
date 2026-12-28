@@ -390,7 +390,7 @@ select option{color:#1d2433;background:#fff}
 /* ---------- 새 기획 (행동력·건물·활동·오락실) ---------- */
 .tabbar{grid-template-columns:repeat(4,1fr)}
 .login-links{display:flex;align-items:center;margin-top:4px}.login-links .btn{flex:1;margin:0}.login-links i{width:1px;height:14px;background:var(--line)}
-.hud-r{display:flex;gap:6px}
+.hud-r{display:flex;gap:6px;flex:none}
 .ap-chip{display:flex;align-items:center;gap:3px;background:#fff;color:var(--ink);border-radius:999px;padding:6px 12px 6px 8px;font-size:14px;box-shadow:0 2px 8px rgba(0,0,0,.18)}
 .hud.plain{position:static;padding:calc(12px + var(--safe-t)) 12px 8px;background:var(--bg)}
 .hud.plain .hud-me,.hud.plain .ap-chip,.hud.plain .coin-chip{box-shadow:none}
