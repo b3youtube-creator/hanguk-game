@@ -5,30 +5,32 @@ export const APP_NAME = '한국대학교';
 export const COMMUNITY_NAME = '한대타임'; // 커뮤니티 앱 이름 (바꾸려면 여기만 고치면 됨)
 export const CURRENCY = '코인';
 
-// 시간대별 캠퍼스 그림. 그림마다 건물 높이가 조금씩 달라서 이름표를 '세로 위치 × k + d' 로 맞춤
-export const SKIES = {
-  day:   { src: 'assets/campus-v4.jpg',       k: 1,     d: 0 },
-  dusk:  { src: 'assets/campus-v4-dusk.jpg',  k: 1.014, d: .35 },
-  night: { src: 'assets/campus-v4-night.jpg', k: 1,     d: .3 },
-};
-// 새벽 4~7시와 저녁 5~7시는 노을, 저녁 7시~새벽 4시는 밤, 나머지는 낮
+// 새벽 4~7시와 저녁 5~7시는 노을, 저녁 7시~새벽 4시는 밤, 나머지는 낮 (홈 배경색에 씀)
 export const skyAt = h => h >= 19 || h < 4 ? 'night' : h < 7 || h >= 17 ? 'dusk' : 'day';
-// 캠퍼스 그림 위 터치 영역 (그림 크기 대비 %)
-export const MAP = { w: 796, h: 1976 };
-// x·y·w·h 는 누르는 영역, px·py 는 이름표 가운데 위치. 이 값이 없는 장소는 지도에 안 나옴
+// 홈 지도: 좌우로 넘기는 페이지. 지금은 네모칸 임시 화면이고, img에 그림 경로를 넣으면 그 페이지의 배경이 됨
+// places에 없는 곳은 지도에 안 나옴 (카페, 보건실, 기숙사. 잔디밭은 운동장 안에서 감)
+export const PAGES = [
+  { name: '단과대', img: '', places: ['hum', 'eng', 'pe', 'art', 'mus'] },
+  { name: '캠퍼스', img: '', places: ['main', 'library', 'union', 'aud', 'museum', 'ground', 'gym', 'store'] },
+];
 export const PLACES = [
-  { id: 'main',    name: '본관',     icon: '🏛️', x: 27.4, y: 14.4, w: 47, h: 10.4, px: 51.9, py: 15.2, desc: '강의·과제·시험, 교수 면담, 장학금, 논문' },
-  { id: 'eng',     name: '공학관',   icon: '⚙️', x: 66, y: 29.9, w: 34, h: 10.1, px: 83, py: 31, desc: '실험, 코딩, 캡스톤' },
-  { id: 'union',   name: '학생회관', icon: '🎪', x: 0, y: 19.5, w: 32.9, h: 8.1, px: 21.1, py: 20.5, desc: '1층 동아리방·오락실, 2층 취업센터' },
-  { id: 'aud',     name: '대강당',   icon: '🎤', x: 0, y: 43.8, w: 34.9, h: 8.9, px: 17.6, py: 45.5, desc: '특강, 캠퍼스 이야기' },
-  { id: 'museum',  name: '박물관',   icon: '🏺', x: 0, y: 29, w: 45.2, h: 9.2, px: 25.8, py: 30, desc: '모금으로 여는 곳. 유물과 트로피를 기증해요' },
-  { id: 'ground',  name: '운동장',   icon: '⚽', x: 0, y: 38.3, w: 41.7, h: 5.5, px: 26.8, py: 40.3, desc: '게임, 운동장 돌기, 공연' },
+  // 단과대 (id는 study.js의 COLLEGES와 같음)
+  { id: 'hum',     name: '인문대',   icon: '📚', desc: '인문대 강의실과 과제실' },
+  { id: 'eng',     name: '공대',     icon: '⚙️', desc: '공대 강의실과 과제실, 실험, 코딩, 캡스톤' },
+  { id: 'pe',      name: '체대',     icon: '🏅', desc: '체대 강의실과 과제실' },
+  { id: 'art',     name: '미대',     icon: '🎨', desc: '미대 강의실과 과제실' },
+  { id: 'mus',     name: '음대',     icon: '🎼', desc: '음대 강의실과 과제실' },
+  { id: 'main',    name: '본관',     icon: '🏛️', desc: '학사 사무실, 교수 면담, 장학금, 논문, 졸업 심사' },
+  { id: 'union',   name: '학생회관', icon: '🎪', desc: '1층 동아리방·오락실, 2층 취업센터' },
+  { id: 'aud',     name: '대강당',   icon: '🎤', desc: '특강, 캠퍼스 이야기' },
+  { id: 'museum',  name: '박물관',   icon: '🏺', desc: '모금으로 여는 곳. 유물과 트로피를 기증해요' },
+  { id: 'ground',  name: '운동장',   icon: '⚽', desc: '게임, 운동장 돌기, 공연' },
   { id: 'dorm',    name: '기숙사',   icon: '🛏️', desc: '방 구경, 꾸미기, 빨래방, 낮잠' },
-  { id: 'store',   name: '편의점',   icon: '🏪', x: 0, y: 55.6, w: 32, h: 9.5, px: 19.5, py: 59.5, desc: '음식 구매, 알바와 야간 알바', shop: 'store' },
+  { id: 'store',   name: '편의점',   icon: '🏪', desc: '음식 구매, 알바와 야간 알바', shop: 'store' },
   { id: 'cafe',    name: '카페',     icon: '☕', desc: '음료·칭호, 알바, 카공, 과팅', shop: 'cafe' },
-  { id: 'library', name: '도서관',   icon: '📚', x: 0, y: 67.1, w: 30.8, h: 11.9, px: 25.4, py: 74.3, desc: '책 대여, 스터디, 퀴즈, 교내 근로' },
-  { id: 'field',   name: '잔디밭',   icon: '🌿', x: 7.5, y: 84, w: 37.1, h: 13.4, px: 25.8, py: 91.7, desc: '지금 접속한 친구들과 채팅해요' },
-  { id: 'gym',     name: '체육관',   icon: '🏋️', x: 1.3, y: 13.4, w: 25.8, h: 6, px: 10.7, py: 15.6, desc: '헬스로 최대 행동력을 늘려요' },
+  { id: 'library', name: '도서관',   icon: '📖', desc: '책 대여, 스터디, 퀴즈, 교내 근로' },
+  { id: 'field',   name: '잔디밭',   icon: '🌿', desc: '지금 접속한 친구들과 채팅해요' },
+  { id: 'gym',     name: '체육관',   icon: '🏋️', desc: '헬스로 최대 행동력을 늘려요' },
   { id: 'clinic',  name: '보건실',   icon: '🩹', desc: '누워서 행동력을 회복해요' },
 ];
 
@@ -52,7 +54,7 @@ export const ITEMS = [
     effect: { wall: '내 방 벽지', floor: '내 방 바닥', bed: '내 침대를 바꿔요', desk: '내 책상을 바꿔요' }[c.kind] || { wall: '벽에 걸어요', floor: '바닥에 놓아요', rug: '바닥에 깔아요', top: '벽 위쪽에 걸어요' }[c.slot] })),
 ];
 
-// 강의: 학년별 4과목. 도서관에서 책 읽기 → 본관 과제실에서 과제 제출 → 본관 강의실에서 시험(5문제 중 4개) 통과하면 이수
+// 강의: 학년별 4과목. 도서관에서 책 읽기 → 우리 단과대 과제실에서 과제 제출 → 강의실에서 시험(5문제 중 4개) 통과하면 이수
 export const COURSES = [
   { id: 'kor101', year: 1, name: '대학국어',      credit: 3, day: 0, start: 9,  len: 2, subject: 'korean',  color: '#ffd166' },
   { id: 'his101', year: 1, name: '한국사의 이해',  credit: 3, day: 1, start: 11, len: 2, subject: 'history', color: '#ef8354' },

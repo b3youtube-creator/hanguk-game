@@ -2,8 +2,8 @@
 import { scene, openCafe, openShelf, openLibrary, openNotebook, openDorm, openMainHall } from './places.js';
 import { normalize } from './avatar.js';
 import { drawSpr, fillTile } from './furniture.js';
-import { ITEMS, PLACES } from './data.js';
-import { ACHS, collegeOf, dayN, today, apNow, progress, yearLabel, semGpa, gradChecks, THESIS_LEN } from './study.js';
+import { ITEMS, PAGES } from './data.js';
+import { ACHS, COLLEGES, collegeOf, dayN, today, apNow, progress, yearLabel, semGpa, gradChecks, THESIS_LEN } from './study.js';
 import { arcadeMenu } from './arcade.js';
 import { openDates, openElection, openStage, openStories, openDuels } from './social.js';
 
@@ -164,15 +164,24 @@ export function openStore(ctx) {
   });
 }
 
-/* ---------- 공학관 ---------- */
-export function openEng(ctx) {
+/* ---------- 단과대: 강의실 · 과제실 (공대는 실험실 · 코딩실 · 캡스톤도) ---------- */
+const COLLEGE_ROOM = { // 벽, 바닥
+  hum: ['wall3', 'floor3'], eng: ['wall12', 'floor5'], pe: ['wall5', 'floor5'], art: ['wall8', 'floor3'], mus: ['wall10', 'floor3'],
+};
+export function openCollege(ctx, id) {
+  const col = COLLEGES.find(c => c.id === id), mine = ctx.profile().major === id, back = () => openCollege(ctx, id), [wall, floor] = COLLEGE_ROOM[id];
+  // 수업은 자기 단과대에서만
+  const cls = (label, x, go) => sp(label, x, 24, 38, 12, mine ? go : () => ctx.toast(`${col.name} 학생만 들어가요. 내 수업은 ${collegeOf(ctx.profile())?.name || '우리 단과대'}에서 들어요.`), !mine);
   room(ctx, {
-    title: '공학관', sub: '실험하고, 짜고, 만들어요', wall: 'wall12', floor: 'floor5',
+    title: col.name, sub: mine ? '우리 단과대예요' : '다른 단과대 구경 중', wall, floor,
     props: [['shelf12', 14, 42, 1.1], ['shelf13', 34, 42, 1.1], ['desk1', 66, 46, 1.3], ['desk2', 86, 46, 1.3], ['table17', 32, 68, 1.1], ['desk11', 76, 74, 1.1], ['prop28', 92, 88, .9]],
     spots: [
-      sp('실험실', 8, 56, 42, 13, () => lab(ctx)),
-      sp('코딩실', 54, 32, 42, 14, () => { ctx.quiz2({ subject: 'code', title: '코딩 연습', back: () => openEng(ctx) }); }, false),
-      sp('캡스톤', 58, 62, 36, 13, () => capstone(ctx)),
+      cls('강의실', 6, () => ctx.openClassroom()), cls('과제실', 56, () => ctx.openHomework()),
+      ...(id === 'eng' ? [
+        sp('실험실', 8, 56, 42, 13, () => lab(ctx)),
+        sp('코딩실', 54, 46, 42, 13, () => { ctx.quiz2({ subject: 'code', title: '코딩 연습', back }); }, false),
+        sp('캡스톤', 58, 66, 36, 13, () => capstone(ctx)),
+      ] : []),
     ],
   });
 }
@@ -480,7 +489,7 @@ const GHOSTS = [
   ['계단은 열두 칸입니다. 오늘은 열세 칸이었습니다.', ['다시 세어 본다', '세지 않고 계속 간다'], 1, '다음 날은 다시 열두 칸이었어요. 한 칸은 어디로 갔을까요?'],
 ];
 export const GHOST_GAP = 6 * 36e5;
-const ghostSpots = PLACES.filter(p => p.w && p.id !== 'museum').map(p => p.id) /* 지도에 있는 곳만 */;
+const ghostSpots = PAGES.flatMap(g => g.places).filter(id => id !== 'museum') /* 지도에 있는 곳만 */;
 export function ghostNow(uid, p) {
   const g = p.ghost || {}, seen = g.seen || 0;
   if (Date.now() < (g.next || 0) || (g.d === today() && g.n >= 4)) return null;

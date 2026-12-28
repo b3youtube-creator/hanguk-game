@@ -141,7 +141,7 @@ export function createHantime(ctx, { esc, ago, dn, titleOf, goHome, onLeave, goP
       ${can && !pr.taking.length ? '<button class="btn primary wide tt-add" data-add>강의 담으러 가기</button>' : ''}
       ${pr.locked && cur ? '<p class="muted tt-msg">다음 학년은 관리자가 열면 시작돼요.</p>' : pr.finished && cur ? '<p class="muted tt-msg">8학기를 모두 마쳤어요. 위에서 지난 학기를 골라 볼 수 있어요.</p>' : ''}
       <button class="calc" data-calc><span class="calc-h"><b>학점계산기</b>${ICON.pen}</span><span class="calc-n"><span>평균 학점 <em>${pr.gpa.toFixed(2)}</em> / 4.5</span><span>취득 학점 <em>${pr.credits}</em> / ${pr.total}</span></span></button>
-      <p class="muted tt-msg">${cur ? `이번 학기 ${pr.load} / ${MAX_CREDIT}학점 · 강의와 시험은 캠퍼스 <b>본관</b>에서 해요.` : `이 학기 평균 ${semGpa(p, sem).toFixed(2)}`}</p>
+      <p class="muted tt-msg">${cur ? `이번 학기 ${pr.load} / ${MAX_CREDIT}학점 · 강의와 시험은 캠퍼스 <b>${collegeOf(p)?.name || '우리 단과대'}</b>에서 해요.` : `이 학기 평균 ${semGpa(p, sem).toFixed(2)}`}</p>
       <div class="fr-bar"><i></i><button data-fr>${ICON.search}<span>이름으로 친구를 검색하세요</span></button></div>`;
     box.querySelector('[data-calc]').onclick = openCalc; box.querySelector('[data-fr]').onclick = () => openFriends('timetable');
     const a = box.querySelector('[data-add]'); if (a) a.onclick = openAdd;

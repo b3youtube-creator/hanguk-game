@@ -152,11 +152,9 @@ export function openMainHall(ctx) {
   const pf = ctx.profile();
   const pr = progress(pf, ctx.settings().maxYear);
   scene(ctx, {
-    title: `본관 · ${collegeOf(pf)?.name || ''}`, sub: yearLabel(pr),
+    title: '본관', sub: `${collegeOf(pf)?.name || ''} ${yearLabel(pr)}`,
     bg: { src: 'assets/hall.jpg', w: 852, h: 1846 },
     spots: [
-      { label: '강의실', x: 18, y: 30, w: 17, h: 17, go: () => ctx.openClassroom() },
-      { label: '과제실', x: 42, y: 30, w: 17, h: 17, go: () => ctx.openHomework() },
       { label: '학사 사무실', x: 67, y: 30, w: 17, h: 17, go: () => ctx.openOffice() },
       { label: '교수 면담', x: 12, y: 56, w: 34, h: 8, keep: true, go: () => campus.professor(ctx) },
       { label: '장학금 신청', x: 54, y: 56, w: 34, h: 8, keep: true, go: () => campus.scholarship(ctx) },
@@ -191,9 +189,9 @@ export function openShelf(ctx) {
   const b = ctx.openFull();
   b.innerHTML = `
     <div class="ghead"><span class="gtitle">서가</span><button class="icon-btn" data-x aria-label="닫기">✕</button></div>
-    <p style="margin:0 0 12px;opacity:.85">이번 학기 과목의 책을 빌려 읽으면 본관 과제실에서 과제를 낼 수 있어요.</p>
+    <p style="margin:0 0 12px;opacity:.85">이번 학기 과목의 책을 빌려 읽으면 우리 단과대 과제실에서 과제를 낼 수 있어요.</p>
     <div class="books">${mine.length ? mine.map(c => { const bk = BOOKS[c.subject]; return `<button class="book" data-c="${c.id}" style="--bc:${bk.color}"><span class="spine"></span><b>${esc(bk.title)}</b><small>${esc(c.name)} · ${rd[c.id] ? '읽음' : '안 읽음'}</small></button>`; }).join('')
-      : '<p class="muted-w">수강 중인 과목이 없어요. 본관 강의실이나 시간표에서 수강 신청부터 해 주세요.</p>'}</div>`;
+      : '<p class="muted-w">수강 중인 과목이 없어요. 우리 단과대 강의실이나 시간표에서 수강 신청부터 해 주세요.</p>'}</div>`;
   b.querySelector('[data-x]').onclick = () => openLibrary(ctx);
   b.querySelectorAll('[data-c]').forEach(el => el.onclick = () => readBook(ctx, courseById(el.dataset.c)));
 }
@@ -209,7 +207,7 @@ function readBook(ctx, c) {
     <button class="btn primary wide" data-done style="margin-top:14px">다 읽었어요</button>`;
   b.querySelector('[data-x]').onclick = () => openShelf(ctx);
   b.querySelector('[data-done]').onclick = async () => {
-    try { await ctx.api.updateProfile(ctx.me().uid, { [`read.${c.id}`]: true }); ctx.toast('책을 다 읽었어요. 과제실에 가 보세요!'); } catch (e) { ctx.toast(e.message); }
+    try { await ctx.api.updateProfile(ctx.me().uid, { [`read.${c.id}`]: true }); ctx.toast('책을 다 읽었어요. 우리 단과대 과제실에 가 보세요!'); } catch (e) { ctx.toast(e.message); }
     openShelf(ctx);
   };
 }
@@ -659,7 +657,7 @@ function assignRooms(ctx, floor) {
   void taken;
 }
 
-/* ---------- 본관: 강의실 · 과제실 · 학사 사무실 ---------- */
+/* ---------- 단과대 강의실 · 과제실, 본관 학사 사무실 ---------- */
 function listPage(ctx, title, back, html) {
   const b = ctx.openFull();
   b.innerHTML = `<div class="ghead"><span class="gtitle">${esc(title)}</span><button class="icon-btn" data-x aria-label="닫기">✕</button></div>${html}`;
@@ -694,7 +692,7 @@ export function bindEnroll(ctx, b, done) {
 export function openClassroom(ctx) {
   const pf = ctx.profile(), g = pf.grades || {}, hw = pf.hw || {}, rd = pf.read || {}, att = pf.att || {};
   const maxYear = ctx.settings().maxYear, pr = progress(pf, maxYear), gate = yearGate(pr, maxYear), mine = pr.taking;
-  const b = listPage(ctx, `강의실 · ${yearLabel(pr)}`, () => openMainHall(ctx), gate || `
+  const b = listPage(ctx, `${collegeOf(pf)?.name || ''} 강의실 · ${yearLabel(pr)}`, () => campus.openCollege(ctx, pf.major), gate || `
     <p class="muted-w">강의 듣기(2번까지) → 책 대여해 읽기 → 과제 → 시험 순서예요. 출석 20점, 과제 10점, 시험 70점으로 A+(4.5)부터 F(0)까지 나와요.</p>
     ${mine.length ? `<div class="list">${mine.map(c => {
       const a = att[c.id] || 0;
@@ -724,7 +722,7 @@ async function takeExam(ctx, c, back, retake = false) {
 export function openHomework(ctx) {
   const pf = ctx.profile(), g = pf.grades || {}, hw = pf.hw || {}, rd = pf.read || {}, pr = progress(pf, ctx.settings().maxYear);
   const mine = pr.locked ? [] : pr.taking.filter(c => g[c.id] === undefined);
-  const b = listPage(ctx, '과제실', () => openMainHall(ctx), `
+  const b = listPage(ctx, `${collegeOf(pf)?.name || ''} 과제실`, () => campus.openCollege(ctx, pf.major), `
     <p class="muted-w">도서관에서 그 과목 책을 빌려 읽었으면 과제를 낼 수 있어요. 과제를 내면 <b>200코인</b>을 받고 시험을 볼 수 있어요.</p>
     ${mine.length ? `<div class="list" style="display:grid;gap:8px">${mine.map(c => courseLine(c,
       hw[c.id] ? '<span class="tag">제출함</span>' : rd[c.id] ? `<button class="btn primary small" data-hw="${c.id}">과제 쓰기</button>` : '<span class="tag gray">책 먼저</span>')).join('')}</div>`
