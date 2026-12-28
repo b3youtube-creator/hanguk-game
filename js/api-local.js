@@ -81,7 +81,6 @@ export function createLocalApi() {
     },
 
     onNotices(cb) { return sub(() => cb(clone(S.notices || []).sort((a, b) => b.createdAt - a.createdAt))); },
-    async addNotice({ title, body }) { (S.notices = S.notices || []).push({ id: 'n' + Date.now().toString(36), uid: uidOf(), title, body, createdAt: Date.now() }); save(); },
     async deleteNotice(id) { S.notices = (S.notices || []).filter(n => n.id !== id); save(); },
     onNotes(cb) { return sub(() => cb(clone(S.notes || []).sort((a, b) => b.createdAt - a.createdAt))); },
     async addNote({ text, drawing, author, anon, color }) { (S.notes = S.notes || []).push({ id: 'm' + Date.now().toString(36), uid: uidOf(), author, anon: !!anon, text: text || '', drawing: drawing || '', color: color || 0, createdAt: Date.now() }); save(); },

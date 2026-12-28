@@ -15,23 +15,21 @@ export const SKIES = {
 export const skyAt = h => h >= 19 || h < 4 ? 'night' : h < 7 || h >= 17 ? 'dusk' : 'day';
 // 캠퍼스 그림 위 터치 영역 (그림 크기 대비 %)
 export const MAP = { w: 796, h: 1976 };
-// x·y·w·h 는 누르는 영역, px·py 는 이름표 가운데 위치
+// x·y·w·h 는 누르는 영역, px·py 는 이름표 가운데 위치. 이 값이 없는 장소는 지도에 안 나옴
 export const PLACES = [
   { id: 'main',    name: '본관',     icon: '🏛️', x: 27.4, y: 14.4, w: 47, h: 10.4, px: 51.9, py: 15.2, desc: '강의·과제·시험, 교수 면담, 장학금, 논문' },
   { id: 'eng',     name: '공학관',   icon: '⚙️', x: 66, y: 29.9, w: 34, h: 10.1, px: 83, py: 31, desc: '실험, 코딩, 캡스톤' },
-  { id: 'union',   name: '학생회관', icon: '🎪', x: 0, y: 19.5, w: 32.9, h: 8.1, px: 21.1, py: 20.5, desc: '동아리, 오락실, 창고, 총학 선거' },
+  { id: 'union',   name: '학생회관', icon: '🎪', x: 0, y: 19.5, w: 32.9, h: 8.1, px: 21.1, py: 20.5, desc: '1층 동아리방·오락실, 2층 취업센터' },
   { id: 'aud',     name: '대강당',   icon: '🎤', x: 0, y: 43.8, w: 34.9, h: 8.9, px: 17.6, py: 45.5, desc: '특강, 캠퍼스 이야기' },
   { id: 'museum',  name: '박물관',   icon: '🏺', x: 0, y: 29, w: 45.2, h: 9.2, px: 25.8, py: 30, desc: '모금으로 여는 곳. 유물과 트로피를 기증해요' },
-  { id: 'career',  name: '취업센터', icon: '💼', x: 67.2, y: 19.8, w: 32.8, h: 9, px: 83.7, py: 20.4, desc: '면접, 인턴, 논문 상담' },
   { id: 'ground',  name: '운동장',   icon: '⚽', x: 0, y: 38.3, w: 41.7, h: 5.5, px: 26.8, py: 40.3, desc: '게임, 운동장 돌기, 공연' },
-  { id: 'dorm',    name: '기숙사',   icon: '🛏️', x: 74.1, y: 41.1, w: 25.9, h: 12, px: 87.8, py: 41.9, desc: '방 구경, 꾸미기, 빨래방, 낮잠' },
+  { id: 'dorm',    name: '기숙사',   icon: '🛏️', desc: '방 구경, 꾸미기, 빨래방, 낮잠' },
   { id: 'store',   name: '편의점',   icon: '🏪', x: 0, y: 55.6, w: 32, h: 9.5, px: 19.5, py: 59.5, desc: '음식 구매, 알바와 야간 알바', shop: 'store' },
   { id: 'cafe',    name: '카페',     icon: '☕', x: 75.4, y: 56.2, w: 24.6, h: 11.6, px: 92.5, py: 57.2, desc: '음료·칭호, 알바, 카공, 과팅', shop: 'cafe' },
   { id: 'library', name: '도서관',   icon: '📚', x: 0, y: 67.1, w: 30.8, h: 11.9, px: 25.4, py: 74.3, desc: '책 대여, 스터디, 퀴즈, 교내 근로' },
   { id: 'field',   name: '잔디밭',   icon: '🌿', x: 7.5, y: 84, w: 37.1, h: 13.4, px: 25.8, py: 91.7, desc: '지금 접속한 친구들과 채팅해요' },
-  { id: 'notice',  name: '공지',     icon: '📌', x: 78.5, y: 71.1, w: 15.1, h: 6.6, px: 84, py: 76.4, desc: '오늘의 미션, 공지, 모금함', thumb: 'assets/notice.svg' },
   { id: 'gym',     name: '체육관',   icon: '🏋️', x: 1.3, y: 13.4, w: 25.8, h: 6, px: 10.7, py: 15.6, desc: '헬스로 최대 행동력을 늘려요' },
-  { id: 'clinic',  name: '보건실',   icon: '🩹', x: 75.4, y: 14.3, w: 24.6, h: 5.5, px: 89.8, py: 15.6, desc: '누워서 행동력을 회복해요' },
+  { id: 'clinic',  name: '보건실',   icon: '🩹', desc: '누워서 행동력을 회복해요' },
 ];
 
 export const ITEMS = [

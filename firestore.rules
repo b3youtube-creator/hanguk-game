@@ -218,6 +218,8 @@ service cloud.firestore {
       allow read: if signedIn();
       allow create: if signedIn()
                     && (request.resource.data.get('uid', '') == request.auth.uid || anonOk(pid, request.resource.data))
+                    // 정보게시판(info)은 관리자가 이름을 밝히고만 올림
+                    && (request.resource.data.get('board', 'free') != 'info' || (isAdmin() && request.resource.data.get('uid', '') == request.auth.uid))
                     && request.resource.data.title is string && request.resource.data.title.size() <= 60
                     && request.resource.data.body is string && request.resource.data.body.size() <= 2000;
       allow update: if signedIn()
