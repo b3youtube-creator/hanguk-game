@@ -1,7 +1,7 @@
 import './fresh.js';
 import { firebaseConfig, EMAIL_DOMAIN } from './config.js';
 import { createLocalApi } from './api-local.js';
-import { PLACES, ITEMS } from './data.js';
+import { PLACES, ITEMS, SKIES, skyAt } from './data.js';
 import { quizMenu, puzzleMenu, playQuiz, startQuiz } from './games.js';
 import { COLLEGES, collegeOf, ALL_COURSES, courseById, progress, yearLabel, upgradePatch, COIN_SCALE, apNow, apMax, apChange, apWait, today, dayN, ACHS, achCount, levelOf } from './study.js';
 import * as campus from './campus.js';
@@ -161,7 +161,7 @@ function enterApp() {
       granting = false;
     }
   }));
-  const tick = setInterval(() => { if (profile) { renderHud(); markGhost(); } }, 20000);
+  const tick = setInterval(() => { if (profile) { renderHud(); markGhost(); setSky(); } }, 20000);
   unsubs.push(() => clearInterval(tick));
 }
 // 이름 앞 표시: 최고 기증자 🏛️, 총학생회장 👑
@@ -177,7 +177,6 @@ function renderHud() {
 function markGhost() {
   const g = profile?.major ? campus.ghostNow(me.uid, profile) : null;
   $$('#campus .spot').forEach(el => el.classList.toggle('haunted', el.dataset.place === g?.place));
-  $('#allPlaces').classList.toggle('haunted', !!g && !PLACES.find(p => p.id === g.place)?.w);
 }
 
 /* 전공 고르기 (처음 한 번) */
@@ -191,12 +190,24 @@ function openMajor() {
   ok.onclick = async () => { ok.disabled = true; if (!await act({ set: { major: sel } })) { ok.disabled = false; return; } if (!profile.avatar) openEditor(true); else { closeFull(); toast(`${collegeOf(profile)?.name || '전공'}에 온 걸 환영해요!`); } };
 }
 
+// 접속한 시간에 맞는 캠퍼스 그림으로 바꾸고 건물 자리를 맞춤
+let sky = '';
+function setSky(force) {
+  const now = skyAt(new Date().getHours());
+  if (now === sky && !force) return;
+  sky = now;
+  const { src, k, d } = SKIES[sky];
+  $('#campus .map').src = src;
+  $('#campusScroll').dataset.sky = sky;
+  $$('#campus .spot').forEach(el => { const p = PLACES.find(x => x.id === el.dataset.place); el.style.top = `${p.y * k + d}%`; });
+}
 function renderCampus() {
   const c = $('#campus');
   c.querySelectorAll('.spot').forEach(s => s.remove());
-  c.insertAdjacentHTML('beforeend', PLACES.filter(p => p.w).map(p =>
-    `<button class="spot" data-place="${p.id}" style="left:${p.x}%;top:${p.y}%;width:${p.w}%;height:${p.h}%" aria-label="${p.name}"><span class="pin" style="left:${(p.px - p.x) / p.w * 100}%;top:${(p.py - p.y) / p.h * 100}%">${p.name}</span></button>`).join(''));
+  c.insertAdjacentHTML('beforeend', PLACES.map(p =>
+    `<button class="spot" data-place="${p.id}" style="left:${p.x}%;width:${p.w}%;height:${p.h}%" aria-label="${p.name}"><span class="pin" style="left:${(p.px - p.x) / p.w * 100}%;top:${(p.py - p.y) / p.h * 100}%">${p.name}</span></button>`).join(''));
   c.querySelectorAll('.spot').forEach(el => el.onclick = e => { if (dragMoved) { e.preventDefault(); return; } openPlace(PLACES.find(p => p.id === el.dataset.place)); });
+  setSky(true);
   // 처음엔 캠퍼스 가운데가 보이게
   requestAnimationFrame(() => {
     const s = $('#campusScroll');
@@ -234,13 +245,6 @@ function openPlace(p, skipGhost = false) {
   ({ main: openMainHall, library: openLibrary, cafe: openCafe, store: campus.openStore, dorm: openDorm, eng: campus.openEng, union: campus.openUnion, aud: campus.openAud,
     gym: campus.openGym, clinic: campus.openClinic, career: campus.openCareer, ground: campus.openGround, museum: campus.openMuseum, field: openField, notice: () => renderNotices() })[p.id](ctx);
 }
-// 건물 전체 보기 (캠퍼스 그림에 없는 건물도 여기서 들어감)
-$('#allPlaces').onclick = () => {
-  const gh = profile?.major && campus.ghostNow(me.uid, profile);
-  const b = openSheet(`<h2>건물 전체 보기</h2><div class="place-list">${PLACES.map(p => `<button data-p="${p.id}"><span>${p.icon}</span><div><b>${p.name}${gh && gh.place === p.id ? ' 👁️' : ''}</b><small>${esc(p.desc)}</small></div></button>`).join('')}</div>`);
-  b.querySelectorAll('[data-p]').forEach(el => el.onclick = () => { closeSheet(); openPlace(PLACES.find(p => p.id === el.dataset.p)); });
-};
-
 /* 기숙사 층별 호실 현황 (빈 자리는 연하게) */
 function dormDirectory() {
   let h = '<h3 class="dir-h">기숙사 호실 현황</h3>';
