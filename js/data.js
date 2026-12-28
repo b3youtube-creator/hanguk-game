@@ -1,33 +1,48 @@
 // 게임 데이터: 앱 이름, 장소, 퀴즈, 상점, 강의
 import { CATALOG } from './catalog.js';
+import { MAJOR_QUIZ, CODE_QUIZ } from './quiz-major.js';
 export const APP_NAME = '한국대학교';
 export const COMMUNITY_NAME = '한대타임'; // 커뮤니티 앱 이름 (바꾸려면 여기만 고치면 됨)
 export const CURRENCY = '코인';
 
 // 캠퍼스 그림 위 터치 영역 (그림 크기 대비 %)
 export const MAP = { w: 941, h: 1672 };
+// x·y·w·h 가 있으면 캠퍼스 그림 위에 이름표가 붙고, 없으면 '건물 전체 보기'에서 들어감
 export const PLACES = [
-  { id: 'main',    name: '본관',   x: 30.5, y: 21.8, w: 39,   h: 11.4, desc: '강의를 듣고 과제·시험을 보는 곳이에요.', action: 'hall' },
-  { id: 'dorm',    name: '기숙사', x: 76.5, y: 23.3, w: 18.5, h: 15,   desc: '4인실 기숙사예요.', action: 'dorm' },
-  { id: 'store',   name: '편의점', x: 7,    y: 35.3, w: 25.4, h: 10.2, desc: '게임에 도움 되는 먹을거리를 팔아요.', action: 'shop', shop: 'store' },
-  { id: 'cafe',    name: '카페',   x: 71.7, y: 38.9, w: 22.3, h: 13.2, desc: '음료와 칭호를 팔아요.', action: 'cafe', shop: 'cafe' },
-  { id: 'library', name: '도서관', x: 6,    y: 50.5, w: 24.8, h: 15.3, desc: '책을 읽고 퀴즈를 풀어요.', action: 'library' },
-  { id: 'field',   name: '들판',   x: 63.8, y: 57.4, w: 36.2, h: 14.4, desc: '친구들 캐릭터가 쉬고 있어요. 퍼즐도 할 수 있어요.', action: 'field' },
-  { id: 'notice',  name: '공지',   x: 75.5, y: 73,   w: 15,   h: 5.7,  desc: '학교 소식과 공지를 확인하세요.', action: 'notice', thumb: 'assets/notice.svg', pinUp: true },
+  { id: 'main',    name: '본관',     icon: '🏛️', x: 30.5, y: 21.8, w: 39,   h: 11.4, desc: '강의·과제·시험, 교수 면담, 장학금, 논문' },
+  { id: 'eng',     name: '공학관',   icon: '⚙️', x: 11,   y: 19.7, w: 12,   h: 5.6,  desc: '실험, 코딩, 캡스톤' },
+  { id: 'union',   name: '학생회관', icon: '🎪', x: 19,   y: 18.6, w: 18,   h: 3.8,  desc: '동아리, 오락실, 창고, 총학 선거' },
+  { id: 'aud',     name: '대강당',   icon: '🎤', x: 62.5, y: 19.4, w: 14,   h: 3.4,  desc: '특강, 캠퍼스 이야기' },
+  { id: 'museum',  name: '박물관',   icon: '🏺', x: 79,   y: 15.2, w: 11,   h: 5,    desc: '모금으로 여는 곳. 유물과 트로피를 기증해요' },
+  { id: 'career',  name: '취업센터', icon: '💼', x: 78,   y: 20.4, w: 17,   h: 3,    desc: '면접, 인턴, 논문 상담', low: true },
+  { id: 'ground',  name: '운동장',   icon: '⚽', x: 7,    y: 26.6, w: 21,   h: 6.6,  desc: '게임, 운동장 돌기, 공연' },
+  { id: 'dorm',    name: '기숙사',   icon: '🛏️', x: 76.5, y: 24.6, w: 18.5, h: 13.7, desc: '방 구경, 꾸미기, 빨래방, 낮잠' },
+  { id: 'store',   name: '편의점',   icon: '🏪', x: 7,    y: 35.3, w: 25.4, h: 10.2, desc: '음식 구매, 알바와 야간 알바', shop: 'store' },
+  { id: 'cafe',    name: '카페',     icon: '☕', x: 71.7, y: 38.9, w: 22.3, h: 13.2, desc: '음료·칭호, 알바, 카공, 과팅', shop: 'cafe' },
+  { id: 'library', name: '도서관',   icon: '📚', x: 6,    y: 50.5, w: 24.8, h: 15.3, desc: '책 대여, 스터디, 퀴즈, 교내 근로' },
+  { id: 'field',   name: '잔디밭',   icon: '🌿', x: 63.8, y: 57.4, w: 36.2, h: 14.4, desc: '지금 접속한 친구들과 채팅해요' },
+  { id: 'notice',  name: '공지',     icon: '📌', x: 75.5, y: 73,   w: 15,   h: 5.7,  desc: '오늘의 미션, 공지, 모금함', thumb: 'assets/notice.svg', pinUp: true },
+  { id: 'gym',     name: '체육관',   icon: '🏋️', desc: '헬스로 최대 행동력을 늘려요' },
+  { id: 'clinic',  name: '보건실',   icon: '🩹', desc: '누워서 행동력을 회복해요' },
 ];
 
 export const ITEMS = [
-  { id: 'hint',    shop: 'store', name: '삼각김밥',     icon: '🍙', price: 30,  type: 'consumable', effect: '퀴즈에서 오답 2개를 지워 줘요 (1회)' },
-  { id: 'double',  shop: 'store', name: '에너지 드링크', icon: '⚡', price: 60,  type: 'consumable', effect: '다음 게임 보상이 2배 (1회)' },
-  { id: 'time',    shop: 'store', name: '컵라면',       icon: '🍜', price: 40,  type: 'consumable', effect: '퀴즈 제한시간 +10초 (1회)' },
-  { id: 'room2', shop: 'welfare', name: '2인실 해금', icon: '🛏️', price: 500, type: 'room', effect: '4인실에서 2인실로 이사해요. 방이 넓어지고 소품을 더 놓을 수 있어요' },
-  { id: 'room1', shop: 'welfare', name: '1인실 해금', icon: '🏠', price: 1000, type: 'room', needs: 'room2', effect: '혼자 쓰는 가장 넓은 방. 2인실을 먼저 해금해야 해요' },
-  { id: 'americano', shop: 'cafe', name: '아메리카노',  icon: '☕', price: 50,  type: 'consumable', effect: '다음 게임 보상이 2배 (1회)', same: 'double' },
-  { id: 't_fresh', shop: 'cafe',  name: '칭호: 새내기',  icon: '🌱', price: 20,  type: 'title',      effect: '게시글 이름 옆에 칭호가 붙어요' },
-  { id: 't_ace',   shop: 'cafe',  name: '칭호: 과탑',    icon: '🏆', price: 300, type: 'title',      effect: '게시글 이름 옆에 칭호가 붙어요' },
-  { id: 't_night', shop: 'cafe',  name: '칭호: 밤샘러',  icon: '🌙', price: 120, type: 'title',      effect: '게시글 이름 옆에 칭호가 붙어요' },
+  { id: 'hint',    shop: 'store', name: '삼각김밥',     icon: '🍙', price: 300,  type: 'consumable', ap: 2, effect: '먹으면 행동력 +2 · 퀴즈에서 쓰면 오답 2개 지우기' },
+  { id: 'double',  shop: 'store', name: '에너지 드링크', icon: '⚡', price: 600,  type: 'consumable', ap: 3, effect: '마시면 행동력 +3 · 퀴즈에서 쓰면 보상 2배' },
+  { id: 'time',    shop: 'store', name: '컵라면',       icon: '🍜', price: 400,  type: 'consumable', ap: 2, effect: '먹으면 행동력 +2 · 퀴즈에서 쓰면 시간 +10초' },
+  { id: 'lunch',   shop: 'store', name: '도시락',       icon: '🍱', price: 800, type: 'consumable', ap: 5, effect: '먹으면 행동력 +5' },
+  { id: 'room2', shop: 'welfare', name: '2인실 해금', icon: '🛏️', price: 20000, type: 'room', effect: '4인실에서 2인실로 이사해요. 방이 넓어지고 소품을 더 놓을 수 있어요' },
+  { id: 'room1', shop: 'welfare', name: '1인실 해금', icon: '🏠', price: 50000, type: 'room', needs: 'room2', effect: '혼자 쓰는 가장 넓은 방. 2인실을 먼저 해금해야 해요' },
+  { id: 'americano', shop: 'cafe', name: '아메리카노',  icon: '☕', price: 500,  type: 'consumable', ap: 3, effect: '마시면 행동력 +3 · 퀴즈에서 쓰면 보상 2배', same: 'double' },
+  { id: 't_fresh', shop: 'cafe',  name: '칭호: 새내기',  icon: '🌱', price: 200,  type: 'title',      effect: '게시글 이름 옆에 칭호가 붙어요' },
+  { id: 't_ace',   shop: 'cafe',  name: '칭호: 과탑',    icon: '🏆', price: 3000, type: 'title',      effect: '게시글 이름 옆에 칭호가 붙어요' },
+  { id: 't_night', shop: 'cafe',  name: '칭호: 밤샘러',  icon: '🌙', price: 1200, type: 'title',      effect: '게시글 이름 옆에 칭호가 붙어요' },
+  // 이스터에그로만 얻는 숨은 칭호 (팔지 않음)
+  { id: 't_grass', name: '칭호: 환경파괴왕', icon: '🌱', type: 'title', egg: true },
+  { id: 't_bite',  name: '칭호: 소식가', icon: '🍙', type: 'title', egg: true },
+  { id: 't_sushi', name: '칭호: 회전초밥 아닙니다', icon: '🍣', type: 'title', egg: true },
   // 복지동 가구 카탈로그
-  ...CATALOG.filter(c => c.price).map(c => ({ id: c.id, shop: 'welfare', name: c.name, sp: c.id, slot: c.slot || undefined, price: c.price, type: c.kind, cat: catOf(c), alt: c.alt,
+  ...CATALOG.filter(c => c.price).map(c => ({ id: c.id, shop: 'welfare', name: c.name, sp: c.id, slot: c.slot || undefined, price: c.price * 10, type: c.kind, cat: catOf(c), alt: c.alt,
     effect: { wall: '내 방 벽지', floor: '내 방 바닥', bed: '내 침대를 바꿔요', desk: '내 책상을 바꿔요' }[c.kind] || { wall: '벽에 걸어요', floor: '바닥에 놓아요', rug: '바닥에 깔아요', top: '벽 위쪽에 걸어요' }[c.slot] })),
 ];
 
@@ -58,6 +73,11 @@ export const BOOKS = {
   science: { title: '재미있는 과학 이야기', color: '#3f9d8a' },
   general: { title: '세상 모든 상식', color: '#5576c9' },
   campus: { title: '슬기로운 대학 생활', color: '#9b6fd1' },
+  hum: { title: '문학과 철학의 숲', color: '#7a6bb0' },
+  eng: { title: '공대생의 비밀 노트', color: '#4a6f8f' },
+  pe: { title: '몸으로 배우는 스포츠', color: '#c9703f' },
+  art: { title: '그림이 들리는 미술관', color: '#c25f86' },
+  mus: { title: '악보 너머의 음악', color: '#4f9a78' },
 };
 // 기숙사: 4층 × 층마다 4개 방 × 4인실
 // 상점 칸 나누기: 의자(1인용) / 소파(2인용 이상) / 수납장 / 창문 / 카펫 / 벽 장식 / 탁자·기타
@@ -135,5 +155,11 @@ export const QUIZ = {
     ['졸업하려면 꼭 채워야 하는 것은?', ['졸업 학점', '동아리 수', '친구 수', '식권'], 0],
   ],
 };
-export const ALL_SUBJECTS = Object.keys(QUIZ);
-export const SUBJECT_NAMES = { korean: '국어', history: '역사', science: '과학', general: '상식', campus: '캠퍼스' };
+export const ALL_SUBJECTS = Object.keys(QUIZ); // 도서관 퀴즈에서 고르는 과목
+Object.assign(QUIZ, MAJOR_QUIZ, { code: CODE_QUIZ });
+export const SUBJECT_NAMES = { korean: '국어', history: '역사', science: '과학', general: '상식', campus: '캠퍼스', hum: '인문', eng: '공학', pe: '체육', art: '미술', mus: '음악', code: '코딩' };
+// 책에 나오는 문제 = 그 과목 시험에 나오는 문제 (강의마다 8개씩 다르게)
+export function courseFacts(c) {
+  const seed = [...c.id].reduce((s, ch) => s * 31 + ch.charCodeAt(0), 7);
+  return QUIZ[c.subject].map((q, i) => ({ q, k: (seed * (i + 3)) % 97 })).sort((a, b) => a.k - b.k).map(x => x.q).slice(0, 8);
+}

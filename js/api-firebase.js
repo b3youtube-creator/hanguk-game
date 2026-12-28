@@ -45,7 +45,7 @@ export async function createFirebaseApi(config, emailDomain) {
     register: wrap(async (id, pw) => {
       const cred = await A.createUserWithEmailAndPassword(auth, email(id), pw);
       await F.setDoc(userRef(cred.user.uid), {
-        id, coins: 100, inventory: {}, owned: [], title: '', courses: {}, createdAt: now(),
+        id, coins: 5000, v2: true, semDone: 0, grades: {}, inventory: {}, owned: [], title: '', courses: {}, createdAt: now(),
       });
     }),
     login: wrap(async (id, pw) => { await A.signInWithEmailAndPassword(auth, email(id), pw); }),
@@ -59,6 +59,26 @@ export async function createFirebaseApi(config, emailDomain) {
       return F.onSnapshot(userRef(uid), s => { if (s.exists()) cb({ uid, ...s.data() }); });
     },
     updateProfile: wrap(async (uid, patch) => { await F.updateDoc(userRef(uid), patch); }),
+    // set: 그대로 저장, inc: 지금 값에 더하기 (한 번에 저장)
+    act: wrap(async (uid, { set = {}, inc = {} }) => {
+      const patch = { ...set };
+      for (const [k, n] of Object.entries(inc)) patch[k] = F.increment(n);
+      await F.updateDoc(userRef(uid), patch);
+    }),
+    // 지금 값을 보고 바꿀 내용을 정함 (fn이 null을 주면 아무것도 안 함)
+    change: wrap(async (uid, fn) => F.runTransaction(db, async tx => {
+      const s = await tx.get(userRef(uid)), patch = s.exists() ? fn(s.data()) : null;
+      if (patch) tx.update(userRef(uid), patch);
+      return !!patch;
+    })),
+    onReviews(cb) {
+      const q = F.query(F.collection(db, 'reviews'), F.orderBy('createdAt', 'desc'), F.limit(100));
+      return F.onSnapshot(q, s => cb(s.docs.map(d => ({ id: d.id, ...d.data(), createdAt: ms(d.data().createdAt) }))), e => { console.error(e); cb([]); });
+    },
+    addReview: wrap(async ({ course, star, text, author }) => { await F.setDoc(F.doc(db, 'reviews', `${course}_${me.uid}`), { uid: me.uid, course, star, text, author, createdAt: now() }); }),
+    deleteReview: wrap(async id => { await F.deleteDoc(F.doc(db, 'reviews', id)); }),
+    getThesis: wrap(async uid => { const d = await F.getDoc(F.doc(db, 'theses', uid)); return d.exists() ? d.data() : { title: '', body: '' }; }),
+    saveThesis: wrap(async ({ title, body }) => { await F.setDoc(F.doc(db, 'theses', me.uid), { uid: me.uid, title, body, at: now() }); }),
     addCoins: wrap(async (uid, n) => { await F.updateDoc(userRef(uid), { coins: F.increment(n) }); }),
     buyItem: wrap(async (uid, item) => {
       await F.runTransaction(db, async tx => {
