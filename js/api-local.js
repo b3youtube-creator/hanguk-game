@@ -88,6 +88,15 @@ export function createLocalApi() {
     async deleteNote(id) { S.notes = (S.notes || []).filter(n => n.id !== id); save(); },
     async clearNotes() { const n = (S.notes || []).length; S.notes = []; save(); return n; },
     async enterField() { (S.field = S.field || {})[uidOf()] = Date.now(); save(); },
+    // 채팅: 두 사람의 방 하나 (방 이름은 두 사람 uid를 차례대로 이어 붙인 것)
+    onChats(cb) { return sub(() => cb(Object.entries(S.chats || {}).filter(([, c]) => c.members.includes(uidOf())).map(([id, c]) => ({ id, ...clone(c) })))); },
+    onMessages(cid, cb) { return sub(() => cb(clone((S.msgs || {})[cid] || []))); },
+    async sendMessage(to, text) {
+      const members = [uidOf(), to].sort(), cid = members.join('_'), at = Date.now(), old = (S.chats = S.chats || {})[cid];
+      S.chats[cid] = { members, last: text.slice(0, 60), lastBy: uidOf(), at, read: { ...(old?.read || {}), [uidOf()]: at } };
+      ((S.msgs = S.msgs || {})[cid] = S.msgs[cid] || []).push({ id: 'g' + at.toString(36) + Math.random().toString(36).slice(2, 5), uid: uidOf(), text, at }); save();
+    },
+    async readChat(cid) { const c = (S.chats || {})[cid]; if (c) { c.read = { ...c.read, [uidOf()]: Date.now() }; save(); } },
     async leaveField() { if (S.field) { delete S.field[uidOf()]; save(); } },
     onField(cb) { return sub(() => cb(Object.entries(S.field || {}).map(([uid, at]) => ({ uid, at })))); },
     async sendFieldChat({ text, name }) { (S.fieldChat = S.fieldChat || []).push({ id: 'c' + Date.now().toString(36), uid: uidOf(), name, text, at: Date.now() }); S.fieldChat = S.fieldChat.slice(-30); save(); },
@@ -96,11 +105,11 @@ export function createLocalApi() {
     onSettings(cb) { return sub(() => cb(clone(S.settings || {}))); },
     async setSettings(patch) { S.settings = { ...(S.settings || {}), ...patch }; save(); },
     async assignDorm(uid, dorm) { const u = S.users[uid]; if (!u) return; if (dorm) u.dorm = dorm; else delete u.dorm; save(); },
-    onPosts(cb) { return sub(() => cb(clone(S.posts).sort((a, b) => b.createdAt - a.createdAt).slice(0, 50))); },
-    async addPost({ title, body, anon, author, authorTitle }) {
+    onPosts(cb) { return sub(() => cb(clone(S.posts).sort((a, b) => b.createdAt - a.createdAt).slice(0, 100))); },
+    async addPost({ title, body, anon, board = 'free', author, authorTitle }) {
       const id = 'p' + Date.now().toString(36), aid = anon ? 'a' + Math.random().toString(36).slice(2, 9) : null;
       if (anon) (S.anonIds = S.anonIds || {})[`${id}_${uidOf()}`] = { uid: uidOf(), pid: id, aid, name: author };
-      S.posts.push({ id, ...(anon ? { aid, author: '', authorTitle: '' } : { uid: uidOf(), author, authorTitle }), anon: !!anon, title, body, likes: [], commentCount: 0, comments: [], createdAt: Date.now() });
+      S.posts.push({ id, ...(anon ? { aid, author: '', authorTitle: '' } : { uid: uidOf(), author, authorTitle }), anon: !!anon, board, title, body, likes: [], commentCount: 0, comments: [], createdAt: Date.now() });
       save();
     },
     async myAid(pid) { return (S.anonIds || {})[`${pid}_${uidOf()}`]?.aid || null; },

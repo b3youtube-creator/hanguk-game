@@ -73,29 +73,31 @@
       <div class="phone">
         <div id="commSplash" class="comm-splash"><div class="brand"><small>우리끼리 쓰는 캠퍼스 일기장</small><div class="row1"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="4" y="7" width="30" height="24" rx="8" fill="#e5303b"/><path d="M11 31v8l9-8" fill="#e5303b"/><rect x="18" y="17" width="26" height="20" rx="7" fill="#262626"/><path d="M37 37v6l-7-6" fill="#262626"/><circle cx="26" cy="27" r="2.2" fill="#fff"/><circle cx="32" cy="27" r="2.2" fill="#fff"/><circle cx="38" cy="27" r="2.2" fill="#fff"/></svg><b id="commName"></b></div></div></div>
         <div class="comm-app">
-          <header class="comm-head"><div class="brand sm"><div class="row1" id="commTitle"></div></div><button class="icon-btn" id="commClose" aria-label="닫기">✕</button></header>
-          <nav class="comm-tabs" role="tablist">
-            <button data-ctab="home" class="on">홈</button>
-            <button data-ctab="timetable">시간표</button>
-            <button data-ctab="board">자유게시판</button>
-            <button data-ctab="reviews">강의평</button>
-            <button data-ctab="eclass">이클래스</button>
-          </nav>
+          <header class="comm-head" id="commHead"></header>
           <div class="comm-body">
             <div id="ctab-home" class="ctab show"></div>
-            <div id="ctab-board" class="ctab"><div id="postList"></div></div>
-            <div id="ctab-reviews" class="ctab"></div>
-            <div id="ctab-eclass" class="ctab"></div>
             <div id="ctab-timetable" class="ctab"></div>
+            <div id="ctab-board" class="ctab"><div id="postList"></div></div>
+            <div id="ctab-chat" class="ctab"></div>
+            <div id="ctab-eclass" class="ctab"></div>
+            <div id="ctab-reviews" class="ctab"></div>
             <button class="fab" id="writeBtn"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m14 6 4 4"/></svg>글쓰기</button>
             <div id="cboxSlot"></div>
           </div>
+          <nav class="comm-nav" role="tablist">
+            <button data-ctab="home" class="on"><svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v9h-5v-5a3 3 0 0 0-6 0v5H4z"/></svg>홈</button>
+            <button data-ctab="timetable"><svg viewBox="0 0 24 24"><path d="M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM4 9h16M10 4v16"/></svg>시간표</button>
+            <button data-ctab="board"><svg viewBox="0 0 24 24"><path d="M12 4a8 8 0 1 1-4.2 14.8L4 20l1.2-3.8A8 8 0 0 1 12 4zM9 10.5h6M9 14h4"/></svg>게시판</button>
+            <button data-ctab="chat"><svg viewBox="0 0 24 24"><path d="M10 4a6.5 6.5 0 1 1-3.3 12L3.5 17l.9-3A6.5 6.5 0 0 1 10 4zM18 10.5a5.5 5.5 0 0 1 1.7 7.3l.8 2.7-2.7-.8A6 6 0 0 1 11 19"/></svg>채팅<i id="chatBadge" hidden></i></button>
+            <button data-ctab="eclass"><svg viewBox="0 0 24 24"><path d="M3 6c3-1.5 6-1.5 9 .5 3-2 6-2 9-.5v13c-3-1.5-6-1.5-9 .5-3-2-6-2-9-.5zM12 6.5v13"/></svg>이클래스<i id="eclassBadge" hidden>N</i></button>
+          </nav>
+          <div id="commPage" class="comm-page" hidden></div>
         </div>
       </div>
     </div>
 
     <nav class="tabbar" role="tablist">
-      <button data-tab="community" aria-label="한대타임"><svg viewBox="0 0 32 32"><rect x="8" y="3" width="16" height="26" rx="3"/><path d="M13 24h6"/></svg><span>한대</span></button>
+      <button data-tab="community" aria-label="한대타임"><svg viewBox="0 0 32 32"><rect x="8" y="3" width="16" height="26" rx="3"/><path d="M13 24h6"/></svg><span>한대</span><i id="tabBadge" hidden></i></button>
       <button data-tab="home" class="on" aria-label="홈"><svg viewBox="0 0 32 32"><path d="M4 15 16 4l12 11M8 12v15h16V12"/></svg><span>홈</span></button>
       <button data-tab="dorm" aria-label="기숙사"><svg viewBox="0 0 32 32"><path d="M4 26V8M4 21h24v5M28 21v-4a4 4 0 0 0-4-4H13v8"/><circle cx="8.5" cy="15.5" r="2.5"/></svg><span>기숙사</span></button>
       <button data-tab="me" aria-label="내 정보"><svg viewBox="0 0 32 32"><circle cx="16" cy="11" r="6"/><path d="M5 29c1-6 6-9 11-9s10 3 11 9"/></svg><span>내 정보</span></button>

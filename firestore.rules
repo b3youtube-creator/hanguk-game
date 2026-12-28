@@ -83,6 +83,22 @@ service cloud.firestore {
                     && request.resource.data.name is string && request.resource.data.name.size() <= 40;
       allow delete: if signedIn() && isAdmin();
     }
+    // 1:1 채팅: 방 이름은 두 사람 uid를 '_'로 이은 것. 그 두 사람만 읽고 씀 (관리자도 못 봄)
+    match /chats/{cid} {
+      allow get: if signedIn() && request.auth.uid in cid.split('_');
+      allow list: if signedIn() && request.auth.uid in resource.data.members;
+      allow create, update: if signedIn() && request.auth.uid in cid.split('_')
+                    && request.resource.data.members is list && request.resource.data.members.size() == 2
+                    && request.resource.data.members[0] != request.resource.data.members[1]
+                    && cid == request.resource.data.members[0] + '_' + request.resource.data.members[1]
+                    && request.resource.data.last is string && request.resource.data.last.size() <= 60
+                    && (resource == null || request.resource.data.lastBy == request.auth.uid || request.resource.data.lastBy == resource.data.lastBy);
+      match /msgs/{mid} {
+        allow read: if signedIn() && request.auth.uid in cid.split('_');
+        allow create: if signedIn() && request.auth.uid in cid.split('_') && request.resource.data.uid == request.auth.uid
+                      && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 500;
+      }
+    }
     match /notes/{mid} {
       allow read: if signedIn();
       allow create: if signedIn() && request.resource.data.uid == request.auth.uid
