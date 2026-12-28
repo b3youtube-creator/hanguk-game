@@ -191,9 +191,9 @@ function openMajor() {
 }
 
 // 접속한 시간에 맞는 캠퍼스 그림으로 바꾸고 건물 자리를 맞춤
-let sky = '';
+let sky = '', testSky = '';
 function setSky(force) {
-  const now = skyAt(new Date().getHours());
+  const now = testSky || skyAt(new Date().getHours());
   if (now === sky && !force) return;
   sky = now;
   const { src, k, d } = SKIES[sky];
@@ -201,6 +201,12 @@ function setSky(force) {
   $('#campusScroll').dataset.sky = sky;
   $$('#campus .spot').forEach(el => { const p = PLACES.find(x => x.id === el.dataset.place); el.style.top = `${p.y * k + d}%`; });
 }
+// 테스트 시간 버튼: 내 화면의 배경만 바꿈. 켜진 버튼을 다시 누르거나 새로고침하면 실제 시간으로 돌아감
+$$('#testTime button').forEach(el => el.onclick = () => {
+  testSky = testSky === el.dataset.sky ? '' : el.dataset.sky;
+  $$('#testTime button').forEach(x => x.classList.toggle('on', x.dataset.sky === testSky));
+  setSky();
+});
 function renderCampus() {
   const c = $('#campus');
   c.querySelectorAll('.spot').forEach(s => s.remove());
