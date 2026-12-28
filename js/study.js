@@ -1,5 +1,5 @@
 // 학업·성장 규칙: 전공, 8학기, 성적, 행동력, 레벨, 발전과제 (화면 없이 계산만)
-import { COURSES as BASE } from './data.js';
+import { COURSES as BASE, DAYS } from './data.js';
 
 /* ---------- 전공(단과대)과 강의 ---------- */
 export const COLLEGES = [
@@ -31,6 +31,19 @@ const MAJORS = COLLEGES.flatMap(col => MAJOR_NAMES[col.id].map((name, i) => ({ c
 export const ALL_COURSES = [...LIB, ...MAJORS];
 export const courseById = id => ALL_COURSES.find(c => c.id === id);
 export const coursesFor = (p, sem) => ALL_COURSES.filter(c => c.sem === sem && (!c.major || c.major === p?.major));
+// 강의 목록에 보이는 정보 (교수·강의실·과목 번호). 과목마다 늘 같은 값
+const PROFS = ['김도윤', '이서진', '박하늘', '최은호', '정다온', '한지우', '오세찬', '윤가람', '문이든', '서라온'];
+const ROOMS = { hum: '인문관', eng: '공학관', pe: '체육관', art: '예술관', mus: '음악관' };
+export const COURSE_CAP = 40;
+export function courseInfo(c) {
+  const h = [...c.id].reduce((s, ch) => (s * 31 + ch.charCodeAt(0)) >>> 0, 7), n = coursesInSem(c).indexOf(c) + 1;
+  return {
+    prof: PROFS[h % PROFS.length], room: `${ROOMS[c.major] || '본관'}-${1 + h % 5}0${1 + (h >> 4) % 8}`,
+    code: `${(c.major || 'lib').toUpperCase()}${c.sem}00${n}-01`, kind: c.major ? '전공' : c.must ? '교필' : '교선',
+    when: `${DAYS[c.day]}${c.start - 8}~${c.start - 9 + c.len}`,
+  };
+}
+const coursesInSem = c => ALL_COURSES.filter(x => x.sem === c.sem && x.major === c.major);
 export const MAX_CREDIT = 10, MIN_CREDIT = 8, SEMS = 8;
 
 /* ---------- 성적 ---------- */

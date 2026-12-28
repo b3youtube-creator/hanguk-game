@@ -136,6 +136,22 @@ export async function createFirebaseApi(config, emailDomain) {
     }),
     // 들판: 지금 들어와 있는 사람 (25초마다 at 갱신, 나가면 지움)
     enterField: wrap(async () => { await F.setDoc(F.doc(db, 'field', me.uid), { uid: me.uid, at: now() }); }),
+    // 채팅: 두 사람의 방 하나 (방 이름은 두 사람 uid를 차례대로 이어 붙인 것). 두 사람만 읽을 수 있음
+    onChats(cb) {
+      const uid = me.uid, q = F.query(F.collection(db, 'chats'), F.where('members', 'array-contains', uid));
+      return F.onSnapshot(q, s => cb(s.docs.map(d => { const c = d.data(); return { id: d.id, ...c, at: ms(c.at), read: Object.fromEntries(Object.entries(c.read || {}).map(([k, v]) => [k, ms(v)])) }; })), e => { console.error(e); cb([]); });
+    },
+    onMessages(cid, cb) {
+      const q = F.query(F.collection(db, 'chats', cid, 'msgs'), F.orderBy('at', 'desc'), F.limit(100));
+      return F.onSnapshot(q, s => cb(s.docs.map(d => ({ id: d.id, ...d.data(), at: ms(d.data().at) })).reverse()), e => { console.error(e); cb([]); });
+    },
+    sendMessage: wrap(async (to, text) => {
+      const members = [me.uid, to].sort(), chat = F.doc(db, 'chats', members.join('_')), b = F.writeBatch(db);
+      b.set(chat, { members, last: text.slice(0, 60), lastBy: me.uid, at: now(), read: { [me.uid]: now() } }, { merge: true });
+      b.set(F.doc(F.collection(chat, 'msgs')), { uid: me.uid, text, at: now() });
+      await b.commit();
+    }),
+    readChat: wrap(async cid => { await F.updateDoc(F.doc(db, 'chats', cid), { [`read.${me.uid}`]: now() }); }),
     leaveField: async () => { try { await F.deleteDoc(F.doc(db, 'field', me.uid)); } catch (e) { console.warn(e); } },
     onField(cb) {
       return F.onSnapshot(F.collection(db, 'field'), s => cb(s.docs.map(d => ({ uid: d.id, at: d.data().at ? ms(d.data().at) : Date.now() }))), e => { console.error(e); cb([]); });
@@ -155,14 +171,14 @@ export async function createFirebaseApi(config, emailDomain) {
     setSettings: wrap(async patch => { await F.setDoc(F.doc(db, 'settings', 'game'), patch, { merge: true }); }),
     assignDorm: wrap(async (uid, dorm) => { await F.updateDoc(userRef(uid), { dorm: dorm || F.deleteField() }); }),
     onPosts(cb) {
-      const q = F.query(F.collection(db, 'posts'), F.orderBy('createdAt', 'desc'), F.limit(50));
+      const q = F.query(F.collection(db, 'posts'), F.orderBy('createdAt', 'desc'), F.limit(100));
       return F.onSnapshot(q, s => cb(s.docs.map(d => ({ id: d.id, ...d.data(), createdAt: ms(d.data().createdAt) }))));
     },
     // 익명 글·댓글: 글에는 작성자 대신 임의의 익명 번호(aid)만 남기고,
     // 누가 썼는지는 anonIds/{글id}_{uid} 에 따로 저장 (본인과 관리자만 볼 수 있음)
-    addPost: wrap(async ({ title, body, anon, author, authorTitle }) => {
+    addPost: wrap(async ({ title, body, anon, board = 'free', author, authorTitle }) => {
       const ref = F.doc(F.collection(db, 'posts')), b = F.writeBatch(db);
-      const base = { title, body, likes: [], commentCount: 0, createdAt: now() };
+      const base = { title, body, board, likes: [], commentCount: 0, createdAt: now() };
       if (anon) {
         const aid = rid();
         b.set(ref, { ...base, anon: true, aid, author: '', authorTitle: '' });
