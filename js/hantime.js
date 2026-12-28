@@ -1,6 +1,6 @@
 // 한대타임: 홈 · 시간표 · 게시판 · 채팅 · 이클래스 (휴대폰 안의 커뮤니티 앱)
 import { COMMUNITY_NAME, APP_NAME, DAYS, QUIZ } from './data.js';
-import { ALL_COURSES, courseById, coursesFor, courseInfo, collegeOf, COLLEGES, progress, yearLabel, letter, semGpa, today, dayN, MAX_CREDIT, SEMS, COURSE_CAP } from './study.js';
+import { ALL_COURSES, courseById, coursesFor, courseInfo, collegeOf, COLLEGES, progress, yearLabel, letter, semGpa, today, dayN, MAX_CREDIT, SEMS, COURSE_CAP, creditBlock } from './study.js';
 import { baitPosts, isBait } from './bait.js';
 
 const $ = s => document.querySelector(s);
@@ -122,7 +122,7 @@ export function createHantime(ctx, { esc, ago, dn, titleOf, goHome, onLeave, goP
   // 요일·시간 격자. ghost: 담기 전에 미리 보여 줄 강의
   function gridHTML(list, ghost = null) {
     const all = ghost ? [...list, ghost] : list, from = Math.min(9, ...all.map(c => c.start)), to = Math.max(18, ...all.map(c => c.start + c.len)), hours = Array.from({ length: to - from }, (_, i) => from + i);
-    const block = (c, i, gh) => `<${c.custom ? 'button' : 'div'} ${c.custom ? `data-cus="${esc(c.id)}"` : ''} class="blk ${gh ? 'gh' : ''}" style="top:${(c.start - from) * ROW}px;height:${c.len * ROW - (c.custom ? 1 : ROW / 4)}px;--c:${PALETTE[i % PALETTE.length]}"><b>${esc(c.name)}</b><span>${c.start}:00</span><span>${esc(c.custom ? c.place : courseInfo(c).room)}</span></${c.custom ? 'button' : 'div'}>`;
+    const block = (c, i, gh) => `<${c.custom ? 'button' : 'div'} ${c.custom ? `data-cus="${esc(c.id)}"` : ''} class="blk ${gh ? 'gh' : ''}" style="top:${(c.start - from) * ROW}px;height:${c.len * ROW - (c.custom || c.len < 2 ? 1 : ROW / 4)}px;--c:${PALETTE[i % PALETTE.length]}"><b>${esc(c.name)}</b>${c.len < 2 && !c.custom ? '' : `<span>${c.start}:00</span>`}<span>${esc(c.custom ? c.place : courseInfo(c).room)}</span></${c.custom ? 'button' : 'div'}>`;
     return `<div class="tg" style="--row:${ROW}px"><div class="tg-h"><span></span>${DAYS.map(d => `<span>${d}</span>`).join('')}</div>
       <div class="tg-b" style="height:${hours.length * ROW}px"><div class="tg-t">${hours.map(h => `<span>${h > 12 ? h - 12 : h}</span>`).join('')}</div>
       ${DAYS.map((_, d) => `<div class="tg-d">${list.map((c, i) => c.day === d ? block(c, i) : '').join('')}${ghost?.day === d ? block(ghost, list.length, true) : ''}</div>`).join('')}</div></div>`;
@@ -187,7 +187,7 @@ export function createHantime(ctx, { esc, ago, dn, titleOf, goHome, onLeave, goP
   /* ---------- 강의 담기 ---------- */
   let add = null;
   const FILTERS = {
-    area: ['전공/영역', [['', '전체'], ['lib', '교양'], ...COLLEGES.map(c => [c.id, c.name])]],
+    area: ['전공/영역', [['', '전체'], ['lib', '교양'], ['major', '우리 단과대 전공']]],
     q: ['검색어'],
     sort: ['정렬', [['', '기본'], ['name', '이름순'], ['star', '별점순'], ['cnt', '담은 인원순']]],
     day: ['시간', [['', '전체'], ...DAYS.map((d, i) => [String(i), `${d}요일`])]],
@@ -226,14 +226,14 @@ export function createHantime(ctx, { esc, ago, dn, titleOf, goHome, onLeave, goP
     if (c.major && c.major !== p.major) return `${COLLEGES.find(x => x.id === c.major).name} 전공 학생만 들을 수 있어요`;
     if (c.sem !== pr.sem || pr.finished) return `${semLabel(c.sem)}에 듣는 강의예요`;
     if (pr.locked) return '다음 학년은 관리자가 열면 시작돼요';
-    if (pr.load + c.credit > MAX_CREDIT) return `한 학기에 ${MAX_CREDIT}학점까지 담을 수 있어요`;
+    const cb = creditBlock(p, pr, c); if (cb) return cb;
     const x = customs(p).find(x => x.day === c.day && x.start < c.start + c.len && c.start < x.start + x.len);
     return x ? `같은 시간에 '${x.name}' 일정이 있어요` : '';
   }
   function paintList() {
     const p = pf(), pr = progress(p, 4), mine = new Set(mineNow().map(c => c.id)), q = add.q.toLowerCase();
-    let l = add.year === 'now' ? coursesFor(p, pr.sem) : ALL_COURSES.filter(c => !add.year || c.year === +add.year);
-    l = l.filter(c => (!add.area || (add.area === 'lib' ? !c.major : c.major === add.area)) && (!add.day || c.day === +add.day) && (!q || c.name.toLowerCase().includes(q) || courseInfo(c).prof.includes(q)));
+    let l = add.year === 'now' ? coursesFor(p, pr.sem) : coursesFor(p).filter(c => !add.year || c.year === +add.year);
+    l = l.filter(c => (!add.area || (add.area === 'lib' ? !c.major : c.major)) && (!add.day || c.day === +add.day) && (!q || c.name.toLowerCase().includes(q) || courseInfo(c).prof.includes(q)));
     const stars = new Map(l.map(c => [c.id, starOf(c.id)])), cnts = new Map(l.map(c => [c.id, cntOf(c.id)]));
     l = [...l].sort({ '': (a, b) => a.sem - b.sem, name: (a, b) => a.name.localeCompare(b.name, 'ko'), star: (a, b) => stars.get(b.id) - stars.get(a.id), cnt: (a, b) => cnts.get(b.id) - cnts.get(a.id) }[add.sort]);
     const box = $('#addL');

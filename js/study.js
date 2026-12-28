@@ -1,5 +1,6 @@
 // 학업·성장 규칙: 전공, 8학기, 성적, 행동력, 레벨, 발전과제 (화면 없이 계산만)
 import { COURSES as BASE, DAYS } from './data.js';
+import { MORE_MAJORS, MORE_CREDITS, MUST_1 } from './courses-more.js';
 
 /* ---------- 전공(단과대)과 강의 ---------- */
 export const COLLEGES = [
@@ -18,8 +19,9 @@ const MAJOR_NAMES = {
   mus: ['음악 이론', '시창 청음', '합창', '화성학 기초', '서양 음악사', '피아노 실기', '국악의 이해', '대위법', '합주', '작곡 기초', '음악 분석', '실내악', '관현악법', '지휘법', '대중음악론', '즉흥 연주', '음향학', '오페라 읽기', '작곡 실습', '음악 교육론', '공연 기획', '녹음과 편집', '연주 세미나', '음악 졸업 연주'],
 };
 const M_COLOR = ['#9db7f5', '#b9a7ee', '#8fd3c8'];
-// 교양: 학년마다 4과목 → 1학기 2개, 2학기 2개. 1~2학년은 필수 교양
-const LIB = BASE.map(c => { const i = BASE.filter(x => x.year === c.year).indexOf(c); return { ...c, sem: (c.year - 1) * 2 + (i < 2 ? 1 : 2), must: c.year <= 2 }; });
+// 교양: 학년마다 4과목 → 1학기 2개, 2학기 2개. 1~2학년 학기마다 첫 과목만 필수 교양으로 남기고,
+// 나머지(old)는 새로 신청할 수 없음. 이미 담았거나 들은 친구의 기록에만 나옴
+const LIB = BASE.map(c => { const i = BASE.filter(x => x.year === c.year).indexOf(c); return { ...c, sem: (c.year - 1) * 2 + (i < 2 ? 1 : 2), must: c.year <= 2 && i % 2 === 0, old: c.year > 2 || i % 2 === 1 }; });
 const hit = (a, b) => a.day === b.day && a.start < b.start + b.len && b.start < a.start + a.len;
 // 전공: 학기마다 3과목(2학점). 교양과 시간이 겹치지 않게 빈자리에 넣음
 const MAJORS = COLLEGES.flatMap(col => MAJOR_NAMES[col.id].map((name, i) => ({ col: col.id, name, i })).reduce((out, { name, i }) => {
@@ -28,9 +30,20 @@ const MAJORS = COLLEGES.flatMap(col => MAJOR_NAMES[col.id].map((name, i) => ({ c
   for (let k = 0; k < 35; k++) { const day = (i * 2 + 1 + k) % 5, start = [10, 13, 15, 9, 12, 16, 11][(i + (k / 5 | 0)) % 7]; const t = { ...c, day, start }; if (!taken.some(x => hit(x, t))) { out.push(t); break; } }
   return out;
 }, []));
-export const ALL_COURSES = [...LIB, ...MAJORS];
+// 나중에 늘린 수업: 원래 있던 수업의 시간은 그대로 두고 빈자리에 넣음 (한 단과대의 같은 학기 수업끼리는 겹치지 않음)
+function place(c, taken, seed) {
+  for (let k = 0; k < 45; k++) { const n = (seed * 7 + k * 11) % 45, t = { ...c, day: n % 5, start: 9 + (n / 5 | 0) }; if (t.start + t.len <= 18 && !taken.some(x => hit(x, t))) return t; }
+  throw new Error(`시간표에 넣을 자리가 없음: ${c.name}`);
+}
+const SMALL = MUST_1.reduce((out, [sem, name, subject], i) => [...out, place({ id: `one${sem}${'ab'[i % 2]}`, sem, year: Math.ceil(sem / 2), name, credit: 1, len: 1, subject, must: true, color: ['#ffd166', '#8fb3ff'][i % 2] }, [...LIB, ...MAJORS, ...out].filter(c => c.sem === sem), i)], []);
+const MORE = COLLEGES.flatMap((col, ci) => MORE_MAJORS[col.id].flatMap((names, s) => names.reduce((out, name, i) => {
+  const sem = s + 1, credit = MORE_CREDITS[i], taken = [...LIB, ...SMALL, ...MAJORS.filter(c => c.major === col.id)].filter(c => c.sem === sem);
+  return [...out, place({ id: `${col.id}${sem}${'defgh'[i]}`, sem, year: Math.ceil(sem / 2), name, credit, len: credit > 1 ? 2 : 1, subject: col.id, major: col.id, color: M_COLOR[i % 3] }, [...taken, ...out], ci * 3 + s * 5 + i * 2)];
+}, [])));
+export const ALL_COURSES = [...LIB, ...SMALL, ...MAJORS, ...MORE];
 export const courseById = id => ALL_COURSES.find(c => c.id === id);
-export const coursesFor = (p, sem) => ALL_COURSES.filter(c => c.sem === sem && (!c.major || c.major === p?.major));
+// 내가 볼 수 있는 수업: 필수 교양 + 우리 단과대 수업 (+ 예전에 담은 수업). sem이 없으면 모든 학기
+export const coursesFor = (p, sem) => ALL_COURSES.filter(c => (!sem || c.sem === sem) && (c.old ? p?.courses?.[c.id] || p?.grades?.[c.id] !== undefined : !c.major || c.major === p?.major));
 // 강의 목록에 보이는 정보 (교수·강의실·과목 번호). 과목마다 늘 같은 값
 const PROFS = ['김도윤', '이서진', '박하늘', '최은호', '정다온', '한지우', '오세찬', '윤가람', '문이든', '서라온'];
 const ROOMS = { hum: '인문관', eng: '공학관', pe: '체육관', art: '예술관', mus: '음악관' };
@@ -40,7 +53,7 @@ export function courseInfo(c) {
   return {
     prof: PROFS[h % PROFS.length], room: `${ROOMS[c.major] || '본관'}-${1 + h % 5}0${1 + (h >> 4) % 8}`,
     code: `${(c.major || 'lib').toUpperCase()}${c.sem}00${n}-01`, kind: c.major ? '전공' : c.must ? '교필' : '교선',
-    when: `${DAYS[c.day]}${c.start - 8}~${c.start - 9 + c.len}`,
+    when: `${DAYS[c.day]}${c.start - 8}${c.len > 1 ? `~${c.start - 9 + c.len}` : ''}`,
   };
 }
 const coursesInSem = c => ALL_COURSES.filter(x => x.sem === c.sem && x.major === c.major);
@@ -78,8 +91,16 @@ export function progress(profile, maxYear = 1) {
   return {
     sem, year, half: sem % 2 ? 1 : 2, semDone, finished, graduated: !!p.graduated, locked: !finished && year > maxYear,
     credits: graded.filter(c => g[c.id] > 0).reduce((s, c) => s + c.credit, 0), total: MAX_CREDIT * SEMS, gpa,
-    taking, load, canFinish: !finished && load >= MIN_CREDIT && taking.every(c => g[c.id] !== undefined) && coursesFor(p, sem).filter(c => c.must).every(c => g[c.id] !== undefined),
+    taking, load, canFinish: !finished && load >= MIN_CREDIT && taking.every(c => g[c.id] !== undefined) && !mustLeft(p, sem, taking).some(c => load + c.credit <= MAX_CREDIT),
   };
+}
+// 아직 안 담은 필수 교양. 수업이 바뀌기 전에 시작한 학기(old 과목이 있음)는 그대로 마칠 수 있게 봐 줌
+const mustLeft = (p, sem, taking) => taking.some(c => c.old) ? [] : coursesFor(p, sem).filter(c => c.must && !taking.includes(c));
+// 학점 때문에 담을 수 없으면 이유, 담을 수 있으면 ''. 필수 교양 자리는 남겨 둬야 함
+export function creditBlock(p, pr, c) {
+  if (pr.load + c.credit > MAX_CREDIT) return `한 학기에 ${MAX_CREDIT}학점까지 담을 수 있어요`;
+  const need = c.must ? 0 : mustLeft(p, pr.sem, pr.taking).reduce((s, x) => s + x.credit, 0);
+  return need && pr.load + c.credit + need > MAX_CREDIT ? `필수 교양 ${need}학점을 먼저 담아 주세요` : '';
 }
 export const yearLabel = pr => pr.graduated ? '졸업생' : pr.finished ? '졸업 준비' : `${pr.year}학년 ${pr.half}학기`;
 export const semGpa = (p, sem) => { const g = p?.grades || {}, cs = ALL_COURSES.filter(c => c.sem === sem && g[c.id] !== undefined), s = cs.reduce((a, c) => a + c.credit, 0); return s ? cs.reduce((a, c) => a + c.credit * g[c.id], 0) / s : 0; };

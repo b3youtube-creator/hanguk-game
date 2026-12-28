@@ -14,4 +14,5 @@
 ## 내용 고치기
 - 퀴즈 문제 추가: `js/data.js`의 `QUIZ`
 - 아이템·가격: `js/data.js`의 `ITEMS`
+- 단과대별 수업·1학점 필수 교양: `js/courses-more.js`
 - 커뮤니티 앱 이름: `js/data.js`의 `COMMUNITY_NAME`
