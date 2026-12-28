@@ -1,7 +1,8 @@
 import './fresh.js';
 import { firebaseConfig, EMAIL_DOMAIN } from './config.js';
 import { createLocalApi } from './api-local.js';
-import { PLACES, ITEMS, SKIES, skyAt } from './data.js';
+import { PLACES, PAGES, ITEMS, skyAt } from './data.js';
+import { mapSVG, spotStyle } from './campus-map.js';
 import { quizMenu, puzzleMenu, playQuiz, startQuiz } from './games.js';
 import { COLLEGES, collegeOf, ALL_COURSES, courseById, progress, yearLabel, upgradePatch, COIN_SCALE, apNow, apMax, apChange, apWait, today, dayN, ACHS, achCount, levelOf } from './study.js';
 import * as campus from './campus.js';
@@ -177,7 +178,7 @@ function renderHud() {
 // 괴담이 나타난 건물에 표시
 function markGhost() {
   const g = profile?.major ? campus.ghostNow(me.uid, profile) : null;
-  $$('#campus .spot').forEach(el => el.classList.toggle('haunted', el.dataset.place === g?.place));
+  $$('#campus .mbox').forEach(el => el.classList.toggle('haunted', el.dataset.place === g?.place));
 }
 
 /* 전공 고르기 (처음 한 번) */
@@ -191,16 +192,11 @@ function openMajor() {
   ok.onclick = async () => { ok.disabled = true; if (!await act({ set: { major: sel } })) { ok.disabled = false; return; } if (!profile.avatar) openEditor(true); else { closeFull(); toast(`${collegeOf(profile)?.name || '전공'}에 온 걸 환영해요!`); } };
 }
 
-// 접속한 시간에 맞는 캠퍼스 그림으로 바꾸고 건물 자리를 맞춤
+// 접속한 시간에 맞는 지도 색
 let sky = '', testSky = '';
-function setSky(force) {
+function setSky() {
   const now = testSky || skyAt(new Date().getHours());
-  if (now === sky && !force) return;
-  sky = now;
-  const { src, k, d } = SKIES[sky];
-  $('#campus .map').src = src;
-  $('#campusScroll').dataset.sky = sky;
-  $$('#campus .spot').forEach(el => { const p = PLACES.find(x => x.id === el.dataset.place); el.style.top = `${p.y * k + d}%`; });
+  if (now !== sky) $('#campus').dataset.sky = sky = now;
 }
 // 테스트 시간 버튼: 내 화면의 배경만 바꿈. 켜진 버튼을 다시 누르거나 새로고침하면 실제 시간으로 돌아감
 $$('#testTime button').forEach(el => el.onclick = () => {
@@ -208,48 +204,42 @@ $$('#testTime button').forEach(el => el.onclick = () => {
   $$('#testTime button').forEach(x => x.classList.toggle('on', x.dataset.sky === testSky));
   setSky();
 });
+/* 홈 지도: 좌우로 넘기는 페이지 */
+const pageNow = () => Math.round($('#campus').scrollLeft / ($('#campus').clientWidth || 1));
+function goPage(i, smooth = true) { const c = $('#campus'); c.scrollTo({ left: i * c.clientWidth, behavior: smooth ? 'smooth' : 'instant' }); }
+function markPage() { const n = pageNow(); $$('#pageTabs button').forEach((b, i) => { b.classList.toggle('on', i === n); b.setAttribute('aria-current', i === n); }); }
+let page = 0, dragMoved = false; // page: 보고 있는 페이지
 function renderCampus() {
   const c = $('#campus');
-  c.querySelectorAll('.spot').forEach(s => s.remove());
-  c.insertAdjacentHTML('beforeend', PLACES.filter(p => p.w).map(p =>
-    `<button class="spot" data-place="${p.id}" style="left:${p.x}%;width:${p.w}%;height:${p.h}%" aria-label="${p.name}"><span class="pin" style="left:${(p.px - p.x) / p.w * 100}%;top:${(p.py - p.y) / p.h * 100}%">${p.name}</span></button>`).join(''));
-  c.querySelectorAll('.spot').forEach(el => el.onclick = e => { if (dragMoved) { e.preventDefault(); return; } openPlace(PLACES.find(p => p.id === el.dataset.place)); });
-  setSky(true);
-  // 처음엔 캠퍼스 가운데가 보이게
-  requestAnimationFrame(() => {
-    const s = $('#campusScroll');
-    s.scrollTop = (s.scrollHeight - s.clientHeight) / 2;
-    s.scrollLeft = (s.scrollWidth - s.clientWidth) / 2;
-  });
+  c.innerHTML = PAGES.map((g, i) => `<section class="map-page" aria-label="${g.name}"><div class="map-art">${mapSVG(i, g.places)}${g.places.map(id => { const p = PLACES.find(x => x.id === id), at = spotStyle(id);
+    return `<button class="mbox" data-place="${id}" style="${at.box}" aria-label="${p.name}"><span class="pin" style="${at.pin}">${p.name}</span></button>`; }).join('')}</div></section>`).join('');
+  $('#pageTabs').innerHTML = PAGES.map((g, i) => `<button>${i === 0 ? '‹ ' : ''}${g.name}${i === PAGES.length - 1 ? ' ›' : ''}</button>`).join('');
+  c.querySelectorAll('.mbox').forEach(el => el.onclick = () => { if (!dragMoved) openPlace(PLACES.find(p => p.id === el.dataset.place)); });
+  $$('#pageTabs button').forEach((b, i) => b.onclick = () => { page = i; goPage(i); });
+  page = 0; setSky(); goPage(0, false); markPage();
 }
-addEventListener('resize', () => { const s = $('#campusScroll'); s.scrollLeft = (s.scrollWidth - s.clientWidth) / 2; });
-// 마우스로 끌어서 지도 움직이기 (휴대폰은 손가락으로 그냥 스크롤)
-let dragMoved = false;
 {
-  const s = $('#campusScroll');
-  let st = null;
-  s.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') return; st = { x: e.clientX, y: e.clientY, l: s.scrollLeft, t: s.scrollTop }; dragMoved = false; });
-  addEventListener('pointermove', e => {
+  const c = $('#campus');
+  let st = null, w = 0;
+  // 화면 크기가 바뀌거나 다른 탭에 다녀와도 보던 페이지에 머묾
+  c.addEventListener('scroll', () => { if (c.clientWidth !== w) return; page = pageNow(); markPage(); });
+  new ResizeObserver(() => { if (!c.clientWidth) { w = 0; return; } if (c.clientWidth !== w) { w = c.clientWidth; goPage(page, false); markPage(); } }).observe(c);
+  // 마우스로 끌어서 넘기기 (휴대폰은 손가락으로 그냥 넘김)
+  c.addEventListener('pointerdown', e => { dragMoved = false; if (e.pointerType === 'mouse') st = { x: e.clientX, p: pageNow() }; });
+  addEventListener('pointerup', e => {
     if (!st) return;
-    const dx = e.clientX - st.x, dy = e.clientY - st.y;
-    if (Math.abs(dx) + Math.abs(dy) > 5) { dragMoved = true; s.classList.add('drag'); }
-    s.scrollTop = st.t - dy;
+    const dx = e.clientX - st.x;
+    if (Math.abs(dx) > 40) { dragMoved = true; goPage(Math.max(0, Math.min(PAGES.length - 1, st.p - Math.sign(dx)))); setTimeout(() => dragMoved = false, 0); }
+    st = null;
   });
-  addEventListener('pointerup', () => { st = null; s.classList.remove('drag'); setTimeout(() => dragMoved = false, 0); });
 }
 
-function placeThumb(p) {
-  if (p.thumb) return `<div class="place-thumb" style="background-image:url(${p.thumb});background-size:80%;background-position:center"></div>`;
-  // 캠퍼스 그림에서 해당 건물 부분을 잘라 보여 줌
-  const bs = `${100 / p.w * 100}% ${100 / p.h * 100}%`;
-  const bp = `${p.x / (100 - p.w || 1) * 100}% ${p.y / (100 - p.h || 1) * 100}%`;
-  return `<div class="place-thumb" style="--bs:${bs};--bp:${bp}"></div>`;
-}
-
+const placeThumb = p => p.thumb ? `<div class="place-thumb" style="background-image:url(${p.thumb})"></div>` : `<div class="place-thumb">${p.icon}</div>`;
 function openPlace(p, skipGhost = false) {
   const gh = !skipGhost && profile?.major && campus.ghostNow(me.uid, profile);
   if (gh && gh.place === p.id) return campus.ghostSheet(ctx, gh, () => openPlace(p, true));
-  ({ main: openMainHall, library: openLibrary, cafe: openCafe, store: campus.openStore, dorm: openDorm, eng: campus.openEng, union: campus.openUnion, aud: campus.openAud,
+  if (COLLEGES.some(c => c.id === p.id)) return campus.openCollege(ctx, p.id);
+  ({ main: openMainHall, library: openLibrary, cafe: openCafe, store: campus.openStore, dorm: openDorm, union: campus.openUnion, aud: campus.openAud,
     gym: campus.openGym, clinic: campus.openClinic, ground: campus.openGround, museum: campus.openMuseum, field: openField })[p.id](ctx);
 }
 /* 기숙사 층별 호실 현황 (빈 자리는 연하게) */

@@ -46,12 +46,12 @@ export const courseById = id => ALL_COURSES.find(c => c.id === id);
 export const coursesFor = (p, sem) => ALL_COURSES.filter(c => (!sem || c.sem === sem) && (c.old ? p?.courses?.[c.id] || p?.grades?.[c.id] !== undefined : !c.major || c.major === p?.major));
 // 강의 목록에 보이는 정보 (교수·강의실·과목 번호). 과목마다 늘 같은 값
 const PROFS = ['김도윤', '이서진', '박하늘', '최은호', '정다온', '한지우', '오세찬', '윤가람', '문이든', '서라온'];
-const ROOMS = { hum: '인문관', eng: '공학관', pe: '체육관', art: '예술관', mus: '음악관' };
+const ROOMS = { hum: '인문대', eng: '공대', pe: '체대', art: '미대', mus: '음대' };
 export const COURSE_CAP = 40;
 export function courseInfo(c) {
   const h = [...c.id].reduce((s, ch) => (s * 31 + ch.charCodeAt(0)) >>> 0, 7), n = coursesInSem(c).indexOf(c) + 1;
   return {
-    prof: PROFS[h % PROFS.length], room: `${ROOMS[c.major] || '본관'}-${1 + h % 5}0${1 + (h >> 4) % 8}`,
+    prof: PROFS[h % PROFS.length], room: `${ROOMS[c.major] || '단과대'}-${1 + h % 5}0${1 + (h >> 4) % 8}`,
     code: `${(c.major || 'lib').toUpperCase()}${c.sem}00${n}-01`, kind: c.major ? '전공' : c.must ? '교필' : '교선',
     when: `${DAYS[c.day]}${c.start - 8}${c.len > 1 ? `~${c.start - 9 + c.len}` : ''}`,
   };

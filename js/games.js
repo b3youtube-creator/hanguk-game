@@ -1,5 +1,5 @@
 // 미니게임: 퀴즈, 슬라이드 퍼즐
-import { QUIZ, ALL_SUBJECTS, SUBJECT_NAMES, MAP } from './data.js';
+import { QUIZ, ALL_SUBJECTS, SUBJECT_NAMES } from './data.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -109,12 +109,12 @@ export function playQuiz(ctx, { subject, exam = null, title: name = '', back = c
   show();
 }
 
-// 슬라이드 퍼즐 (캠퍼스 그림)
+// 슬라이드 퍼즐 (잔디밭 그림)
 export function puzzleMenu(ctx, back = ctx.closeFull) {
   const b = ctx.openFull();
   b.innerHTML = `
     <div class="ghead"><span class="gtitle">캠퍼스 퍼즐</span><button class="icon-btn" data-x aria-label="닫기">✕</button></div>
-    <p>캠퍼스 그림 조각을 밀어서 맞추세요. 빈칸 옆 조각을 누르면 움직여요.</p>
+    <p>잔디밭 그림 조각을 밀어서 맞추세요. 빈칸 옆 조각을 누르면 움직여요.</p>
     <div class="pick">
       <button data-n="3">쉬움 3×3<small>완성하면 300코인</small></button>
       <button data-n="4">어려움 4×4<small>완성하면 800코인</small></button>
@@ -149,7 +149,7 @@ function playPuzzle(ctx, n, back) {
     board.innerHTML = tiles.map((t, pos) => {
       if (t === N - 1 && !done) return `<div class="tile blank"></div>`;
       const r = t / n | 0, c = t % n;
-      const H = n * MAP.h / MAP.w; // 그림 높이 (조각 크기 단위)
+      const H = n * 1448 / 1086; // 잔디밭 그림(field.jpg) 높이 (조각 크기 단위)
       const y = ((H - n) / 2 + r) / (H - 1) * 100;
       const can = !done && neighbors(pos, n).some(p => tiles[p] === N - 1);
       return `<button class="tile ${can ? 'can' : ''}" data-p="${pos}" aria-label="조각 ${t + 1}"
