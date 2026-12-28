@@ -107,17 +107,21 @@ export const semGpa = (p, sem) => { const g = p?.grades || {}, cs = ALL_COURSES.
 
 /* ---------- 행동력 ---------- */
 export const AP_MS = 30 * 60e3; // 30분에 1씩 회복
-export const apMax = p => 10 + Math.min(5, Math.floor((p?.cnt?.gym || 0) / 5)); // 헬스 5번마다 +1 (최대 +5)
+// 테스트 기간: 기본 행동력 100. 끝나면 AP_BASE를 10으로, AP_SEASON을 새 이름으로 바꾸면 모두 새 최대치로 가득 찬 상태에서 시작함
+export const AP_BASE = 100, AP_SEASON = 'test1';
+export const apMax = p => AP_BASE + Math.min(5, Math.floor((p?.cnt?.gym || 0) / 5)); // 헬스 5번마다 +1 (최대 +5)
+// 저장된 행동력. 다른 시즌에 저장된 값은 없는 것으로 봄 (= 가득 참)
+const apSaved = p => p?.ap?.s === AP_SEASON ? p.ap : null;
 export function apNow(p, now = Date.now()) {
-  const max = apMax(p), a = p?.ap;
+  const max = apMax(p), a = apSaved(p);
   if (!a) return max;
   return a.v >= max ? a.v : Math.min(max, a.v + Math.max(0, Math.floor((now - a.at) / AP_MS)));
 }
 // 행동력을 n만큼 바꾼 새 값 (회복 중이던 시간은 이어짐)
 export function apChange(p, n, now = Date.now()) {
-  const max = apMax(p), cur = apNow(p, now), a = p?.ap;
+  const max = apMax(p), cur = apNow(p, now), a = apSaved(p);
   const at = !a || cur >= max ? now : a.at + Math.floor((now - a.at) / AP_MS) * AP_MS;
-  return { v: Math.max(0, n > 0 ? Math.max(cur, Math.min(max, cur + n)) : cur + n), at };
+  return { v: Math.max(0, n > 0 ? Math.max(cur, Math.min(max, cur + n)) : cur + n), at, s: AP_SEASON };
 }
 export const apWait = (p, now = Date.now()) => apNow(p, now) >= apMax(p) ? 0 : AP_MS - ((now - p.ap.at) % AP_MS);
 
