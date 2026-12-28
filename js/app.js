@@ -191,16 +191,11 @@ function openMajor() {
   ok.onclick = async () => { ok.disabled = true; if (!await act({ set: { major: sel } })) { ok.disabled = false; return; } if (!profile.avatar) openEditor(true); else { closeFull(); toast(`${collegeOf(profile)?.name || '전공'}에 온 걸 환영해요!`); } };
 }
 
-// 원본 그림 기준 % → 위로 늘린 지도 기준 %
-const mapY = y => y, mapH = h => h;
 function renderCampus() {
   const c = $('#campus');
-  c.querySelectorAll('.spot,.sprite').forEach(s => s.remove());
-  c.insertAdjacentHTML('beforeend', PLACES.filter(p => p.w).map(p => {
-    const pos = `left:${p.x}%;top:${mapY(p.y)}%;width:${p.w}%;height:${mapH(p.h)}%`;
-    return (p.sprite ? `<img class="sprite" src="${p.sprite}" alt="" style="${pos}">` : '') +
-      `<button class="spot${p.sprite || p.pinUp ? ' has-sprite' : ''}${p.y < 24 && p.id !== 'main' ? ' far' : ''}${p.low ? ' low' : ''}" data-place="${p.id}" style="${pos}" aria-label="${p.name}"><span class="pin">${p.name}</span></button>`;
-  }).join(''));
+  c.querySelectorAll('.spot').forEach(s => s.remove());
+  c.insertAdjacentHTML('beforeend', PLACES.filter(p => p.w).map(p =>
+    `<button class="spot" data-place="${p.id}" style="left:${p.x}%;top:${p.y}%;width:${p.w}%;height:${p.h}%" aria-label="${p.name}"><span class="pin" style="left:${(p.px - p.x) / p.w * 100}%;top:${(p.py - p.y) / p.h * 100}%">${p.name}</span></button>`).join(''));
   c.querySelectorAll('.spot').forEach(el => el.onclick = e => { if (dragMoved) { e.preventDefault(); return; } openPlace(PLACES.find(p => p.id === el.dataset.place)); });
   // 처음엔 캠퍼스 가운데가 보이게
   requestAnimationFrame(() => {

@@ -1,5 +1,5 @@
 // 미니게임: 퀴즈, 슬라이드 퍼즐
-import { QUIZ, ALL_SUBJECTS, SUBJECT_NAMES } from './data.js';
+import { QUIZ, ALL_SUBJECTS, SUBJECT_NAMES, MAP } from './data.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -149,7 +149,7 @@ function playPuzzle(ctx, n, back) {
     board.innerHTML = tiles.map((t, pos) => {
       if (t === N - 1 && !done) return `<div class="tile blank"></div>`;
       const r = t / n | 0, c = t % n;
-      const H = n * 1672 / 941; // 그림 높이 (조각 크기 단위)
+      const H = n * MAP.h / MAP.w; // 그림 높이 (조각 크기 단위)
       const y = ((H - n) / 2 + r) / (H - 1) * 100;
       const can = !done && neighbors(pos, n).some(p => tiles[p] === N - 1);
       return `<button class="tile ${can ? 'can' : ''}" data-p="${pos}" aria-label="조각 ${t + 1}"
