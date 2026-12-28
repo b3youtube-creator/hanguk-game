@@ -202,9 +202,10 @@ function capstone(ctx) {
 
 /* ---------- 학생회관 ---------- */
 const CLUBS = [['밴드부', '🎸'], ['농구부', '🏀'], ['사진부', '📷'], ['연극부', '🎭'], ['요리부', '🍳'], ['게임부', '🎮']];
+const unionBar = (ctx, cur) => [['1층', openUnion], ['2층 취업센터', openCareer]].map(([label, go], i) => ({ label, on: cur === i, go: () => go(ctx) }));
 export function openUnion(ctx) {
   room(ctx, {
-    title: '학생회관', sub: '동아리방과 오락실', wall: 'wall20', floor: 'floor8',
+    title: '학생회관 1층', sub: '동아리방과 오락실', bar: unionBar(ctx, 0), wall: 'wall20', floor: 'floor8',
     props: [['shelf14', 14, 42, 1.1], ['frame5', 50, 20, 1.2], ['shelf15', 86, 42, 1.1], ['sofa1', 26, 62, 1.1], ['table18', 26, 70, 1.1], ['prop8', 74, 60, 1.2], ['prop17', 90, 60, 1.2]],
     spots: [
       sp('동아리방', 6, 50, 42, 14, () => club(ctx)),
@@ -317,7 +318,7 @@ export function laundry(ctx) {
   });
 }
 
-/* ---------- 취업센터 ---------- */
+/* ---------- 취업센터 (학생회관 2층) ---------- */
 const INTERVIEW = [
   ['자기소개를 해 주세요.', ['맡았던 일과 배운 점을 1분으로 말한다', '태어난 날부터 차례로 말한다', '이력서에 다 있다고 말한다'], 0],
   ['가장 힘들었던 경험은?', ['힘든 적이 없다고 한다', '어떻게 풀었는지까지 함께 말한다', '남 탓을 한다'], 1],
@@ -327,9 +328,9 @@ const INTERVIEW = [
   ['단점을 말해 보세요.', ['완벽해서 없다고 한다', '고치려고 하고 있는 노력까지 말한다', '단점 열 개를 나열한다'], 1],
   ['마지막으로 하고 싶은 말은?', ['준비한 질문을 하나 한다', '언제 끝나는지 묻는다', '바로 일어난다'], 0],
 ];
-export function openCareer(ctx) {
+function openCareer(ctx) {
   room(ctx, {
-    title: '취업센터', sub: '졸업 준비를 도와드려요', wall: 'wall25', floor: 'floor10',
+    title: '학생회관 2층', sub: '취업센터', bar: unionBar(ctx, 1), wall: 'wall25', floor: 'floor10',
     props: [['shelf16', 14, 42, 1.1], ['shelf17', 86, 42, 1.1], ['desk3', 50, 50, 1.3], ['chair11', 28, 70, 1.2], ['chair12', 72, 70, 1.2], ['prop28', 92, 84, 1]],
     spots: [sp('모의·실전 면접', 26, 36, 48, 14, () => interview(ctx)), sp('인턴', 8, 60, 34, 12, () => intern(ctx)), sp('논문 상담', 58, 60, 34, 12, () => consult(ctx))],
   });
@@ -413,14 +414,14 @@ export const topGiver = users => users.reduce((b, u) => gaveN(u) > gaveN(b) ? u 
 function newRelic(ctx) { const p = ctx.profile(), rest = RELICS.filter(r => !p.relics?.[r.id]); return rest.length ? pick(rest) : null; }
 export const fundTotal = users => users.reduce((s, u) => s + (u.fund || 0), 0);
 export const museumGoal = s => s.museumGoal || 100000;
+// 박물관 모금함: 목표를 채우면 박물관이 열림
+function fundSheet(ctx) {
+  const open = fundTotal(ctx.users()) >= museumGoal(ctx.settings());
+  const b = ctx.sheet(`${head('🏺', '박물관 모금함', open ? '박물관 살림에 보태져요' : '아직 문을 열지 않았어요')}<div data-fbox>${fundHTML(ctx)}</div>`);
+  bindFund(ctx, b, () => { if (!b.querySelector('[data-fbox]')) return; if (!open && fundTotal(ctx.users()) >= museumGoal(ctx.settings())) { ctx.closeSheet(); openMuseum(ctx); } else fundSheet(ctx); });
+}
 export function openMuseum(ctx) {
-  const total = fundTotal(ctx.users()), goal = museumGoal(ctx.settings());
-  if (total < goal) {
-    const b = ctx.sheet(`${head('🏺', '박물관', '아직 문을 열지 않았어요')}<p class="act-text">친구들이 모금함에 모은 돈이 목표를 넘으면 문을 열어요.</p>
-      <div class="bar"><i style="width:${total / goal * 100}%"></i></div><p class="muted">${won(total)} / ${won(goal)}코인</p><button class="btn primary wide" data-go>모금함으로 가기</button>`);
-    b.querySelector('[data-go]').onclick = () => ctx.notices('fund');
-    return;
-  }
+  if (fundTotal(ctx.users()) < museumGoal(ctx.settings())) return fundSheet(ctx);
   room(ctx, {
     title: '박물관', sub: `기증품 ${ctx.users().reduce((s, u) => s + gaveN(u), 0)}점`, wall: 'wall40', floor: 'floor20',
     props: [['frame4', 22, 24, 1.4], ['frame5', 50, 22, 1.4], ['frame7', 78, 24, 1.4], ['lamp3', 50, 10, 1.4], ['shelf8', 24, 60, 1.2], ['shelf8', 76, 60, 1.2], ['rug8', 50, 82, 1]],
@@ -430,6 +431,7 @@ export function openMuseum(ctx) {
         ctx.sheet(`${head('🖼️', '전시실', '친구들이 기증한 물건이에요')}${list.length ? list.map(u => `<h3 class="sheet-h">${u.uid === list[0].uid ? '🏛️ ' : ''}${esc(dn(u))} <small class="muted">${gaveN(u)}점</small></h3><div class="treasures">${Object.keys(u.gave).map(treasure).filter(Boolean).map(t => `<span>${t.icon}<small>${esc(t.name)}</small></span>`).join('')}</div>`).join('') : '<p class="muted">아직 기증품이 없어요. 첫 기증자가 되어 보세요!</p>'}`);
       }),
       sp('기증하기', 56, 48, 34, 13, () => donate(ctx)),
+      sp('모금함', 34, 70, 32, 10, () => fundSheet(ctx)),
     ],
   });
 }
@@ -439,21 +441,23 @@ function donate(ctx) {
   b.querySelectorAll('[data-t]').forEach(el => el.onclick = async () => { el.disabled = true; if (await ctx.act({ set: { [`gave.${el.dataset.t}`]: true } })) ctx.toast('기증했어요. 고마워요!'); donate(ctx); });
 }
 
-/* ---------- 공지: 오늘의 미션, 모금함 ---------- */
+/* ---------- 오늘의 미션, 모금함 ---------- */
 const MISSIONS = [['work', '알바 1번 하기', 1], ['quiz', '퀴즈 1번 풀기', 1], ['lec', '강의 1번 듣기', 1], ['gym', '헬스 1번 하기', 1], ['study', '공부 2번 하기', 2], ['eat', '음식 1번 먹기', 1], ['game', '게임 2판 하기', 2], ['club', '동아리 활동 1번', 1], ['talk', '특강 듣기', 1]];
 export const missionsToday = () => { const h = hash(today() + 'm'); return [0, 1, 2].map(i => MISSIONS[(h + i * 3 + (h >> 5) % 3) % 9]); };
 export function missionHTML(p) {
   return `<ul class="list">${missionsToday().map(([k, t, n]) => { const c = Math.min(n, dayN(p, k)), got = dayN(p, 'm_' + k);
     return `<li><span>${t} <small class="muted">${c}/${n}</small></span>${got ? '<span class="tag">받음</span>' : `<button class="btn ${c >= n ? 'primary' : ''} small" data-ms="${k}" ${c >= n ? '' : 'disabled'}>500코인</button>`}</li>`; }).join('')}</ul>`;
 }
-export function fundHTML(ctx) {
+function fundHTML(ctx) {
   const us = ctx.users(), total = fundTotal(us), goal = museumGoal(ctx.settings()), p = ctx.profile();
   return `<div class="bar"><i style="width:${Math.min(100, total / goal * 100)}%"></i></div><p class="muted" style="margin:6px 0 12px">${won(total)} / ${won(goal)}코인 ${total >= goal ? '· 박물관이 열렸어요!' : '모이면 박물관이 열려요'} · 내가 낸 돈 ${won(p.fund)}</p>
     <form class="row" data-fund style="flex-wrap:nowrap"><input class="input" type="number" inputmode="numeric" min="100" step="100" placeholder="낼 코인 (100부터)" style="flex:1"><button class="btn primary small">모금하기</button></form>
     ${p.role === 'admin' ? `<form class="row" data-goal style="flex-wrap:nowrap;margin-top:8px"><input class="input" type="number" min="1000" step="1000" value="${goal}" style="flex:1" aria-label="박물관 목표 금액"><button class="btn ghost small">목표 금액 바꾸기 (관리자)</button></form>` : ''}`;
 }
-export function bindFund(ctx, b, rerender) {
+export function bindMission(ctx, b, rerender) {
   b.querySelectorAll('[data-ms]').forEach(el => el.onclick = async () => { el.disabled = true; if (await ctx.act({ coins: 500, day: 'm_' + el.dataset.ms })) ctx.toast('미션 보상 +500코인'); rerender(); });
+}
+function bindFund(ctx, b, rerender) {
   const f = b.querySelector('[data-fund]'), gl = b.querySelector('[data-goal]');
   if (f) f.onsubmit = async e => { e.preventDefault(); const n = Math.floor(+f.querySelector('input').value); if (!(n >= 100)) return ctx.toast('100코인부터 낼 수 있어요'); if (n > (ctx.profile().coins || 0)) return ctx.toast('코인이 모자라요'); if (await ctx.act({ coins: -n, inc: { fund: n } })) ctx.toast(`${won(n)}코인을 냈어요. 고마워요!`); setTimeout(rerender, 200); };
   if (gl) gl.onsubmit = async e => { e.preventDefault(); const n = Math.floor(+gl.querySelector('input').value); if (!(n >= 1000)) return ctx.toast('1,000코인 이상으로 정해 주세요'); try { await ctx.api.setSettings({ museumGoal: n }); ctx.toast('목표 금액을 바꿨어요'); } catch (x) { ctx.toast(x.message); } setTimeout(rerender, 200); };
@@ -476,7 +480,7 @@ const GHOSTS = [
   ['계단은 열두 칸입니다. 오늘은 열세 칸이었습니다.', ['다시 세어 본다', '세지 않고 계속 간다'], 1, '다음 날은 다시 열두 칸이었어요. 한 칸은 어디로 갔을까요?'],
 ];
 export const GHOST_GAP = 6 * 36e5;
-const ghostSpots = PLACES.map(p => p.id).filter(id => id !== 'museum');
+const ghostSpots = PLACES.filter(p => p.w && p.id !== 'museum').map(p => p.id) /* 지도에 있는 곳만 */;
 export function ghostNow(uid, p) {
   const g = p.ghost || {}, seen = g.seen || 0;
   if (Date.now() < (g.next || 0) || (g.d === today() && g.n >= 4)) return null;

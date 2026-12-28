@@ -36,7 +36,7 @@ function toast(msg) {
 }
 function openSheet(html) { $('#sheetBody').innerHTML = html; $('#sheet').classList.toggle('over', !$('#full').hidden); $('#sheet').hidden = false; return $('#sheetBody'); }
 let afterSheet = null; // 창을 닫은 뒤 이어서 할 일
-function closeSheet() { $('#sheet').hidden = true; $('#sheetBody').innerHTML = ''; const f = afterSheet; afterSheet = null; if (f) setTimeout(f, 0); if (noticeUnsub) { noticeUnsub(); noticeUnsub = null; } }
+function closeSheet() { $('#sheet').hidden = true; $('#sheetBody').innerHTML = ''; const f = afterSheet; afterSheet = null; if (f) setTimeout(f, 0); }
 function openFull() { closeSheet(); $('#full').hidden = false; return $('#fullBody'); }
 function closeFull() { $('#full').hidden = true; $('#fullBody').innerHTML = ''; }
 $('#sheetX').onclick = closeSheet;
@@ -71,7 +71,7 @@ const ctx = {
   openClassroom: () => openClassroom(ctx), openHomework: () => openHomework(ctx), openOffice: () => openOffice(ctx),
   openShelf: () => openShelf(ctx), quiz: () => quizMenu(ctx, () => openLibrary(ctx)), openNotebook: () => openNotebook(ctx),
   quiz2: o => startQuiz(ctx, o), field: () => openField(),
-  notices: tab => { closeSheet(); renderNotices(tab); },
+  missions: () => { closeSheet(); renderMission(); },
   chatWith: id => { closeSheet(); closeFull(); setTab('community'); hantime.chat(id); },
   exam: (c, o) => playQuiz(ctx, { subject: c.subject, exam: c, ...o }),
   shop: (id, tab) => { if (tab) shopTab[id] = tab; shopMode[id] = tab === 'room' ? 'upgrade' : 'catalog'; renderShop(id); },
@@ -210,7 +210,7 @@ $$('#testTime button').forEach(el => el.onclick = () => {
 function renderCampus() {
   const c = $('#campus');
   c.querySelectorAll('.spot').forEach(s => s.remove());
-  c.insertAdjacentHTML('beforeend', PLACES.map(p =>
+  c.insertAdjacentHTML('beforeend', PLACES.filter(p => p.w).map(p =>
     `<button class="spot" data-place="${p.id}" style="left:${p.x}%;width:${p.w}%;height:${p.h}%" aria-label="${p.name}"><span class="pin" style="left:${(p.px - p.x) / p.w * 100}%;top:${(p.py - p.y) / p.h * 100}%">${p.name}</span></button>`).join(''));
   c.querySelectorAll('.spot').forEach(el => el.onclick = e => { if (dragMoved) { e.preventDefault(); return; } openPlace(PLACES.find(p => p.id === el.dataset.place)); });
   setSky(true);
@@ -249,7 +249,7 @@ function openPlace(p, skipGhost = false) {
   const gh = !skipGhost && profile?.major && campus.ghostNow(me.uid, profile);
   if (gh && gh.place === p.id) return campus.ghostSheet(ctx, gh, () => openPlace(p, true));
   ({ main: openMainHall, library: openLibrary, cafe: openCafe, store: campus.openStore, dorm: openDorm, eng: campus.openEng, union: campus.openUnion, aud: campus.openAud,
-    gym: campus.openGym, clinic: campus.openClinic, career: campus.openCareer, ground: campus.openGround, museum: campus.openMuseum, field: openField, notice: () => renderNotices() })[p.id](ctx);
+    gym: campus.openGym, clinic: campus.openClinic, ground: campus.openGround, museum: campus.openMuseum, field: openField })[p.id](ctx);
 }
 /* 기숙사 층별 호실 현황 (빈 자리는 연하게) */
 function dormDirectory() {
@@ -309,34 +309,12 @@ function renderShop(shop, place = shop === 'welfare' ? WELFARE : PLACES.find(p =
   obs.observe($('#sheet'), { attributes: true });
 }
 
-/* 공지 게시판 */
-let noticeUnsub = null;
-function renderNotices(tab = 'mission') {
-  const place = PLACES.find(p => p.id === 'notice');
-  const admin = profile?.role === 'admin';
+/* 오늘의 미션 */
+function renderMission() {
   const b = openSheet(`
-    <div class="place-head">${placeThumb(place)}<div><h2>공지</h2><div class="muted">${place.desc}</div></div></div>
-    <div class="shop-tabs">${[['mission', '오늘의 미션'], ['board', '게시판'], ['fund', '모금함']].map(([k, t]) => `<button data-nt="${k}" class="${k === tab ? 'on' : ''}">${t}</button>`).join('')}</div>
-    ${tab === 'mission' ? campus.missionHTML(profile) : tab === 'fund' ? campus.fundHTML(ctx) : `${admin ? `<form class="form notice-form" id="nForm"><input class="input" id="nTitle" maxlength="60" placeholder="공지 제목" required>
-      <textarea id="nBody" maxlength="2000" placeholder="공지 내용" style="min-height:100px" required></textarea>
-      <button class="btn primary">공지 올리기</button></form>` : ''}
-    <div id="nList" class="notices"><p class="muted">불러오는 중…</p></div>`}`);
-  b.querySelectorAll('[data-nt]').forEach(el => el.onclick = () => renderNotices(el.dataset.nt));
-  campus.bindFund(ctx, b, () => { if (!$('#sheet').hidden && b.querySelector('[data-nt]')) renderNotices(tab); });
-  if (noticeUnsub) { noticeUnsub(); noticeUnsub = null; }
-  if (tab !== 'board') return;
-  if (admin) $('#nForm').onsubmit = async e => {
-    e.preventDefault();
-    const title = $('#nTitle').value.trim(), body = $('#nBody').value.trim(); if (!title || !body) return;
-    try { await api.addNotice({ title, body }); $('#nTitle').value = ''; $('#nBody').value = ''; toast('공지를 올렸어요'); } catch (x) { toast(x.message); }
-  };
-  noticeUnsub = api.onNotices(ns => {
-    const box = $('#nList'); if (!box) return;
-    box.innerHTML = ns.length ? ns.map(n => `<article class="notice"><div class="row"><b>${esc(n.title)}</b><small class="muted">${ago(n.createdAt)}</small></div>
-      <p>${esc(n.body)}</p>${admin ? `<button class="btn ghost small" data-ndel="${esc(n.id)}">삭제</button>` : ''}</article>`).join('')
-      : '<p class="muted">아직 공지가 없어요.</p>';
-    box.querySelectorAll('[data-ndel]').forEach(el => el.onclick = () => api.deleteNotice(el.dataset.ndel).catch(e => toast(e.message)));
-  });
+    <div class="place-head">${placeThumb({ thumb: 'assets/notice.svg' })}<div><h2>오늘의 미션</h2><div class="muted">매일 바뀌어요. 마치면 500코인씩 받아요.</div></div></div>
+    <div data-mis>${campus.missionHTML(profile)}</div>`);
+  campus.bindMission(ctx, b, () => { if (!$('#sheet').hidden && b.querySelector('[data-mis]')) renderMission(); });
 }
 
 /* ---------- 캐릭터 꾸미기 ---------- */

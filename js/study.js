@@ -147,7 +147,7 @@ export const ACHS = [
   { id: 'gym10',   name: '득근',              how: '헬스 10번',                 icon: '💪', ok: p => n(p, 'gym') >= 10 },
   { id: 'net20',   name: '인싸',              how: '인맥 20 만들기',            icon: '🤝', ok: p => (p.stat?.net || 0) >= 20 },
   { id: 'ghost5',  name: '괴담 수집가',       how: '괴담에서 5번 살아남기',     icon: '👁️', ok: p => n(p, 'ghostWin') >= 5 },
-  { id: 'fund',    name: '기부 천사',         how: '모금함에 10,000코인 넣기',  icon: '💝', ok: p => (p.fund || 0) >= 10000 },
+  { id: 'fund',    name: '기부 천사',         how: '박물관 모금함에 10,000코인 넣기',  icon: '💝', ok: p => (p.fund || 0) >= 10000 },
   { id: 'arcade',  name: '오락실 단골',       how: '게임 5종류 모두 해 보기',   icon: '🕹️', ok: p => ['g2048', 'gcard', 'gomok', 'gcross', 'gmole'].every(k => n(p, k) > 0) },
   { id: 'egg3',    name: '비밀을 아는 자',    how: '숨은 칭호 3개 찾기',        icon: '🥚', ok: p => ['t_grass', 't_bite', 't_sushi'].every(t => (p.owned || []).includes(t)) },
   { id: 'intern',  name: '인턴 경험',         how: '인턴 3번 하기',             icon: '💼', ok: p => n(p, 'intern') >= 3 },
@@ -173,6 +173,6 @@ export function gradChecks(p) {
     { ok: pr.gpa >= GRAD_GPA, t: `평점 ${GRAD_GPA} 이상`, now: pr.gpa.toFixed(2) },
     { ok: !!p.thesis, t: `논문 ${THESIS_LEN.toLocaleString()}자 제출`, now: p.thesis ? '제출함' : '미제출' },
     { ok: achCount(p) >= GRAD_ACH, t: `발전과제 ${GRAD_ACH}개 이상`, now: `${achCount(p)}개` },
-    { ok: !!p.interview, t: '취업센터 면접 통과', now: p.interview ? '통과' : '아직' },
+    { ok: !!p.interview, t: '취업센터(학생회관 2층) 면접 통과', now: p.interview ? '통과' : '아직' },
   ];
 }
