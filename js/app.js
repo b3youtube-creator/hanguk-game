@@ -1,3 +1,4 @@
+import './fresh.js';
 import { firebaseConfig, EMAIL_DOMAIN } from './config.js';
 import { createLocalApi } from './api-local.js';
 import { PLACES, ITEMS } from './data.js';
