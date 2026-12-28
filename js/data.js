@@ -5,13 +5,13 @@ export const APP_NAME = '한국대학교';
 export const COMMUNITY_NAME = '한대타임'; // 커뮤니티 앱 이름 (바꾸려면 여기만 고치면 됨)
 export const CURRENCY = '코인';
 
-// 새벽 4~7시와 저녁 5~7시는 노을, 저녁 7시~새벽 4시는 밤, 나머지는 낮 (홈 배경색에 씀)
+// 새벽 4~7시와 저녁 5~7시는 노을, 저녁 7시~새벽 4시는 밤, 나머지는 낮 (홈 지도 색에 씀)
 export const skyAt = h => h >= 19 || h < 4 ? 'night' : h < 7 || h >= 17 ? 'dusk' : 'day';
-// 홈 지도: 좌우로 넘기는 페이지. 지금은 네모칸 임시 화면이고, img에 그림 경로를 넣으면 그 페이지의 배경이 됨
+// 홈 지도: 좌우로 넘기는 페이지. 건물 모양과 자리는 campus-map.js
 // places에 없는 곳은 지도에 안 나옴 (카페, 보건실, 기숙사. 잔디밭은 운동장 안에서 감)
 export const PAGES = [
-  { name: '단과대', img: '', places: ['hum', 'eng', 'pe', 'art', 'mus'] },
-  { name: '캠퍼스', img: '', places: ['main', 'library', 'union', 'aud', 'museum', 'ground', 'gym', 'store'] },
+  { name: '단과대', places: ['hum', 'eng', 'pe', 'art', 'mus'] },
+  { name: '캠퍼스', places: ['main', 'library', 'union', 'aud', 'museum', 'ground', 'gym', 'store'] },
 ];
 export const PLACES = [
   // 단과대 (id는 study.js의 COLLEGES와 같음)

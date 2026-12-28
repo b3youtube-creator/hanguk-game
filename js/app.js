@@ -2,6 +2,7 @@ import './fresh.js';
 import { firebaseConfig, EMAIL_DOMAIN } from './config.js';
 import { createLocalApi } from './api-local.js';
 import { PLACES, PAGES, ITEMS, skyAt } from './data.js';
+import { mapSVG, spotStyle } from './campus-map.js';
 import { quizMenu, puzzleMenu, playQuiz, startQuiz } from './games.js';
 import { COLLEGES, collegeOf, ALL_COURSES, courseById, progress, yearLabel, upgradePatch, COIN_SCALE, apNow, apMax, apChange, apWait, today, dayN, ACHS, achCount, levelOf } from './study.js';
 import * as campus from './campus.js';
@@ -191,7 +192,7 @@ function openMajor() {
   ok.onclick = async () => { ok.disabled = true; if (!await act({ set: { major: sel } })) { ok.disabled = false; return; } if (!profile.avatar) openEditor(true); else { closeFull(); toast(`${collegeOf(profile)?.name || '전공'}에 온 걸 환영해요!`); } };
 }
 
-// 접속한 시간에 맞는 배경색
+// 접속한 시간에 맞는 지도 색
 let sky = '', testSky = '';
 function setSky() {
   const now = testSky || skyAt(new Date().getHours());
@@ -210,8 +211,8 @@ function markPage() { const n = pageNow(); $$('#pageTabs button').forEach((b, i)
 let page = 0, dragMoved = false; // page: 보고 있는 페이지
 function renderCampus() {
   const c = $('#campus');
-  c.innerHTML = PAGES.map(g => `<section class="map-page" aria-label="${g.name}" ${g.img ? `style="background-image:url(${g.img})"` : ''}><div class="map-grid">${g.places.map(id => PLACES.find(p => p.id === id)).map(p =>
-    `<button class="mbox" data-place="${p.id}"><span>${p.icon}</span><b>${p.name}</b></button>`).join('')}</div></section>`).join('');
+  c.innerHTML = PAGES.map((g, i) => `<section class="map-page" aria-label="${g.name}"><div class="map-art">${mapSVG(i, g.places)}${g.places.map(id => { const p = PLACES.find(x => x.id === id), at = spotStyle(id);
+    return `<button class="mbox" data-place="${id}" style="${at.box}" aria-label="${p.name}"><span class="pin" style="${at.pin}">${p.name}</span></button>`; }).join('')}</div></section>`).join('');
   $('#pageTabs').innerHTML = PAGES.map((g, i) => `<button>${i === 0 ? '‹ ' : ''}${g.name}${i === PAGES.length - 1 ? ' ›' : ''}</button>`).join('');
   c.querySelectorAll('.mbox').forEach(el => el.onclick = () => { if (!dragMoved) openPlace(PLACES.find(p => p.id === el.dataset.place)); });
   $$('#pageTabs button').forEach((b, i) => b.onclick = () => { page = i; goPage(i); });
