@@ -126,6 +126,13 @@ export const ACHS = [
   { id: 'arcade',  name: '오락실 단골',       how: '게임 5종류 모두 해 보기',   icon: '🕹️', ok: p => ['g2048', 'gcard', 'gomok', 'gcross', 'gmole'].every(k => n(p, k) > 0) },
   { id: 'egg3',    name: '비밀을 아는 자',    how: '숨은 칭호 3개 찾기',        icon: '🥚', ok: p => ['t_grass', 't_bite', 't_sushi'].every(t => (p.owned || []).includes(t)) },
   { id: 'intern',  name: '인턴 경험',         how: '인턴 3번 하기',             icon: '💼', ok: p => n(p, 'intern') >= 3 },
+  { id: 'date',    name: '설레는 첫 만남',    how: '과팅 끝까지 하기',          icon: '💌', ok: p => n(p, 'date') >= 1 },
+  { id: 'vote',    name: '소중한 한 표',      how: '총학 선거에서 투표하기',    icon: '🗳️', ok: p => n(p, 'vote') >= 1 },
+  { id: 'stage',   name: '무대 체질',         how: '축제 무대에 서기',          icon: '🎤', ok: p => n(p, 'stage') >= 1 },
+  { id: 'team',    name: '믿음직한 조원',     how: '조별과제 최종본 내기',      icon: '📎', ok: p => n(p, 'team') >= 1 },
+  { id: 'mt',      name: 'MT의 추억',         how: 'MT에서 게임 3번 하기',      icon: '🏕️', ok: p => n(p, 'mt') >= 1 },
+  { id: 'duel3',   name: '승부사',            how: '친구 대전 3번 이기기',      icon: '⚔️', ok: p => n(p, 'duelWin') >= 3 },
+  { id: 'proof',   name: '작품 소장가',       how: '작품 소장 인증 통과',       icon: '📕', ok: p => !!p.proof },
   { id: 'grad',    name: '빛나는 졸업장',     how: '졸업하기',                  icon: '🎓', ok: p => !!p.graduated },
 ];
 export const achCount = p => Object.keys(p?.ach || {}).length;

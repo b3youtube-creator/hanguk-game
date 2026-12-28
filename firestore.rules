@@ -38,6 +38,92 @@ service cloud.firestore {
                     && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['dorm']);
     }
 
+    /* 여럿이 함께 하는 것들 */
+    function my() { return request.auth.uid; }
+    // 새로 들어오는 사람은 자기 자신만 넣을 수 있고, 원래 있던 사람은 뺄 수 없음
+    function joinOk(max) {
+      let o = resource.data.members; let n = request.resource.data.members;
+      return my() in n && n.hasAll(o) && n.size() <= max
+        && (n.size() == o.size() || (n.size() == o.size() + 1 && !(my() in o)));
+    }
+    function onlyMine(k) {
+      return request.resource.data.get(k, {}).diff(resource.data.get(k, {})).affectedKeys().hasOnly([my()]);
+    }
+    function game() { return get(/databases/$(db)/documents/settings/game).data; }
+    function nowMs() { return request.time.toMillis(); }
+
+    // 과팅: 두 사람의 짝. 자기 소개와 답은 자기 것만
+    match /blind/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.members == [my()];
+      allow update: if signedIn() && joinOk(2) && onlyMine('who') && onlyMine('ans');
+      allow delete: if signedIn() && my() in resource.data.members && resource.data.members.size() == 1;
+    }
+    // 조별과제·MT 모임. 시작은 만든 사람만, 채팅은 모인 사람만
+    match /groups/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.members == [my()] && request.resource.data.host == my();
+      allow update: if signedIn() && joinOk(10) && onlyMine('part') && onlyMine('played')
+                    && request.resource.data.host == resource.data.host
+                    && (request.resource.data.start == resource.data.start || resource.data.host == my());
+      allow delete: if signedIn() && resource.data.host == my() && resource.data.start == 0;
+      match /msgs/{mid} {
+        allow read: if signedIn() && my() in get(/databases/$(db)/documents/groups/$(id)).data.members;
+        allow create: if signedIn() && my() in get(/databases/$(db)/documents/groups/$(id)).data.members
+                      && request.resource.data.uid == my()
+                      && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 100;
+      }
+    }
+    // 친구 대전: 오목은 자기 차례에만(3일 넘게 안 두면 끝낼 수 있음), 점수 대결은 자기 점수를 한 번만
+    match /duels/{id} {
+      allow read: if signedIn() && my() in resource.data.members;
+      allow create: if signedIn() && request.resource.data.members.size() == 2 && request.resource.data.members[0] == my()
+                    && request.resource.data.members[1] != my() && request.resource.data.win == '';
+      allow update: if signedIn() && my() in resource.data.members && resource.data.win == ''
+                    && request.resource.data.members == resource.data.members && request.resource.data.game == resource.data.game
+                    && onlyMine('score') && !(my() in resource.data.score && request.resource.data.score != resource.data.score)
+                    && (resource.data.game != 'gomok' || resource.data.turn == my() || nowMs() > resource.data.upd + 259200000);
+    }
+    // 총학 선거: 후보 등록 기간과 투표 기간은 settings/game.election (reg, end)
+    match /cands/{id} {
+      allow read: if signedIn();
+      allow create, update: if signedIn() && request.resource.data.uid == my() && id == request.resource.data.eid + '_' + my()
+                    && request.resource.data.eid == game().election.id && nowMs() < game().election.reg
+                    && request.resource.data.text is string && request.resource.data.text.size() <= 100;
+      allow delete: if signedIn() && ((resource.data.uid == my() && nowMs() < game().election.reg) || isAdmin());
+    }
+    // 표는 한 사람이 한 번, 고칠 수 없음. 투표가 끝나기 전에는 자기 표만 볼 수 있음 (관리자도)
+    match /votes/{id} {
+      allow get: if signedIn() && id.matches('.*_' + my());
+      allow list: if signedIn() && resource.data.eid == game().election.id && nowMs() > game().election.end;
+      allow create: if signedIn() && request.resource.data.uid == my() && id == request.resource.data.eid + '_' + my()
+                    && request.resource.data.eid == game().election.id
+                    && nowMs() >= game().election.reg && nowMs() < game().election.end
+                    && exists(/databases/$(db)/documents/cands/$(request.resource.data.eid + '_' + request.resource.data.to));
+    }
+    // 축제 공연: 자기 무대는 자기만, 응원은 자기 것 하나만 더하기
+    match /shows/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.uid == my() && id == request.resource.data.fid + '_' + my()
+                    && request.resource.data.fid == game().festival.id && nowMs() < game().festival.end
+                    && request.resource.data.cheers == [];
+      allow update: if signedIn() && nowMs() < game().festival.end
+                    && ((resource.data.uid == my() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['score', 'song', 'at']))
+                     || (resource.data.uid != my() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['cheers'])
+                         && request.resource.data.cheers.hasAll(resource.data.cheers) && my() in request.resource.data.cheers
+                         && !(my() in resource.data.cheers) && request.resource.data.cheers.size() == resource.data.cheers.size() + 1));
+    }
+    // 작품 소장 인증: 낸 사람과 관리자만 보고, 통과·반려는 관리자만
+    match /proofs/{uid} {
+      allow read: if signedIn() && (resource.data.uid == my() || isAdmin());
+      allow create, update: if signedIn() && uid == my() && request.resource.data.uid == my() && request.resource.data.state == 'wait'
+                    && request.resource.data.img is string && request.resource.data.img.size() <= 400000
+                    && request.resource.data.work is string && request.resource.data.work.size() <= 40
+                    && request.resource.data.char is string && request.resource.data.char.size() <= 30;
+      allow update: if isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state', 'reason', 'img']);
+      allow delete: if signedIn() && (uid == my() || isAdmin());
+    }
+
     // 게임 설정(열린 학년 등): 모두 읽고, 관리자만 바꿈
     match /settings/{sid} {
       allow read: if signedIn();

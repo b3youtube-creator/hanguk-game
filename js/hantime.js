@@ -454,5 +454,5 @@ export function createHantime(ctx, { esc, ago, dn, titleOf, goHome, onLeave, goP
       if (tab === 'eclass') renderEclass();
     });
   }
-  return { start, open, close, refresh };
+  return { start, open, close, refresh, chat: id => { setTab('chat'); openRoom(id); } };
 }

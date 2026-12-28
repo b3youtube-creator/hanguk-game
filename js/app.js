@@ -6,6 +6,7 @@ import { quizMenu, puzzleMenu, playQuiz, startQuiz } from './games.js';
 import { COLLEGES, collegeOf, ALL_COURSES, courseById, progress, yearLabel, upgradePatch, COIN_SCALE, apNow, apMax, apChange, apWait, today, dayN, ACHS, achCount, levelOf } from './study.js';
 import * as campus from './campus.js';
 import { createHantime } from './hantime.js';
+import * as social from './social.js';
 import { OPTIONS, LABELS, PICK, normalize, randomAvatar, canvasFor, draw as drawAvatar, W as AW, H as AH } from './avatar.js';
 import { openFieldScene } from './field.js';
 import { openMainHall, openLibrary, openCafe, openDorm, openClassroom, openHomework, openOffice, openShelf, openNotebook, pickRoom, capOf, decorate, openRoom, myRoomCanvas } from './places.js';
@@ -71,6 +72,7 @@ const ctx = {
   openShelf: () => openShelf(ctx), quiz: () => quizMenu(ctx, () => openLibrary(ctx)), openNotebook: () => openNotebook(ctx),
   quiz2: o => startQuiz(ctx, o), field: () => openField(),
   notices: tab => { closeSheet(); renderNotices(tab); },
+  chatWith: id => { closeSheet(); closeFull(); setTab('community'); hantime.chat(id); },
   exam: (c, o) => playQuiz(ctx, { subject: c.subject, exam: c, ...o }),
   shop: (id, tab) => { if (tab) shopTab[id] = tab; shopMode[id] = tab === 'room' ? 'upgrade' : 'catalog'; renderShop(id); },
 };
@@ -137,6 +139,7 @@ function enterApp() {
   unsubs.push(api.onSettings(v => { settings = { maxYear: 1, ...v }; if ($('#view-me').classList.contains('show')) renderMe(); }));
   unsubs.push(api.onUsers(v => { users = v; if ($('#view-dorm').classList.contains('show')) renderNeighbors(); }));
   hantime.start();
+  social.start(ctx, f => unsubs.push(f));
   unsubs.push(api.onProfile(me.uid, async p => {
     if (!p.v2) { // 예전 기록 → 새 규칙으로 한 번만 옮김
       if (upgrading) return; upgrading = true;
@@ -161,9 +164,11 @@ function enterApp() {
   const tick = setInterval(() => { if (profile) { renderHud(); markGhost(); } }, 20000);
   unsubs.push(() => clearInterval(tick));
 }
+// 이름 앞 표시: 최고 기증자 🏛️, 총학생회장 👑
+const marks = uid => (campus.topGiver(users) === uid ? '🏛️ ' : '') + (social.president(ctx)?.uid === uid ? '👑 ' : '');
 function renderHud() {
   const p = profile;
-  $('#hudName').textContent = (campus.topGiver(users) === me.uid ? '🏛️ ' : '') + dn(p);
+  $('#hudName').textContent = marks(me.uid) + dn(p);
   $('#hudTitle').textContent = titleOf(p) || `Lv.${levelOf(p)}`;
   $('#hudCoins').textContent = (p.coins || 0).toLocaleString();
   $('#hudAp').textContent = `${apNow(p)}/${apMax(p)}`;
@@ -401,8 +406,8 @@ function renderDormInfo() {
 }
 function renderNeighbors() {
   const box = $('#neighbors'); if (!box) return;
-  const list = users.filter(u => u.uid !== me.uid && u.dorm), top = campus.topGiver(users);
-  box.innerHTML = list.length ? list.map(u => `<div><b>${u.uid === top ? '🏛️ ' : ''}${esc(dn(u))}</b><small>기숙사 ${u.dorm.floor}0${u.dorm.room}호</small><button class="btn small" data-v="${esc(u.uid)}">놀러가기</button></div>`).join('') : '<p class="muted">방을 배정받은 친구가 생기면 여기서 놀러 갈 수 있어요.</p>';
+  const list = users.filter(u => u.uid !== me.uid && u.dorm);
+  box.innerHTML = list.length ? list.map(u => `<div><b>${marks(u.uid)}${esc(dn(u))}</b><small>기숙사 ${u.dorm.floor}0${u.dorm.room}호</small><button class="btn small" data-v="${esc(u.uid)}">놀러가기</button></div>`).join('') : '<p class="muted">방을 배정받은 친구가 생기면 여기서 놀러 갈 수 있어요.</p>';
   box.querySelectorAll('[data-v]').forEach(el => el.onclick = () => { const u = users.find(x => x.uid === el.dataset.v); if (u?.dorm) openRoom(ctx, u.dorm.floor, u.dorm.room, homeDorm); });
 }
 
@@ -419,7 +424,7 @@ function renderMe() {
   const ranking = all.map(u => ({ u, v: R[2](u) })).filter(x => x.v > 0).sort((a, b) => b.v - a.v).slice(0, 10);
   $('#meBody').innerHTML = `
     <div class="card profile"><div class="avatar" id="meAv"></div>
-      <div style="flex:1"><b>${top === me.uid ? '🏛️ ' : ''}${esc(dn(profile))}</b> ${titleOf(profile) ? `<span class="title-chip">${esc(titleOf(profile))}</span>` : ''}<div class="muted">${collegeOf(profile)?.name || '전공 미정'} ${yearLabel(pr)} · <b class="lv">Lv.${levelOf(profile)}</b></div></div><button class="btn ghost small" id="editAv">꾸미기</button></div>
+      <div style="flex:1"><b>${marks(me.uid)}${esc(dn(profile))}</b> ${titleOf(profile) ? `<span class="title-chip">${esc(titleOf(profile))}</span>` : ''}<div class="muted">${collegeOf(profile)?.name || '전공 미정'} ${yearLabel(pr)} · <b class="lv">Lv.${levelOf(profile)}</b></div></div><button class="btn ghost small" id="editAv">꾸미기</button></div>
     <div class="stats boxes">
       <div class="stat"><span>⚡ 행동력</span><b>${apNow(profile)}<small>/${apMax(profile)}</small></b><em>${wait ? `${Math.ceil(wait / 60e3)}분 뒤 +1` : '가득 찼어요'}</em></div>
       <div class="stat"><span>💵 지갑</span><b>${(profile.coins || 0).toLocaleString()}</b><em>코인</em></div>
@@ -431,6 +436,7 @@ function renderMe() {
     <div class="card"><h3>발전과제</h3><div class="achs">${ACHS.map(a => `<div class="${profile.ach?.[a.id] ? 'on' : ''}"><span>${profile.ach?.[a.id] ? a.icon : '🔒'}</span><div><b>${a.name}</b><small>${a.how}</small></div></div>`).join('')}</div></div>
     <div class="card"><div class="row"><h3 style="margin:0">오늘 출석</h3><button class="btn ${checked ? '' : 'gold'} small" id="checkin" ${checked ? 'disabled' : ''}>${checked ? '출석 완료' : '출석하고 200코인'}</button></div></div>
     <div class="card"><div class="row"><h3 style="margin:0">가방·창고</h3><button class="btn ghost small" id="bag">열어 보기</button></div></div>
+    <div class="card"><div class="row"><h3 style="margin:0">작품 소장 인증</h3><button class="btn ghost small" id="proof">${profile.proof ? '인증 완료' : '과제 하기'}</button></div><p class="muted" style="margin:8px 0 0">${profile.proof ? `📕 ${esc(profile.proof.work)} · ${esc(profile.proof.char)}` : '웹툰·웹소설·BL·19금 작품 캐릭터라면 작품을 가지고 있는지 인증해요.'}</p></div>
     <div class="card"><h3>랭킹</h3><div class="shop-tabs">${RANKS.map(r => `<button data-rk="${r[0]}" class="${r[0] === rankTab ? 'on' : ''}">${r[1]}</button>`).join('')}</div>
       <ol class="list rank">${ranking.map(({ u, v }) => `<li class="${u.uid === me.uid ? 'me-row' : ''}"><span style="flex:1">${u.uid === top ? '🏛️ ' : ''}${esc(dn(u))}${u.title ? ` <span class="title-chip">${esc(titleOf(u))}</span>` : ''}</span><b>${R[3](v)}</b></li>`).join('') || '<p class="muted" style="margin:0">아직 순위가 없어요.</p>'}</ol></div>
     <div class="card"><h3>칭호</h3>
@@ -444,6 +450,7 @@ function renderMe() {
     <button class="btn ghost wide" id="logout">로그아웃</button>
     ${api.mode === 'demo' ? '<p class="demo-note">체험 모드: 아직 서버 연결 전이라 이 기기에만 저장돼요.</p>' : ''}`;
   $$('[data-rk]').forEach(el => el.onclick = () => { rankTab = el.dataset.rk; renderMe(); });
+  $('#proof').onclick = () => social.openProof(ctx);
   $('#bag').onclick = () => campus.storage(ctx);
   $('#meAv').append(canvasFor(profile.avatar || {}, 2));
   $('#editAv').onclick = () => openEditor();

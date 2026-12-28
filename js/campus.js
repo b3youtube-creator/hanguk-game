@@ -1,10 +1,11 @@
 // 새 기획의 건물·활동: 알바, 스터디, 동아리, 괴담, 박물관, 취업센터 등
-import { scene, openShelf, openLibrary, openNotebook, openDorm, openMainHall } from './places.js';
+import { scene, openCafe, openShelf, openLibrary, openNotebook, openDorm, openMainHall } from './places.js';
 import { normalize } from './avatar.js';
 import { drawSpr, fillTile } from './furniture.js';
 import { ITEMS, PLACES } from './data.js';
 import { ACHS, collegeOf, dayN, today, apNow, progress, yearLabel, semGpa, gradChecks, THESIS_LEN } from './study.js';
 import { arcadeMenu } from './arcade.js';
+import { openDates, openElection, openStage, openStories, openDuels } from './social.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const dn = u => (u && (u.name || u.id)) || '?';
@@ -28,7 +29,6 @@ function choices(ctx, icon, title, text, opts, cb, sub = '') {
   const b = ctx.sheet(`${head(icon, title, sub)}<p class="act-text">${text}</p><div class="act-opts">${opts.map((o, i) => `<button class="btn ghost wide" data-o="${i}">${esc(o)}</button>`).join('')}</div>`);
   b.querySelectorAll('[data-o]').forEach(el => el.onclick = () => cb(+el.dataset.o));
 }
-export function soon(ctx, icon, title, text) { result(ctx, icon, `${title} 준비 중`, text); }
 
 // 가구 그림으로 꾸민 건물 안
 function room(ctx, { title, sub, wall, floor, props = [], spots, bar }) {
@@ -149,7 +149,7 @@ export function cafeSpots(ctx) {
   return [
     sp('카공하기', 4, 62, 34, 10, () => study(ctx, '💻', '카공', '창가 자리에 노트북을 펴고 공부해요.')),
     sp('알바', 58, 34, 32, 10, () => partTime(ctx, 'cafe')),
-    sp('과팅', 6, 82, 28, 8, () => soon(ctx, '💌', '과팅', '친구와 실제로 짝을 맞추는 기능이라 다음 업데이트에서 열려요.')),
+    sp('과팅', 6, 82, 28, 8, () => openDates(ctx, () => openCafe(ctx)), false),
   ];
 }
 export function openStore(ctx) {
@@ -210,7 +210,7 @@ export function openUnion(ctx) {
       sp('동아리방', 6, 50, 42, 14, () => club(ctx)),
       sp('오락실', 56, 48, 40, 13, () => arcadeMenu(ctx, () => openUnion(ctx)), false),
       sp('창고', 72, 26, 26, 12, () => storage(ctx)),
-      sp('총학 선거', 30, 12, 40, 10, () => soon(ctx, '🗳️', '총학 선거', '시즌이 열리면 후보 등록과 투표를 할 수 있어요. 다음 업데이트에서 만들게요.')),
+      sp('총학 선거', 30, 12, 40, 10, () => openElection(ctx, () => openUnion(ctx)), false),
       sp('주사위·가위바위보', 28, 74, 48, 8, () => choices(ctx, '🎲', '한 판 알바', '행동력 1로 한 판 겨뤄요. 져도 조금은 받아요.', ['🎲 주사위', '✊ 가위바위보'], i => i ? rps(ctx) : dice(ctx))),
     ],
   });
@@ -258,7 +258,7 @@ export function openAud(ctx) {
     props: [['lamp3', 50, 12, 1.6], ['frame9', 24, 24, 1.3], ['frame10', 76, 24, 1.3], ['desk3', 50, 46, 1.2], ['rug7', 50, 60, 1], ['chair1', 24, 72, 1.3], ['chair1', 40, 72, 1.3], ['chair1', 60, 72, 1.3], ['chair1', 76, 72, 1.3]],
     spots: [
       sp('특강 듣기', 28, 32, 44, 14, () => special(ctx)),
-      sp('캠퍼스 이야기', 24, 60, 52, 12, () => soon(ctx, '🏕️', '캠퍼스 이야기', '조별 과제와 MT예요. 여럿이 함께 하는 기능이라 다음 업데이트에서 열려요.')),
+      sp('캠퍼스 이야기', 24, 60, 52, 12, () => openStories(ctx, () => openAud(ctx)), false),
     ],
   });
 }
@@ -392,9 +392,10 @@ export function openGround(ctx) {
     },
     spots: [
       sp('한 바퀴 돌기', 28, 46, 44, 9, () => { if (!busy) { busy = true; me.a = 0; } }),
+      sp('친구 대전', 6, 32, 38, 8, () => openDuels(ctx, back), false),
       sp('게임하기', 6, 22, 38, 8, () => arcadeMenu(ctx, back), false),
       sp('잔디밭 가기', 56, 22, 38, 8, () => ctx.field(), false),
-      sp('공연', 32, 86, 36, 7, () => soon(ctx, '🎪', '공연', '축제 시즌이 열리면 무대를 볼 수 있어요. 다음 업데이트에서 만들게요.')),
+      sp('공연', 32, 86, 36, 7, () => openStage(ctx, back), false),
     ],
     actors: [me],
   });
