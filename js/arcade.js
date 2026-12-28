@@ -2,6 +2,7 @@
 import { draw as drawAvatar, normalize } from './avatar.js';
 import { puzzleMenu } from './games.js';
 import { dayN } from './study.js';
+import { openDuels } from './social.js';
 
 const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const PAID = 5; // 게임마다 하루에 코인을 받는 판 수
@@ -17,18 +18,21 @@ export function arcadeMenu(ctx, back = ctx.closeFull) {
   b.innerHTML = `<div class="ghead"><span class="gtitle">오락실</span><button class="icon-btn" data-x aria-label="닫기">✕</button></div>
     <p class="muted-w">행동력 없이 즐겨요. 게임마다 하루 ${PAID}판까지 코인을 받고, 그 뒤로도 계속 할 수 있어요.</p>
     <div class="arcade">${GAMES.map(g => `<button data-g="${g.id}"><span>${g.icon}</span><b>${g.name}</b><small>${g.desc}</small><em>최고 ${(p.best?.[g.id] || 0).toLocaleString()} · 오늘 ${Math.min(PAID, dayN(p, g.id))}/${PAID}</em></button>`).join('')}
+      <button data-duel><span>⚔️</span><b>친구 대전</b><small>친구와 겨루기</small><em>오목·점수 대결</em></button>
       <button data-g="puzzle"><span>🧩</span><b>캠퍼스 퍼즐</b><small>그림 조각 맞추기</small><em>300~800코인</em></button></div>`;
   b.querySelector('[data-x]').onclick = back;
+  b.querySelector('[data-duel]').onclick = () => openDuels(ctx, () => arcadeMenu(ctx, back));
   b.querySelectorAll('[data-g]').forEach(el => el.onclick = () => { const g = GAMES.find(x => x.id === el.dataset.g); g ? g.play(ctx, back) : puzzleMenu(ctx, back); });
 }
 // 게임 화면 틀. quit: 나갈 때 멈출 것
 function frame(ctx, title, info, back, quit = () => {}) {
   const b = ctx.openFull();
   b.innerHTML = `<div class="ghead"><span class="gtitle">${title}</span><button class="icon-btn" data-x aria-label="그만하기">✕</button></div><div class="qnum" data-info>${info}</div><div data-play class="play"></div>`;
-  b.querySelector('[data-x]').onclick = () => { quit(); arcadeMenu(ctx, back); };
+  b.querySelector('[data-x]').onclick = () => { quit(); ctx.duel ? ctx.duel(0) : arcadeMenu(ctx, back); };
   return { b, box: b.querySelector('[data-play]'), info: t => { const el = b.querySelector('[data-info]'); if (el) el.textContent = t; } };
 }
 async function finish(ctx, id, back, big, text, score, coins) {
+  if (ctx.duel) return ctx.duel(score); // 친구 대전 중이면 점수만 넘김
   const p = ctx.profile(), g = GAMES.find(x => x.id === id), pay = dayN(p, id) < PAID ? Math.round(coins / 10) * 10 : 0;
   await ctx.act({ coins: pay, inc: { [`cnt.${id}`]: 1 }, set: score > (p.best?.[id] || 0) ? { [`best.${id}`]: score } : {}, day: [id, 'game'] });
   const b = ctx.openFull();
@@ -89,7 +93,17 @@ function playCards(ctx, back) {
 }
 
 /* ---------- 오목 (컴퓨터) ---------- */
-const GN = 13, DIR = [[1, 0], [0, 1], [1, 1], [1, -1]];
+export const GN = 13;
+export function paintBoard(g, bd, last, sel) { // 780x780 오목판
+  const S = 60;
+  g.fillStyle = '#e3b878'; g.fillRect(0, 0, 780, 780); g.strokeStyle = '#7a5430'; g.lineWidth = 2;
+  for (let i = 0; i < GN; i++) { g.beginPath(); g.moveTo(30, 30 + i * S); g.lineTo(750, 30 + i * S); g.moveTo(30 + i * S, 30); g.lineTo(30 + i * S, 750); g.stroke(); }
+  bd.forEach((v, i) => { if (!v) return; const x = 30 + i % GN * S, y = 30 + (i / GN | 0) * S; g.fillStyle = v === 1 ? '#1d1d22' : '#fafafa'; g.beginPath(); g.arc(x, y, 26, 0, 7); g.fill(); if (last === i) { g.fillStyle = '#e5484d'; g.beginPath(); g.arc(x, y, 7, 0, 7); g.fill(); } });
+  if (sel != null) { g.strokeStyle = '#3a6ee8'; g.lineWidth = 5; g.beginPath(); g.arc(30 + sel % GN * S, 30 + (sel / GN | 0) * S, 24, 0, 7); g.stroke(); }
+}
+// 누른 자리의 칸 번호 (판 밖이면 -1)
+export const cellAt = (cv, e) => { const r = cv.getBoundingClientRect(), x = Math.floor((e.clientX - r.left) / r.width * GN), y = Math.floor((e.clientY - r.top) / r.height * GN); return x < 0 || y < 0 || x >= GN || y >= GN ? -1 : y * GN + x; };
+const DIR = [[1, 0], [0, 1], [1, 1], [1, -1]];
 const at = (bd, x, y) => x < 0 || y < 0 || x >= GN || y >= GN ? -1 : bd[y * GN + x];
 function run(bd, x, y, dx, dy, who) { // (x,y)에 who가 놓였다고 볼 때 이어진 수와 열린 끝
   let n = 1, open = 0;
@@ -111,16 +125,11 @@ function playGomok(ctx, back) {
   const bd = Array(GN * GN).fill(0); let turn = 1, last = null, sel = null, over = false, n = 0;
   const f = frame(ctx, '오목', '내 차례예요 (검은 돌)', back, () => { over = true; });
   f.box.innerHTML = '<canvas class="gomok" width="780" height="780"></canvas><button class="btn primary wide" data-put disabled>여기에 두기</button><p class="muted-w" style="text-align:center">자리를 누른 다음 버튼을 누르면 놓여요</p>';
-  const cv = f.box.querySelector('canvas'), g = cv.getContext('2d'), S = 60, put = f.box.querySelector('[data-put]');
-  const draw = () => {
-    g.fillStyle = '#e3b878'; g.fillRect(0, 0, 780, 780); g.strokeStyle = '#7a5430'; g.lineWidth = 2;
-    for (let i = 0; i < GN; i++) { g.beginPath(); g.moveTo(30, 30 + i * S); g.lineTo(750, 30 + i * S); g.moveTo(30 + i * S, 30); g.lineTo(30 + i * S, 750); g.stroke(); }
-    bd.forEach((v, i) => { if (!v) return; const x = 30 + i % GN * S, y = 30 + (i / GN | 0) * S; g.fillStyle = v === 1 ? '#1d1d22' : '#fafafa'; g.beginPath(); g.arc(x, y, 26, 0, 7); g.fill(); if (last === i) { g.fillStyle = '#e5484d'; g.beginPath(); g.arc(x, y, 7, 0, 7); g.fill(); } });
-    if (sel != null) { g.strokeStyle = '#3a6ee8'; g.lineWidth = 5; g.beginPath(); g.arc(30 + sel % GN * S, 30 + (sel / GN | 0) * S, 24, 0, 7); g.stroke(); }
-  };
+  const cv = f.box.querySelector('canvas'), g = cv.getContext('2d'), put = f.box.querySelector('[data-put]');
+  const draw = () => paintBoard(g, bd, last, sel);
   const place = (i, who) => { bd[i] = who; last = i; n++; sel = null; put.disabled = true; draw(); if (wins(bd, i % GN, i / GN | 0, who)) { over = true; setTimeout(() => cv.isConnected && end(who), 900); return true; } if (n === GN * GN) { over = true; end(0); return true; } return false; };
   const end = who => finish(ctx, 'gomok', back, who === 1 ? '승리' : who ? '패배' : '무승부', who === 1 ? '컴퓨터를 이겼어요!' : who ? '아깝다! 다시 겨뤄 봐요.' : '막상막하였어요.', (ctx.profile().best?.gomok || 0) + (who === 1 ? 1 : 0), who === 1 ? 1000 : who ? 150 : 400);
-  cv.onclick = e => { if (over || turn !== 1) return; const r = cv.getBoundingClientRect(), x = Math.floor((e.clientX - r.left) / r.width * GN), y = Math.floor((e.clientY - r.top) / r.height * GN), i = y * GN + x; if (x < 0 || y < 0 || x >= GN || y >= GN || bd[i]) return; sel = i; put.disabled = false; draw(); };
+  cv.onclick = e => { if (over || turn !== 1) return; const i = cellAt(cv, e); if (i < 0 || bd[i]) return; sel = i; put.disabled = false; draw(); };
   put.onclick = () => { if (over || turn !== 1 || sel == null) return; if (place(sel, 1)) return; turn = 2; f.info('컴퓨터가 생각 중…'); setTimeout(() => { if (over) return; const [x, y] = think(bd); if (place(y * GN + x, 2)) return; turn = 1; f.info('내 차례예요 (검은 돌)'); }, 450); };
   draw();
 }

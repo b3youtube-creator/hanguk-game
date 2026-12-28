@@ -152,6 +152,21 @@ export async function createFirebaseApi(config, emailDomain) {
       await b.commit();
     }),
     readChat: wrap(async cid => { await F.updateDoc(F.doc(db, 'chats', cid), { [`read.${me.uid}`]: now() }); }),
+    // 여럿이 함께 하는 것들(과팅·조별과제·대전·투표·공연·인증)의 문서 다루기
+    onCol(col, { mine, eq } = {}, cb) {
+      const w = [...(mine ? [F.where('members', 'array-contains', me.uid)] : []), ...Object.entries(eq || {}).map(([k, v]) => F.where(k, '==', v))];
+      const q = F.query(F.collection(db, col), ...(w.length ? w : [F.orderBy('at', 'desc'), F.limit(60)]));
+      return F.onSnapshot(q, s => cb(s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => b.at - a.at)), e => { console.error(e); cb([]); });
+    },
+    getOne: wrap(async (col, id) => { const d = await F.getDoc(F.doc(db, col, id)); return d.exists() ? { id, ...d.data() } : null; }),
+    addOne: wrap(async (col, data, id = rid() + rid()) => { await F.setDoc(F.doc(db, col, id), data); return id; }),
+    // 지금 값을 보고 바꿈. fn이 null을 주면 그대로 두고 false
+    editOne: wrap(async (col, id, fn) => F.runTransaction(db, async tx => {
+      const ref = F.doc(db, col, id), s = await tx.get(ref), patch = s.exists() ? fn(s.data()) : null;
+      if (patch) tx.update(ref, patch);
+      return !!patch;
+    })),
+    delOne: wrap(async (col, id) => { await F.deleteDoc(F.doc(db, col, id)); }),
     leaveField: async () => { try { await F.deleteDoc(F.doc(db, 'field', me.uid)); } catch (e) { console.warn(e); } },
     onField(cb) {
       return F.onSnapshot(F.collection(db, 'field'), s => cb(s.docs.map(d => ({ uid: d.id, at: d.data().at ? ms(d.data().at) : Date.now() }))), e => { console.error(e); cb([]); });

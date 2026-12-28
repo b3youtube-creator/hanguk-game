@@ -97,6 +97,12 @@ export function createLocalApi() {
       ((S.msgs = S.msgs || {})[cid] = S.msgs[cid] || []).push({ id: 'g' + at.toString(36) + Math.random().toString(36).slice(2, 5), uid: uidOf(), text, at }); save();
     },
     async readChat(cid) { const c = (S.chats || {})[cid]; if (c) { c.read = { ...c.read, [uidOf()]: Date.now() }; save(); } },
+    // 여럿이 함께 하는 것들(과팅·조별과제·대전·투표·공연·인증)의 문서 다루기. 경로 이름은 Firestore와 같음
+    onCol(col, { mine, eq } = {}, cb) { return sub(() => cb(Object.entries((S.soc || {})[col] || {}).map(([id, d]) => ({ id, ...clone(d) })).filter(d => (!mine || d.members?.includes(uidOf())) && Object.entries(eq || {}).every(([k, v]) => d[k] === v)).sort((a, b) => b.at - a.at).slice(0, 60))); },
+    async getOne(col, id) { const d = (S.soc || {})[col]?.[id]; return d ? { id, ...clone(d) } : null; },
+    async addOne(col, data, id = Date.now().toString(36) + Math.random().toString(36).slice(2, 8)) { S.soc = S.soc || {}; (S.soc[col] = S.soc[col] || {})[id] = clone(data); save(); return id; },
+    async editOne(col, id, fn) { const d = (S.soc || {})[col]?.[id]; if (!d) return false; const patch = fn(clone(d)); if (!patch) return false; put(d, patch); save(); return true; },
+    async delOne(col, id) { if ((S.soc || {})[col]) { delete S.soc[col][id]; save(); } },
     async leaveField() { if (S.field) { delete S.field[uidOf()]; save(); } },
     onField(cb) { return sub(() => cb(Object.entries(S.field || {}).map(([uid, at]) => ({ uid, at })))); },
     async sendFieldChat({ text, name }) { (S.fieldChat = S.fieldChat || []).push({ id: 'c' + Date.now().toString(36), uid: uidOf(), name, text, at: Date.now() }); S.fieldChat = S.fieldChat.slice(-30); save(); },
