@@ -7,6 +7,7 @@ import { COLLEGES, collegeOf, ALL_COURSES, courseById, progress, yearLabel, upgr
 import * as campus from './campus.js';
 import { createHantime } from './hantime.js';
 import * as social from './social.js';
+import { advanceSummary, openAdvance } from './advance.js';
 import { OPTIONS, LABELS, PICK, normalize, randomAvatar, canvasFor, draw as drawAvatar, W as AW, H as AH } from './avatar.js';
 import { openFieldScene } from './field.js';
 import { openMainHall, openLibrary, openCafe, openDorm, openClassroom, openHomework, openOffice, openShelf, openNotebook, pickRoom, capOf, decorate, openRoom, myRoomCanvas } from './places.js';
@@ -438,7 +439,7 @@ function renderMe() {
     <div class="card"><div class="row"><h3 style="margin:0">내 학점</h3><span><b class="gpa">${pr.gpa.toFixed(2)}</b> <span class="muted">/ 4.5</span></span></div>
       <div class="bar" style="margin:10px 0 6px"><i style="width:${pr.gpa / 4.5 * 100}%"></i></div><small class="muted">${pr.credits}학점 이수 · ${pr.semDone}/8학기 완료</small>
       <div class="chips stat-row"><span>📖 지식 ${st.know || 0}</span><span>🤝 인맥 ${st.net || 0}</span><span>🍀 운 ${st.luck || 0}</span></div></div>
-    <div class="card"><h3>발전과제</h3><div class="achs">${ACHS.map(a => `<div class="${profile.ach?.[a.id] ? 'on' : ''}"><span>${profile.ach?.[a.id] ? a.icon : '🔒'}</span><div><b>${a.name}</b><small>${a.how}</small></div></div>`).join('')}</div></div>
+    <div class="card"><h3>발전과제</h3>${advanceSummary(profile)}</div>
     <div class="card"><div class="row"><h3 style="margin:0">오늘 출석</h3><button class="btn ${checked ? '' : 'gold'} small" id="checkin" ${checked ? 'disabled' : ''}>${checked ? '출석 완료' : '출석하고 200코인'}</button></div></div>
     <div class="card"><div class="row"><h3 style="margin:0">가방·창고</h3><button class="btn ghost small" id="bag">열어 보기</button></div></div>
     <div class="card"><div class="row"><h3 style="margin:0">작품 소장 인증</h3><button class="btn ghost small" id="proof">${profile.proof ? '인증 완료' : '과제 하기'}</button></div><p class="muted" style="margin:8px 0 0">${profile.proof ? `📕 ${esc(profile.proof.work)} · ${esc(profile.proof.char)}` : '웹툰·웹소설·BL·19금 작품 캐릭터라면 작품을 가지고 있는지 인증해요.'}</p></div>
@@ -455,6 +456,7 @@ function renderMe() {
     <button class="btn ghost wide" id="logout">로그아웃</button>
     ${api.mode === 'demo' ? '<p class="demo-note">체험 모드: 아직 서버 연결 전이라 이 기기에만 저장돼요.</p>' : ''}`;
   $$('[data-rk]').forEach(el => el.onclick = () => { rankTab = el.dataset.rk; renderMe(); });
+  $$('[data-adv]').forEach(el => el.onclick = () => openAdvance(ctx, el.dataset.adv));
   $('#proof').onclick = () => social.openProof(ctx);
   $('#bag').onclick = () => campus.storage(ctx);
   $('#meAv').append(canvasFor(profile.avatar || {}, 2));

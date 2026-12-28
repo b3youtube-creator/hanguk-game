@@ -7,6 +7,7 @@
 - `js/config.js`: Firebase 설정. 비어 있으면 체험 모드(이 기기에만 저장)
 - `js/data.js`: 퀴즈 문제, 상점 아이템, 교양 강의, 캠퍼스 건물 위치
 - `js/study.js`: 전공·8학기·성적·행동력·레벨·발전과제·졸업 규칙
+- `js/advance.js`: 발전과제 창(쉬움·보통·어려움 탭). 과제를 새로 만들면 `LEVELS` 표에 난이도를 적기
 - `js/campus.js`: 건물 안 활동 (알바, 괴담, 박물관, 취업센터 등), `js/arcade.js`: 오락실 게임
 - `js/bait.js`: 자유게시판에 사흘마다 올라오는 소문 글
 - `firestore.rules`: Firebase 콘솔 → Firestore → 규칙에 붙여 넣을 보안 규칙
