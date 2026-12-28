@@ -1,7 +1,7 @@
 // 장소 내부: 본관, 도서관, 카페, 기숙사
 import { draw as drawAvatar, normalize, H as AH } from './avatar.js';
 import { courseFacts, BOOKS, SUBJECT_NAMES, DORM, WALLS, FLOORS, BEDS, DESKS, ITEMS, DAYS } from './data.js';
-import { ALL_COURSES, courseById, coursesFor, progress, yearLabel, letter, gradeOf, examPoints, collegeOf, levelOf, MAX_CREDIT, MIN_CREDIT, SEMS, semGpa } from './study.js';
+import { ALL_COURSES, courseById, coursesFor, progress, yearLabel, letter, gradeOf, examPoints, collegeOf, levelOf, MAX_CREDIT, MIN_CREDIT, SEMS, semGpa, creditBlock } from './study.js';
 import * as campus from './campus.js';
 import { drawSpr, size, sprHTML, fillTile } from './furniture.js';
 const TILE = 2.4; // 바닥 타일 1칸(픽셀)당 크기
@@ -677,12 +677,14 @@ function yearGate(pr, maxYear) {
 // 수강 신청 목록 (강의실·시간표에서 같이 씀)
 export function enrollHTML(ctx) {
   const pf = ctx.profile(), st = pf.courses || {}, g = pf.grades || {}, pr = progress(pf, ctx.settings().maxYear);
-  return coursesFor(pf, pr.sem).map(c => {
+  const row = c => {
     const on = st[c.id] === 'enrolled' || g[c.id] !== undefined, started = pf.hw?.[c.id] || pf.att?.[c.id];
     const right = g[c.id] !== undefined ? `<span class="tag">${letter(g[c.id])}</span>` : on ? `<span class="tag">수강 중</span>${started ? '' : `<button class="btn ghost small" data-drop="${c.id}">빼기</button>`}`
-      : pr.load + c.credit > MAX_CREDIT ? '<span class="muted" style="font-size:12px">학점 초과</span>' : `<button class="btn ghost small" data-enroll="${c.id}">신청</button>`;
-    return courseLine(c, right, c.must ? '<i class="must">필수 교양</i>' : c.major ? '전공' : '선택 교양');
-  }).join('');
+      : creditBlock(pf, pr, c) ? `<span class="muted" style="font-size:12px">${pr.load + c.credit > MAX_CREDIT ? '학점 초과' : '필수 먼저'}</span>` : `<button class="btn ghost small" data-enroll="${c.id}">신청</button>`;
+    return courseLine(c, right, c.must ? '<i class="must">필수</i>' : '');
+  };
+  const all = coursesFor(pf, pr.sem), part = (t, l) => l.length ? `<h4 class="en-h">${t} <small>${l.length}과목</small></h4>${l.map(row).join('')}` : '';
+  return part('교양', all.filter(c => !c.major)) + part(`${collegeOf(pf)?.name || ''} 전공`, all.filter(c => c.major));
 }
 export function bindEnroll(ctx, b, done) {
   const go = (attr, v, msg) => b.querySelectorAll(`[data-${attr}]`).forEach(el => el.onclick = async () => { el.disabled = true; if (await ctx.act({ set: { [`courses.${el.dataset[attr]}`]: v } })) { ctx.toast(msg); done(); } });
