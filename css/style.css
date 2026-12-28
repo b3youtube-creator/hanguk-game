@@ -67,6 +67,8 @@ h1,h2,h3{margin:0;line-height:1.15}
 .view.show{display:block}
 
 .campus-scroll{position:absolute;inset:0;overflow-x:hidden;overflow-y:auto;scrollbar-width:none;background:linear-gradient(#5a9ae8 50%,#5f8f45 50%);cursor:grab;overscroll-behavior:none;-webkit-overflow-scrolling:auto;display:flex;flex-direction:column;container-type:size}
+.campus-scroll[data-sky=dusk]{background:linear-gradient(#8a6a9e 50%,#4a5a2c 50%)}
+.campus-scroll[data-sky=night]{background:linear-gradient(#0b1a4a 50%,#1c3a3c 50%)}
 .campus-scroll.drag{cursor:grabbing}
 .campus-scroll::-webkit-scrollbar{display:none}
 .campus{position:relative;width:max(100%,100cqh * 1.1 * 796 / 1976);aspect-ratio:796/1976;margin-top:auto;flex:none;align-self:center}
@@ -78,7 +80,7 @@ h1,h2,h3{margin:0;line-height:1.15}
 .campus .pin{position:absolute;margin:0;translate:-50% -50%}
 .spot:nth-child(2n) .pin{animation-delay:-1.3s}
 @keyframes float{50%{transform:translateY(-4px)}}
-.tap-hint{position:absolute;bottom:10px;left:0;right:0;text-align:center;margin:0;font-size:13px;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.5);pointer-events:none}
+.tap-hint{position:absolute;z-index:4;bottom:10px;left:0;right:0;text-align:center;margin:0;font-size:13px;font-weight:700;color:#fff;text-shadow:0 0 3px rgba(0,0,0,.75),0 1px 6px rgba(0,0,0,.7);pointer-events:none}
 
 .tabbar{display:grid;grid-template-columns:repeat(3,1fr);height:calc(var(--tabh) + var(--safe-b));padding-bottom:var(--safe-b);background:rgba(255,255,255,.96);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:1px solid rgba(0,0,0,.06);position:relative;z-index:20}
 .tabbar button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;font-weight:600;color:#9aa1b2}
@@ -393,12 +395,8 @@ select option{color:#1d2433;background:#fff}
 .hud.plain{position:static;padding:calc(12px + var(--safe-t)) 12px 8px;background:var(--bg)}
 .hud.plain .hud-me,.hud.plain .ap-chip,.hud.plain .coin-chip{box-shadow:none}
 .hud.plain~#views .me{padding-top:6px}
-.all-places{position:absolute;z-index:4;left:50%;transform:translateX(-50%);bottom:12px;height:44px;padding:0 20px;border-radius:999px;background:var(--ink);color:#fff;font-weight:700;font-size:14px;box-shadow:0 4px 14px rgba(0,0,0,.3)}
 .haunted .pin{border-color:#5b3a86;background:#2a1d3d;color:#fff}
-.haunted .pin::before,.all-places.haunted::before{content:"👁️ "}
-.place-list{display:grid;gap:6px;margin-top:12px}
-.place-list button{display:flex;gap:12px;align-items:center;text-align:left;background:var(--bg);border-radius:12px;padding:10px 12px}
-.place-list span{font-size:24px;width:32px;text-align:center;flex:none}.place-list b{display:block;font-size:15px}.place-list small{font-size:12px;color:var(--sub)}
+.haunted .pin::before{content:"👁️ "}
 .sheet-h{font-size:15px;margin:18px 0 8px}
 .act-head{display:flex;gap:12px;align-items:center;margin:0 36px 12px 0}.act-head h2{margin:0}
 .act-ic{font-size:30px;width:52px;height:52px;border-radius:14px;background:var(--blue2);display:grid;place-items:center;flex:none}

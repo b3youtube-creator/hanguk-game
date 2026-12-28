@@ -5,9 +5,17 @@ export const APP_NAME = '한국대학교';
 export const COMMUNITY_NAME = '한대타임'; // 커뮤니티 앱 이름 (바꾸려면 여기만 고치면 됨)
 export const CURRENCY = '코인';
 
+// 시간대별 캠퍼스 그림. 그림마다 건물 높이가 조금씩 달라서 이름표를 '세로 위치 × k + d' 로 맞춤
+export const SKIES = {
+  day:   { src: 'assets/campus-v4.jpg',       k: 1,     d: 0 },
+  dusk:  { src: 'assets/campus-v4-dusk.jpg',  k: 1.014, d: .35 },
+  night: { src: 'assets/campus-v4-night.jpg', k: 1,     d: .3 },
+};
+// 새벽 4~7시와 저녁 5~7시는 노을, 저녁 7시~새벽 4시는 밤, 나머지는 낮
+export const skyAt = h => h >= 19 || h < 4 ? 'night' : h < 7 || h >= 17 ? 'dusk' : 'day';
 // 캠퍼스 그림 위 터치 영역 (그림 크기 대비 %)
 export const MAP = { w: 796, h: 1976 };
-// x·y·w·h 는 누르는 영역, px·py 는 이름표 가운데 위치. 있으면 캠퍼스 그림 위에 이름표가 붙고, 없으면 '건물 전체 보기'에서 들어감
+// x·y·w·h 는 누르는 영역, px·py 는 이름표 가운데 위치
 export const PLACES = [
   { id: 'main',    name: '본관',     icon: '🏛️', x: 27.4, y: 14.4, w: 47, h: 10.4, px: 51.9, py: 15.2, desc: '강의·과제·시험, 교수 면담, 장학금, 논문' },
   { id: 'eng',     name: '공학관',   icon: '⚙️', x: 66, y: 29.9, w: 34, h: 10.1, px: 83, py: 31, desc: '실험, 코딩, 캡스톤' },
@@ -22,8 +30,8 @@ export const PLACES = [
   { id: 'library', name: '도서관',   icon: '📚', x: 0, y: 67.1, w: 30.8, h: 11.9, px: 25.4, py: 74.3, desc: '책 대여, 스터디, 퀴즈, 교내 근로' },
   { id: 'field',   name: '잔디밭',   icon: '🌿', x: 7.5, y: 84, w: 37.1, h: 13.4, px: 25.8, py: 91.7, desc: '지금 접속한 친구들과 채팅해요' },
   { id: 'notice',  name: '공지',     icon: '📌', x: 78.5, y: 71.1, w: 15.1, h: 6.6, px: 84, py: 76.4, desc: '오늘의 미션, 공지, 모금함', thumb: 'assets/notice.svg' },
-  { id: 'gym',     name: '체육관',   icon: '🏋️', desc: '헬스로 최대 행동력을 늘려요' },
-  { id: 'clinic',  name: '보건실',   icon: '🩹', desc: '누워서 행동력을 회복해요' },
+  { id: 'gym',     name: '체육관',   icon: '🏋️', x: 1.3, y: 13.4, w: 25.8, h: 6, px: 10.7, py: 15.6, desc: '헬스로 최대 행동력을 늘려요' },
+  { id: 'clinic',  name: '보건실',   icon: '🩹', x: 75.4, y: 14.3, w: 24.6, h: 5.5, px: 89.8, py: 15.6, desc: '누워서 행동력을 회복해요' },
 ];
 
 export const ITEMS = [
