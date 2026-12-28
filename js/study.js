@@ -1,0 +1,133 @@
+// 학업·성장 규칙: 전공, 8학기, 성적, 행동력, 레벨, 발전과제 (화면 없이 계산만)
+import { COURSES as BASE } from './data.js';
+
+/* ---------- 전공(단과대)과 강의 ---------- */
+export const COLLEGES = [
+  { id: 'hum', name: '인문대', icon: '📚', desc: '문학·철학·언어', prof: '서문학 교수' },
+  { id: 'eng', name: '공대',   icon: '⚙️', desc: '컴퓨터·전기·기계', prof: '공회로 교수' },
+  { id: 'pe',  name: '체대',   icon: '🏅', desc: '스포츠·건강', prof: '강체력 교수' },
+  { id: 'art', name: '미대',   icon: '🎨', desc: '회화·디자인', prof: '한채색 교수' },
+  { id: 'mus', name: '음대',   icon: '🎼', desc: '작곡·연주', prof: '유선율 교수' },
+];
+export const collegeOf = p => COLLEGES.find(c => c.id === p?.major);
+const MAJOR_NAMES = {
+  hum: ['문학의 이해', '철학 입문', '언어와 인간', '한국 현대시', '고전 문학사', '논리와 사고', '서양 철학사', '소설 창작', '음운론', '동양 고전', '비평의 이해', '번역 연습', '현대 소설론', '윤리학', '국어 의미론', '희곡 읽기', '문예 사조', '글과 매체', '시 창작 세미나', '비교 문학', '언어 철학', '인문학 특강', '출판 기획', '인문 졸업 세미나'],
+  eng: ['프로그래밍 기초', '공학 수학', '일반 물리', '회로의 기초', '자료 구조', '정역학', '컴퓨터 구조', '전자기학', '재료 공학', '알고리즘', '열역학', '신호와 시스템', '운영 체제', '제어 공학', '구조 설계', '데이터베이스', '로봇 공학', '통신 이론', '인공지능 개론', '반도체 공학', '시스템 설계', '소프트웨어 공학', '산업 안전', '공학 졸업 설계'],
+  pe: ['스포츠 입문', '기초 체력', '구기 종목', '육상', '운동 생리학', '수영', '스포츠 심리학', '체조', '트레이닝 방법론', '스포츠 영양학', '무도', '운동 역학', '농구 지도법', '스포츠 의학', '레저 스포츠', '축구 지도법', '체육 교육론', '경기 분석', '코칭 실습', '스포츠 마케팅', '재활 운동', '심판 실습', '대회 운영', '체육 졸업 실기'],
+  art: ['기초 드로잉', '색채학', '조형의 이해', '수채화', '서양 미술사', '소조', '유화', '한국 미술사', '판화', '타이포그래피', '인체 드로잉', '사진', '현대 미술론', '일러스트레이션', '도예', '브랜드 디자인', '영상 디자인', '전시 기획', '미디어 아트', '공간 디자인', '작품 연구', '비평과 전시', '포트폴리오', '미술 졸업 작품'],
+  mus: ['음악 이론', '시창 청음', '합창', '화성학 기초', '서양 음악사', '피아노 실기', '국악의 이해', '대위법', '합주', '작곡 기초', '음악 분석', '실내악', '관현악법', '지휘법', '대중음악론', '즉흥 연주', '음향학', '오페라 읽기', '작곡 실습', '음악 교육론', '공연 기획', '녹음과 편집', '연주 세미나', '음악 졸업 연주'],
+};
+const M_COLOR = ['#9db7f5', '#b9a7ee', '#8fd3c8'];
+// 교양: 학년마다 4과목 → 1학기 2개, 2학기 2개. 1~2학년은 필수 교양
+const LIB = BASE.map(c => { const i = BASE.filter(x => x.year === c.year).indexOf(c); return { ...c, sem: (c.year - 1) * 2 + (i < 2 ? 1 : 2), must: c.year <= 2 }; });
+const hit = (a, b) => a.day === b.day && a.start < b.start + b.len && b.start < a.start + a.len;
+// 전공: 학기마다 3과목(2학점). 교양과 시간이 겹치지 않게 빈자리에 넣음
+const MAJORS = COLLEGES.flatMap(col => MAJOR_NAMES[col.id].map((name, i) => ({ col: col.id, name, i })).reduce((out, { name, i }) => {
+  const sem = (i / 3 | 0) + 1, taken = [...LIB.filter(c => c.sem === sem), ...out.filter(c => c.sem === sem)];
+  const c = { id: `${col.id}${sem}${'abc'[i % 3]}`, sem, year: Math.ceil(sem / 2), name, credit: 2, len: 2, subject: col.id, major: col.id, color: M_COLOR[i % 3] };
+  for (let k = 0; k < 35; k++) { const day = (i * 2 + 1 + k) % 5, start = [10, 13, 15, 9, 12, 16, 11][(i + (k / 5 | 0)) % 7]; const t = { ...c, day, start }; if (!taken.some(x => hit(x, t))) { out.push(t); break; } }
+  return out;
+}, []));
+export const ALL_COURSES = [...LIB, ...MAJORS];
+export const courseById = id => ALL_COURSES.find(c => c.id === id);
+export const coursesFor = (p, sem) => ALL_COURSES.filter(c => c.sem === sem && (!c.major || c.major === p?.major));
+export const MAX_CREDIT = 10, MIN_CREDIT = 8, SEMS = 8;
+
+/* ---------- 성적 ---------- */
+const GRADES = [[95, 'A+', 4.5], [90, 'A0', 4], [85, 'B+', 3.5], [80, 'B0', 3], [75, 'C+', 2.5], [70, 'C0', 2], [65, 'D+', 1.5], [60, 'D0', 1], [0, 'F', 0]];
+export const letter = g => (GRADES.find(x => x[2] === g) || GRADES[8])[1];
+// 시험 5문제(문제당 14점) + 과제 10점 + 출석 2번(10점씩) = 100점
+export const examPoints = (right, att = 0) => right * 14 + 10 + Math.min(2, att) * 10;
+export const gradeOf = pts => GRADES.find(x => pts >= x[0])[2];
+
+/* ---------- 예전 기록을 새 규칙으로 ---------- */
+export const COIN_SCALE = 10;
+// 예전 방식(학년별 4과목 이수)으로 하던 친구 → 새 방식. 한 번만 실행되고 예전 값(courses)은 그대로 둠
+export function upgradePatch(p) {
+  if (!p || p.v2) return null;
+  const st = p.courses || {}, grades = {};
+  for (const c of LIB) if (st[c.id] === 'passed') grades[c.id] = 4;
+  let semDone = 0;
+  while (semDone < SEMS && LIB.filter(c => c.sem === semDone + 1).every(c => grades[c.id] !== undefined)) semDone++;
+  return { v2: true, coins: (p.coins || 0) * COIN_SCALE, grades, semDone };
+}
+const view = p => p?.v2 ? p : { ...p, ...upgradePatch(p || {}) };
+
+/* ---------- 지금 상태 ---------- */
+export function progress(profile, maxYear = 1) {
+  const p = view(profile), g = p.grades || {}, st = p.courses || {}, semDone = p.semDone || 0;
+  const graded = ALL_COURSES.filter(c => g[c.id] !== undefined);
+  const sum = graded.reduce((s, c) => s + c.credit, 0);
+  const gpa = sum ? graded.reduce((s, c) => s + c.credit * g[c.id], 0) / sum : 0;
+  const finished = semDone >= SEMS, sem = Math.min(semDone + 1, SEMS), year = Math.ceil(sem / 2);
+  const taking = ALL_COURSES.filter(c => c.sem === sem && !finished && (st[c.id] === 'enrolled' || g[c.id] !== undefined));
+  const load = taking.reduce((s, c) => s + c.credit, 0);
+  return {
+    sem, year, half: sem % 2 ? 1 : 2, semDone, finished, graduated: !!p.graduated, locked: !finished && year > maxYear,
+    credits: graded.filter(c => g[c.id] > 0).reduce((s, c) => s + c.credit, 0), total: MAX_CREDIT * SEMS, gpa,
+    taking, load, canFinish: !finished && load >= MIN_CREDIT && taking.every(c => g[c.id] !== undefined) && coursesFor(p, sem).filter(c => c.must).every(c => g[c.id] !== undefined),
+  };
+}
+export const yearLabel = pr => pr.graduated ? '졸업생' : pr.finished ? '졸업 준비' : `${pr.year}학년 ${pr.half}학기`;
+export const semGpa = (p, sem) => { const g = p?.grades || {}, cs = ALL_COURSES.filter(c => c.sem === sem && g[c.id] !== undefined), s = cs.reduce((a, c) => a + c.credit, 0); return s ? cs.reduce((a, c) => a + c.credit * g[c.id], 0) / s : 0; };
+
+/* ---------- 행동력 ---------- */
+export const AP_MS = 30 * 60e3; // 30분에 1씩 회복
+export const apMax = p => 10 + Math.min(5, Math.floor((p?.cnt?.gym || 0) / 5)); // 헬스 5번마다 +1 (최대 +5)
+export function apNow(p, now = Date.now()) {
+  const max = apMax(p), a = p?.ap;
+  if (!a) return max;
+  return a.v >= max ? a.v : Math.min(max, a.v + Math.max(0, Math.floor((now - a.at) / AP_MS)));
+}
+// 행동력을 n만큼 바꾼 새 값 (회복 중이던 시간은 이어짐)
+export function apChange(p, n, now = Date.now()) {
+  const max = apMax(p), cur = apNow(p, now), a = p?.ap;
+  const at = !a || cur >= max ? now : a.at + Math.floor((now - a.at) / AP_MS) * AP_MS;
+  return { v: Math.max(0, n > 0 ? Math.max(cur, Math.min(max, cur + n)) : cur + n), at };
+}
+export const apWait = (p, now = Date.now()) => apNow(p, now) >= apMax(p) ? 0 : AP_MS - ((now - p.ap.at) % AP_MS);
+
+/* ---------- 하루 횟수 ---------- */
+export const today = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+export const dayN = (p, k) => p?.day?.d === today() ? (p.day.k?.[k] || 0) : 0;
+
+/* ---------- 발전과제 (달성하면 트로피를 얻고, 트로피는 박물관에 기증 가능) ---------- */
+const n = (p, k) => p.cnt?.[k] || 0;
+export const ACHS = [
+  { id: 'first',   name: '첫 등교',          how: '캐릭터와 전공 정하기',      icon: '🎒', ok: p => p.major && p.avatar },
+  { id: 'sem1',    name: '첫 학기 완주',      how: '한 학기 마치기',            icon: '📗', ok: p => (p.semDone || 0) >= 1 },
+  { id: 'sem4',    name: '반환점',            how: '2학년까지 마치기',          icon: '📘', ok: p => (p.semDone || 0) >= 4 },
+  { id: 'sem8',    name: '8학기 완주',        how: '8학기 모두 마치기',         icon: '📙', ok: p => (p.semDone || 0) >= 8 },
+  { id: 'aplus',   name: 'A+ 사냥꾼',         how: 'A+ 5개 받기',               icon: '💯', ok: p => Object.values(p.grades || {}).filter(g => g === 4.5).length >= 5 },
+  { id: 'schol',   name: '장학생',            how: '장학금 받기',               icon: '🏅', ok: p => Object.keys(p.schol || {}).length > 0 },
+  { id: 'work10',  name: '알바 고수',         how: '알바 10번 하기',            icon: '🧹', ok: p => n(p, 'work') >= 10 },
+  { id: 'night',   name: '야간 근무',         how: '야간 알바 하기',            icon: '🌃', ok: p => n(p, 'night') >= 1 },
+  { id: 'quiz10',  name: '척척박사',          how: '퀴즈 만점 10번',            icon: '🧠', ok: p => n(p, 'perfect') >= 10 },
+  { id: 'eclass7', name: '성실한 학생',       how: '이클래스 퀴즈 7일 풀기',    icon: '💻', ok: p => n(p, 'eclass') >= 7 },
+  { id: 'club',    name: '동아리 사람',       how: '동아리 활동 5번',           icon: '🎸', ok: p => n(p, 'club') >= 5 },
+  { id: 'caps',    name: '캡스톤 완성',       how: '캡스톤 5단계 끝내기',       icon: '🤖', ok: p => n(p, 'cap') >= 5 },
+  { id: 'gym10',   name: '득근',              how: '헬스 10번',                 icon: '💪', ok: p => n(p, 'gym') >= 10 },
+  { id: 'net20',   name: '인싸',              how: '인맥 20 만들기',            icon: '🤝', ok: p => (p.stat?.net || 0) >= 20 },
+  { id: 'ghost5',  name: '괴담 수집가',       how: '괴담에서 5번 살아남기',     icon: '👁️', ok: p => n(p, 'ghostWin') >= 5 },
+  { id: 'fund',    name: '기부 천사',         how: '모금함에 10,000코인 넣기',  icon: '💝', ok: p => (p.fund || 0) >= 10000 },
+  { id: 'arcade',  name: '오락실 단골',       how: '게임 5종류 모두 해 보기',   icon: '🕹️', ok: p => ['g2048', 'gcard', 'gomok', 'gcross', 'gmole'].every(k => n(p, k) > 0) },
+  { id: 'egg3',    name: '비밀을 아는 자',    how: '숨은 칭호 3개 찾기',        icon: '🥚', ok: p => ['t_grass', 't_bite', 't_sushi'].every(t => (p.owned || []).includes(t)) },
+  { id: 'intern',  name: '인턴 경험',         how: '인턴 3번 하기',             icon: '💼', ok: p => n(p, 'intern') >= 3 },
+  { id: 'grad',    name: '빛나는 졸업장',     how: '졸업하기',                  icon: '🎓', ok: p => !!p.graduated },
+];
+export const achCount = p => Object.keys(p?.ach || {}).length;
+// 레벨: 학기 2점 + 발전과제 1점, 4점마다 1레벨 (모두 채우면 Lv.10)
+export const levelOf = p => Math.min(10, 1 + Math.floor(((view(p).semDone || 0) * 2 + achCount(p)) / 4));
+
+/* ---------- 졸업 ---------- */
+export const THESIS_LEN = 5000, GRAD_GPA = 3.3, GRAD_ACH = 10;
+export function gradChecks(p) {
+  const pr = progress(p, 4);
+  return [
+    { ok: pr.finished, t: '8학기 수강', now: `${pr.semDone} / 8학기` },
+    { ok: pr.gpa >= GRAD_GPA, t: `평점 ${GRAD_GPA} 이상`, now: pr.gpa.toFixed(2) },
+    { ok: !!p.thesis, t: `논문 ${THESIS_LEN.toLocaleString()}자 제출`, now: p.thesis ? '제출함' : '미제출' },
+    { ok: achCount(p) >= GRAD_ACH, t: `발전과제 ${GRAD_ACH}개 이상`, now: `${achCount(p)}개` },
+    { ok: !!p.interview, t: '취업센터 면접 통과', now: p.interview ? '통과' : '아직' },
+  ];
+}

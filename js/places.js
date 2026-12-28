@@ -1,6 +1,8 @@
 // 장소 내부: 본관, 도서관, 카페, 기숙사
 import { draw as drawAvatar, normalize, H as AH } from './avatar.js';
-import { COURSES, QUIZ, BOOKS, SUBJECT_NAMES, DORM, WALLS, FLOORS, BEDS, DESKS, ITEMS, DAYS } from './data.js';
+import { courseFacts, BOOKS, SUBJECT_NAMES, DORM, WALLS, FLOORS, BEDS, DESKS, ITEMS, DAYS } from './data.js';
+import { ALL_COURSES, courseById, coursesFor, progress, yearLabel, letter, gradeOf, examPoints, collegeOf, levelOf, MAX_CREDIT, MIN_CREDIT, SEMS, semGpa } from './study.js';
+import * as campus from './campus.js';
 import { drawSpr, size, sprHTML, fillTile } from './furniture.js';
 const TILE = 2.4; // 바닥 타일 1칸(픽셀)당 크기
 
@@ -8,20 +10,8 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const dn = u => (u && (u.name || u.id)) || '?';
 const itemById = id => ITEMS.find(i => i.id === id);
 
-/* ---------- 학년 진행 ---------- */
-export function progress(profile, maxYear = 1) {
-  const st = profile?.courses || {};
-  let year = 1;
-  while (year <= 4 && COURSES.filter(c => c.year === year).every(c => st[c.id] === 'passed')) year++;
-  const graduated = year > 4;
-  const locked = !graduated && year > maxYear; // 관리자가 다음 학년을 아직 안 열었음
-  const credits = COURSES.filter(c => st[c.id] === 'passed').reduce((s, c) => s + c.credit, 0);
-  return { year: Math.min(year, 4), graduated, locked, credits, total: COURSES.reduce((s, c) => s + c.credit, 0) };
-}
-export const yearLabel = pr => pr.graduated ? '졸업' : `${pr.year}학년`;
-
 /* ---------- 장면 공통 ---------- */
-function scene(ctx, { title, sub, paint, spots, actors = [], back, bg, bar, world, tick }) {
+export function scene(ctx, { title, sub, paint, spots, actors = [], back, bg, bar, world, tick }) {
   // world: 손가락으로 끌어서 둘러보는 넓은 그림 {w, h, focus:{x,y}}. paint·actors 좌표는 world 단위
   // bar: 아래 한 줄 버튼 [{label, on, go}]
   // bg: 배경 그림 {src, w, h}. 화면을 꽉 채우고, 이때 spots·actors 좌표는 그림 기준 %
@@ -162,27 +152,33 @@ export function openMainHall(ctx) {
   const pf = ctx.profile();
   const pr = progress(pf, ctx.settings().maxYear);
   scene(ctx, {
-    title: '본관', sub: `${dn(pf)} · ${yearLabel(pr)}`,
+    title: `본관 · ${collegeOf(pf)?.name || ''}`, sub: yearLabel(pr),
     bg: { src: 'assets/hall.jpg', w: 852, h: 1846 },
     spots: [
       { label: '강의실', x: 18, y: 30, w: 17, h: 17, go: () => ctx.openClassroom() },
       { label: '과제실', x: 42, y: 30, w: 17, h: 17, go: () => ctx.openHomework() },
       { label: '학사 사무실', x: 67, y: 30, w: 17, h: 17, go: () => ctx.openOffice() },
+      { label: '교수 면담', x: 12, y: 56, w: 34, h: 8, keep: true, go: () => campus.professor(ctx) },
+      { label: '장학금 신청', x: 54, y: 56, w: 34, h: 8, keep: true, go: () => campus.scholarship(ctx) },
+      { label: '논문 쓰기', x: 12, y: 80, w: 34, h: 8, go: () => campus.thesis(ctx) },
+      { label: '졸업 심사', x: 54, y: 80, w: 34, h: 8, keep: true, go: () => campus.graduation(ctx) },
     ],
-    actors: [{ av: normalize(pf.avatar), x: 50, y: 72, me: true }],
+    actors: [{ av: normalize(pf.avatar), x: 50, y: 77, me: true }],
   });
 }
 
 /* ---------- 도서관 ---------- */
-export function openLibrary(ctx) {
+export function openLibrary(ctx, more = null) {
+  if (!more) return campus.openLibraryPlace(ctx); // 새 활동(스터디·근로) 버튼을 붙여서 다시 부름
   const pf = ctx.profile();
   scene(ctx, {
     title: '도서관', sub: '책을 읽고 과제를 준비해요',
     bg: { src: 'assets/library.jpg', w: 941, h: 1672 },
     spots: [
-      { label: '서가 (책 읽기)', x: 14, y: 20, w: 32, h: 30, go: () => ctx.openShelf() },
+      { label: '책 대여', x: 14, y: 20, w: 32, h: 30, go: () => ctx.openShelf() },
       { label: '자습실 퀴즈', x: 3, y: 64, w: 30, h: 14, go: () => ctx.quiz() },
       { label: '낙서 노트', x: 58, y: 24, w: 32, h: 26, go: () => ctx.openNotebook() },
+      ...more,
     ],
     actors: [{ av: normalize(pf.avatar), x: 55, y: 80, me: true }],
   });
@@ -191,27 +187,25 @@ export function openLibrary(ctx) {
 // 서가: 수강 중인 과목의 책
 export function openShelf(ctx) {
   const pf = ctx.profile(), st = pf.courses || {}, rd = pf.read || {};
-  const mine = COURSES.filter(c => st[c.id] === 'enrolled' || st[c.id] === 'passed');
+  const mine = progress(pf, 4).taking;
   const b = ctx.openFull();
   b.innerHTML = `
     <div class="ghead"><span class="gtitle">서가</span><button class="icon-btn" data-x aria-label="닫기">✕</button></div>
-    <p style="margin:0 0 12px;opacity:.85">수강 중인 과목의 책을 읽으면 본관 과제실에서 과제를 낼 수 있어요.</p>
+    <p style="margin:0 0 12px;opacity:.85">이번 학기 과목의 책을 빌려 읽으면 본관 과제실에서 과제를 낼 수 있어요.</p>
     <div class="books">${mine.length ? mine.map(c => { const bk = BOOKS[c.subject]; return `<button class="book" data-c="${c.id}" style="--bc:${bk.color}"><span class="spine"></span><b>${esc(bk.title)}</b><small>${esc(c.name)} · ${rd[c.id] ? '읽음' : '안 읽음'}</small></button>`; }).join('')
       : '<p class="muted-w">수강 중인 과목이 없어요. 본관 강의실이나 시간표에서 수강 신청부터 해 주세요.</p>'}</div>`;
   b.querySelector('[data-x]').onclick = () => openLibrary(ctx);
-  b.querySelectorAll('[data-c]').forEach(el => el.onclick = () => readBook(ctx, COURSES.find(c => c.id === el.dataset.c)));
+  b.querySelectorAll('[data-c]').forEach(el => el.onclick = () => readBook(ctx, courseById(el.dataset.c)));
 }
 function readBook(ctx, c) {
   const bk = BOOKS[c.subject];
-  // 과목마다 다른 페이지가 나오도록 강의 아이디로 섞음
-  const seed = [...c.id].reduce((s, ch) => s * 31 + ch.charCodeAt(0), 7);
-  const facts = QUIZ[c.subject].map((q, i) => ({ q, k: (seed * (i + 3)) % 97 })).sort((a, b) => a.k - b.k).map(x => x.q).slice(0, 6);
+  const facts = courseFacts(c);
   const b = ctx.openFull();
   b.innerHTML = `
     <div class="ghead"><span class="gtitle">${esc(bk.title)}</span><button class="icon-btn" data-x aria-label="닫기">✕</button></div>
     <div class="page"><small>${esc(c.name)} · ${SUBJECT_NAMES[c.subject]}</small>
       ${facts.map(([q, o, a], i) => `<p><b>${i + 1}.</b> ${esc(q.replace(/\?$/, ''))} → <b>${esc(o[a])}</b></p>`).join('')}
-      <p class="muted">시험에는 이런 내용이 나와요. 잘 기억해 두세요!</p></div>
+      <p class="muted">시험은 여기 나온 내용에서만 나와요. 잘 기억해 두세요!</p></div>
     <button class="btn primary wide" data-done style="margin-top:14px">다 읽었어요</button>`;
   b.querySelector('[data-x]').onclick = () => openShelf(ctx);
   b.querySelector('[data-done]').onclick = async () => {
@@ -232,7 +226,7 @@ export function openCafe(ctx) {
       // 메뉴판
       R(g, W * .08, fy * .14, W * .34, fy * .42, '#2d3b33'); R(g, W * .08, fy * .14, W * .34, 4, '#8a5a35');
       g.fillStyle = '#f4efe6'; g.font = '700 12px Pretendard Variable, sans-serif'; g.textAlign = 'left';
-      ['MENU', '아메리카노 50', '라떼 ·', '케이크 ·'].forEach((s, i) => g.fillText(s, W * .1, fy * .14 + 20 + i * 16));
+      ['MENU', '아메리카노 500', '라떼 ·', '케이크 ·'].forEach((s, i) => g.fillText(s, W * .1, fy * .14 + 20 + i * 16));
       windowPane(g, W * .58, fy * .12, W * .34, fy * .45, t);
       // 조명
       for (const x of [W * .25, W * .5, W * .75]) { R(g, x, 0, 2, fy * .1, '#3a3a3a'); g.fillStyle = '#f2c84b'; g.beginPath(); g.arc(x + 1, fy * .12, 9, Math.PI, 0); g.fill(); }
@@ -245,7 +239,8 @@ export function openCafe(ctx) {
     },
     spots: [
       { label: '주문하기', x: 4, y: 30, w: 44, h: 24, go: () => ctx.shop('cafe', () => openCafe(ctx)) },
-      { label: '자리에 앉기', x: 60, y: 58, w: 32, h: 22, keep: true, go: () => { sitting = !sitting; Object.assign(actors[0], sitting ? { x: 75, y: 72, pose: 'sit' } : { x: 50, y: 90, pose: 'stand' }); } },
+      ...campus.cafeSpots(ctx),
+      { label: '자리에 앉기', x: 60, y: 62, w: 32, h: 14, keep: true, go: () => { sitting = !sitting; Object.assign(actors[0], sitting ? { x: 75, y: 72, pose: 'sit' } : { x: 50, y: 90, pose: 'stand' }); } },
     ],
     actors,
   });
@@ -474,13 +469,36 @@ function openSuite(ctx, { tier, title, sub, residents, back, reopen }) {
     back,
   });
 }
-function openRoom(ctx, floor, room) {
+// 하단 '기숙사' 탭: 내 방만 크게 그림 (움직이는 그림). 멈추는 함수를 돌려줌
+export function myRoomCanvas(cv, getUser) {
+  const g = cv.getContext('2d'); let raf = 0, a = null, last = performance.now();
+  const loop = now => {
+    if (!cv.isConnected) return;
+    raf = requestAnimationFrame(loop);
+    const W = cv.clientWidth, H = cv.clientHeight; if (!W || !H) return;
+    const d = Math.min(2, devicePixelRatio || 1); if (cv.width !== Math.round(W * d) || cv.height !== Math.round(H * d)) { cv.width = Math.round(W * d); cv.height = Math.round(H * d); }
+    const u = getUser(), tier = tierOf(u), [, , zw, zh] = LAYOUT[tier].rooms[0], t = now / 1000, z = Math.min(W / zw, H / zh), me = { av: normalize(u.avatar), label: dn(u), me: true };
+    const dt = Math.min(.05, (now - last) / 1000); last = now;
+    g.setTransform(d, 0, 0, d, 0, 0); g.imageSmoothingEnabled = false; g.fillStyle = '#f3f5f9'; g.fillRect(0, 0, W, H);
+    g.translate((W - zw * z) / 2, (H - zh * z) / 2); g.scale(z, z);
+    paintZone(g, 0, 0, zw, zh, u, t, { k: 1.25, tier, lying: u.rest ? me : null });
+    if (u.rest) { a = null; return; }
+    if (!a || a.zw !== zw) a = { zw, x: zw * .5, y: zh * .85, frame: 0, ft: 0, wait: 1 };
+    if (a.to) { const dx = a.to[0] - a.x, dy = a.to[1] - a.y, l = Math.hypot(dx, dy); if (l < 2) { a.to = null; a.frame = 0; a.wait = 1 + Math.random() * 3; } else { const v = Math.min(l, 46 * dt); a.x += dx / l * v; a.y += dy / l * v; if (Math.abs(dx) > 1) a.flip = dx < 0; a.ft += dt; if (a.ft > .22) { a.ft = 0; a.frame ^= 1; } } }
+    else if ((a.wait -= dt) <= 0) a.to = [zw * (.3 + Math.random() * .6), zh * (.62 + Math.random() * .34)];
+    g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.ellipse(a.x, a.y, 9, 3, 0, 0, 7); g.fill();
+    drawAvatar(g, me.av, a.x, a.y + 2, 1.05, { frame: a.frame, flip: a.flip, blink: t % 4 < .15 });
+  };
+  raf = requestAnimationFrame(loop);
+  return () => cancelAnimationFrame(raf);
+}
+export function openRoom(ctx, floor, room, home = null) {
   const cap = capOf(floor);
   const users = ctx.users().filter(u => u.dorm && u.dorm.floor === floor && u.dorm.room === room);
   openSuite(ctx, {
     tier: cap, title: `${floor}0${room}호`, sub: `${cap}인실 · ${users.length}명 · 두 손가락으로 확대`,
     residents: Array.from({ length: cap }, (_, i) => users.find(u => u.dorm.bed === i)),
-    back: () => openDorm(ctx, floor), reopen: () => openRoom(ctx, floor, room),
+    back: home || (() => openDorm(ctx, floor)), reopen: () => openRoom(ctx, floor, room, home),
   });
 }
 // 2인실(3층)·1인실(4층) 해금 후 들어갈 방 고르기. 꽉 찬 방은 못 고르고, 누가 있으면 한 번 물어봄
@@ -507,7 +525,7 @@ export function pickRoom(ctx, floor, back) {
   render();
 }
 
-function decorate(ctx, reopen) {
+export function decorate(ctx, reopen) {
   const pf = ctx.profile();
   const owned = pf.owned || [];
   const has = x => !x.price && !ITEMS.find(i => i.id === x.id) || owned.includes(x.id);
@@ -651,43 +669,65 @@ function listPage(ctx, title, back, html) {
 const courseLine = (c, right, note = '') => `<div class="course"><span class="sw" style="background:${c.color}"></span><div class="ci"><b>${esc(c.name)}</b><span>${DAYS[c.day]} ${c.start}:00~${c.start + c.len}:00 · ${c.credit}학점 · ${SUBJECT_NAMES[c.subject]}${note ? ` · ${note}` : ''}</span></div><div class="row" style="gap:6px">${right}</div></div>`;
 
 function yearGate(pr, maxYear) {
-  if (pr.graduated) return '<div class="card-w">🎓 4학년까지 모두 마쳤어요. 졸업을 축하해요!</div>';
-  if (pr.locked) return `<div class="card-w">${pr.year - 1}학년 과목을 다 이수했어요. 관리자가 ${pr.year}학년을 열면 다음 학기가 시작돼요. (지금 열린 학년: ${maxYear}학년까지)</div>`;
+  if (pr.graduated) return '<div class="card-w">🎓 한국대학교를 졸업했어요. 축하해요!</div>';
+  if (pr.finished) return '<div class="card-w">8학기를 모두 마쳤어요! 본관의 <b>졸업 심사</b>에서 남은 요건을 확인해 보세요.</div>';
+  if (pr.locked) return `<div class="card-w">${pr.year - 1}학년을 모두 마쳤어요. 관리자가 ${pr.year}학년을 열면 다음 학기가 시작돼요. (지금 열린 학년: ${maxYear}학년까지)</div>`;
   return '';
+}
+// 수강 신청 목록 (강의실·시간표에서 같이 씀)
+export function enrollHTML(ctx) {
+  const pf = ctx.profile(), st = pf.courses || {}, g = pf.grades || {}, pr = progress(pf, ctx.settings().maxYear);
+  return coursesFor(pf, pr.sem).map(c => {
+    const on = st[c.id] === 'enrolled' || g[c.id] !== undefined, started = pf.hw?.[c.id] || pf.att?.[c.id];
+    const right = g[c.id] !== undefined ? `<span class="tag">${letter(g[c.id])}</span>` : on ? `<span class="tag">수강 중</span>${started ? '' : `<button class="btn ghost small" data-drop="${c.id}">빼기</button>`}`
+      : pr.load + c.credit > MAX_CREDIT ? '<span class="muted" style="font-size:12px">학점 초과</span>' : `<button class="btn ghost small" data-enroll="${c.id}">신청</button>`;
+    return courseLine(c, right, c.must ? '<i class="must">필수 교양</i>' : c.major ? '전공' : '선택 교양');
+  }).join('');
+}
+export function bindEnroll(ctx, b, done) {
+  const go = (attr, v, msg) => b.querySelectorAll(`[data-${attr}]`).forEach(el => el.onclick = async () => { el.disabled = true; if (await ctx.act({ set: { [`courses.${el.dataset[attr]}`]: v } })) { ctx.toast(msg); done(); } });
+  go('enroll', 'enrolled', '수강 신청 완료'); go('drop', null, '수강을 취소했어요');
 }
 
 export function openClassroom(ctx) {
-  const pf = ctx.profile(), st = pf.courses || {}, hw = pf.hw || {}, rd = pf.read || {};
-  const maxYear = ctx.settings().maxYear;
-  const pr = progress(pf, maxYear);
-  const list = COURSES.filter(c => c.year === pr.year);
-  const gate = yearGate(pr, maxYear);
-  const b = listPage(ctx, `강의실 · ${yearLabel(pr)}`, () => openMainHall(ctx), `
-    <p class="muted-w">수강 신청 → 도서관에서 책 읽기 → 과제실에서 과제 내기 → 여기서 시험(5문제 중 4개)을 보면 학점을 이수해요.</p>
-    ${gate || `<div class="list" style="display:grid;gap:8px">${list.map(c => {
-      const s = st[c.id];
-      let btn, note = '';
-      if (s === 'passed') btn = '<span class="tag">이수</span>';
-      else if (s !== 'enrolled') btn = `<button class="btn ghost small" data-enroll="${c.id}">수강 신청</button>`;
-      else if (hw[c.id]) btn = `<button class="btn primary small" data-exam="${c.id}">시험 보기</button>`;
-      else { btn = '<span class="tag gray">과제 먼저</span>'; note = rd[c.id] ? '과제실로' : '도서관에서 책 읽기'; }
-      return courseLine(c, btn, note);
-    }).join('')}</div>`}`);
-  b.querySelectorAll('[data-enroll]').forEach(el => el.onclick = async () => {
-    try { await ctx.api.updateProfile(ctx.me().uid, { [`courses.${el.dataset.enroll}`]: 'enrolled' }); ctx.toast('수강 신청 완료'); openClassroom(ctx); } catch (e) { ctx.toast(e.message); }
-  });
-  b.querySelectorAll('[data-exam]').forEach(el => el.onclick = () => ctx.exam(COURSES.find(c => c.id === el.dataset.exam)));
+  const pf = ctx.profile(), g = pf.grades || {}, hw = pf.hw || {}, rd = pf.read || {}, att = pf.att || {};
+  const maxYear = ctx.settings().maxYear, pr = progress(pf, maxYear), gate = yearGate(pr, maxYear), mine = pr.taking;
+  const b = listPage(ctx, `강의실 · ${yearLabel(pr)}`, () => openMainHall(ctx), gate || `
+    <p class="muted-w">강의 듣기(2번까지) → 책 대여해 읽기 → 과제 → 시험 순서예요. 출석 20점, 과제 10점, 시험 70점으로 A+(4.5)부터 F(0)까지 나와요.</p>
+    ${mine.length ? `<div class="list">${mine.map(c => {
+      const a = att[c.id] || 0;
+      if (g[c.id] !== undefined) return courseLine(c, `<span class="tag">${letter(g[c.id])}</span>`);
+      const next = !rd[c.id] ? '도서관에서 책 대여' : !hw[c.id] ? '과제실로' : '시험 가능';
+      return courseLine(c, `${a < 2 ? `<button class="btn ghost small" data-att="${c.id}">강의 듣기 ⚡1</button>` : ''}${hw[c.id] ? `<button class="btn primary small" data-exam="${c.id}">시험 ⚡1</button>` : ''}`, `출석 ${a}/2 · ${next}`);
+    }).join('')}</div>` : '<div class="card-w">이번 학기에 신청한 과목이 없어요. 아래에서 골라 주세요.</div>'}
+    ${pr.canFinish ? '<button class="btn primary wide" data-finish style="margin:14px 0">이번 학기 마치기</button>' : ''}
+    <h3 class="ed-h">수강 신청 <small class="muted-w">${pr.load} / ${MAX_CREDIT}학점 · ${MIN_CREDIT}학점부터 학기를 마칠 수 있어요</small></h3><div class="list">${enrollHTML(ctx)}</div>`);
+  bindEnroll(ctx, b, () => openClassroom(ctx));
+  b.querySelectorAll('[data-att]').forEach(el => el.onclick = async () => { el.disabled = true; if (await ctx.act({ ap: -1, inc: { [`att.${el.dataset.att}`]: 1, 'stat.know': 1 }, day: 'lec' })) ctx.toast('강의를 들었어요. 출석 +10점, 지식 +1'); openClassroom(ctx); });
+  b.querySelectorAll('[data-exam]').forEach(el => el.onclick = () => takeExam(ctx, courseById(el.dataset.exam), () => openClassroom(ctx)));
+  const fin = b.querySelector('[data-finish]');
+  if (fin) fin.onclick = async () => { fin.disabled = true; const gpa = semGpa(pf, pr.sem); if (await ctx.act({ coins: 2000, set: { semDone: pr.semDone + 1 } })) ctx.toast(`학기를 마쳤어요! 평점 ${gpa.toFixed(2)} · +2,000코인`); openClassroom(ctx); };
+}
+// 시험: 행동력 1. 재수강이면 더 좋은 성적만 남김
+async function takeExam(ctx, c, back, retake = false) {
+  if (!await ctx.act({ ap: retake ? -2 : -1 })) return;
+  ctx.exam(c, { back, facts: courseFacts(c), onDone: async right => {
+    const p = ctx.profile(), old = p.grades?.[c.id], pts = examPoints(right, p.att?.[c.id] || (retake ? 2 : 0)), g = gradeOf(pts), best = retake ? Math.max(old || 0, g) : g;
+    const pay = retake ? 0 : Math.round(g * 100);
+    const saved = await ctx.act({ coins: pay, set: { [`grades.${c.id}`]: best, [`courses.${c.id}`]: 'passed' } });
+    return { saved, big: letter(g), msg: retake ? (g > (old || 0) ? `${letter(old)}에서 ${letter(g)}(으)로 올랐어요!` : `이번엔 ${letter(g)}. 더 좋은 성적 ${letter(best)}이(가) 남아요.`) : `${pts}점 · ${c.credit}학점 ${g ? '이수' : '미이수'}`, pay };
+  } });
 }
 
 export function openHomework(ctx) {
-  const pf = ctx.profile(), st = pf.courses || {}, hw = pf.hw || {}, rd = pf.read || {};
-  const mine = COURSES.filter(c => st[c.id] === 'enrolled');
+  const pf = ctx.profile(), g = pf.grades || {}, hw = pf.hw || {}, rd = pf.read || {}, pr = progress(pf, ctx.settings().maxYear);
+  const mine = pr.locked ? [] : pr.taking.filter(c => g[c.id] === undefined);
   const b = listPage(ctx, '과제실', () => openMainHall(ctx), `
-    <p class="muted-w">도서관에서 그 과목 책을 읽었으면 과제를 낼 수 있어요. 과제를 내면 <b>20코인</b>을 받고 시험을 볼 수 있어요.</p>
+    <p class="muted-w">도서관에서 그 과목 책을 빌려 읽었으면 과제를 낼 수 있어요. 과제를 내면 <b>200코인</b>을 받고 시험을 볼 수 있어요.</p>
     ${mine.length ? `<div class="list" style="display:grid;gap:8px">${mine.map(c => courseLine(c,
       hw[c.id] ? '<span class="tag">제출함</span>' : rd[c.id] ? `<button class="btn primary small" data-hw="${c.id}">과제 쓰기</button>` : '<span class="tag gray">책 먼저</span>')).join('')}</div>`
-      : '<p class="muted-w">수강 중인 과목이 없어요. 강의실에서 수강 신청부터 해 주세요.</p>'}`);
-  b.querySelectorAll('[data-hw]').forEach(el => el.onclick = () => writeHomework(ctx, COURSES.find(c => c.id === el.dataset.hw)));
+      : '<p class="muted-w">과제를 낼 과목이 없어요. 강의실에서 수강 신청을 확인해 주세요.</p>'}`);
+  b.querySelectorAll('[data-hw]').forEach(el => el.onclick = () => writeHomework(ctx, courseById(el.dataset.hw)));
 }
 function writeHomework(ctx, c) {
   const bk = BOOKS[c.subject];
@@ -699,31 +739,32 @@ function writeHomework(ctx, c) {
     const t = b.querySelector('#hwText').value.trim();
     if (t.length < 10) return ctx.toast('10자 이상 써 주세요');
     try {
-      await ctx.api.updateProfile(ctx.me().uid, { [`hw.${c.id}`]: true });
-      await ctx.earn(20);
-      ctx.toast('과제 제출! +20코인. 이제 강의실에서 시험을 볼 수 있어요');
+      if (!await ctx.act({ coins: 200, set: { [`hw.${c.id}`]: true } })) return;
+      ctx.toast('과제 제출! +200코인. 이제 강의실에서 시험을 볼 수 있어요');
       openHomework(ctx);
     } catch (e) { ctx.toast(e.message); }
   };
 }
 
 export function openOffice(ctx) {
-  const pf = ctx.profile(), st = pf.courses || {};
+  const pf = ctx.profile(), g = pf.grades || {};
   const maxYear = ctx.settings().maxYear;
   const pr = progress(pf, maxYear);
   const admin = pf.role === 'admin';
   const users = ctx.users();
   const b = listPage(ctx, '학사 사무실', () => openMainHall(ctx), `
-    <div class="card-w"><b>${esc(dn(pf))}</b> · ${yearLabel(pr)} · 이수 ${pr.credits} / ${pr.total}학점
-      <div class="bar" style="margin-top:8px"><i style="width:${pr.credits / pr.total * 100}%"></i></div></div>
-    ${[1, 2, 3, 4].map(y => { const cs = COURSES.filter(c => c.year === y); const n = cs.filter(c => st[c.id] === 'passed').length;
-      return `<div class="row yr-row"><span>${y}학년${y > maxYear ? ' 🔒' : ''}</span><span class="muted-w">${n} / ${cs.length}과목 이수</span></div>`; }).join('')}
+    <div class="card-w"><b>${esc(dn(pf))}</b> · ${collegeOf(pf)?.name || '전공 미정'} ${yearLabel(pr)} · Lv.${levelOf(pf)}<br>평점 <b>${pr.gpa.toFixed(2)}</b> / 4.5 · 이수 ${pr.credits}학점
+      <div class="bar" style="margin-top:8px"><i style="width:${pr.semDone / SEMS * 100}%"></i></div></div>
     ${yearGate(pr, maxYear)}
+    <h3 class="ed-h">성적표</h3>
+    ${[...Array(SEMS)].map((_, i) => i + 1).map(s => { const cs = ALL_COURSES.filter(c => c.sem === s && g[c.id] !== undefined); if (!cs.length) return '';
+      return `<div class="yr-row"><div class="row"><span>${Math.ceil(s / 2)}학년 ${s % 2 ? 1 : 2}학기</span><span class="muted-w">평점 ${semGpa(pf, s).toFixed(2)}</span></div>${cs.map(c => `<div class="row gr-row"><span>${esc(c.name)} <small>${c.credit}학점</small></span><span class="row" style="gap:8px"><b>${letter(g[c.id])}</b>${g[c.id] < 3.5 && !pr.graduated ? `<button class="btn small" data-re="${c.id}">재수강 ⚡2</button>` : ''}</span></div>`).join('')}</div>`; }).join('') || '<p class="muted-w">아직 받은 성적이 없어요.</p>'}
     ${admin ? `<h3 class="ed-h">관리자 · 학년 열기</h3>
-      <p class="muted-w">게임 기간(약 한 달)에 맞춰 다음 학년을 열어 주세요. 열린 학년까지만 진행할 수 있어요.</p>
+      <p class="muted-w">게임 기간에 맞춰 다음 학년을 열어 주세요. 열린 학년까지만 진행할 수 있어요.</p>
       <div class="ed-choices">${[1, 2, 3, 4].map(y => `<button class="opt-chip ${maxYear === y ? 'on' : ''}" data-y="${y}">${y}학년까지</button>`).join('')}</div>
       <h3 class="ed-h">친구들 학년</h3>
-      <div class="assign">${users.map(u => { const p = progress(u, maxYear); return `<div class="assign-row"><span>${esc(dn(u))}</span><span class="muted-w">${yearLabel(p)} · ${p.credits}학점</span></div>`; }).join('')}</div>` : ''}`);
+      <div class="assign">${users.map(u => { const p = progress(u, maxYear); return `<div class="assign-row"><span>${esc(dn(u))}</span><span class="muted-w">${collegeOf(u)?.name || '전공 미정'} · ${yearLabel(p)} · ${p.gpa.toFixed(2)}</span></div>`; }).join('')}</div>` : ''}`);
+  b.querySelectorAll('[data-re]').forEach(el => el.onclick = () => takeExam(ctx, courseById(el.dataset.re), () => openOffice(ctx), true));
   b.querySelectorAll('[data-y]').forEach(el => el.onclick = async () => {
     try { await ctx.api.setSettings({ maxYear: +el.dataset.y }); ctx.toast(`${el.dataset.y}학년까지 열었어요`); setTimeout(() => openOffice(ctx), 200); } catch (e) { ctx.toast(e.message); }
   });

@@ -7,7 +7,7 @@ export function openFieldScene(ctx, { onPuzzle, onEdit }) {
   const b = ctx.openFull();
   b.classList.add('field-wrap');
   b.innerHTML = `
-    <div class="field-top"><b>들판</b><span class="muted-w" id="fCount"></span><button class="icon-btn" data-x aria-label="닫기">✕</button></div>
+    <div class="field-top"><b>잔디밭</b><span class="muted-w" id="fCount"></span><button class="icon-btn" data-x aria-label="닫기">✕</button></div>
     <canvas id="fieldCv"></canvas>
     <div class="fchat-log" id="fLog"></div>
     <form class="fchat-form" id="fForm"><input id="fIn" maxlength="100" placeholder="채팅하기" autocomplete="off" enterkeyhint="send"><button class="btn primary small" type="submit">보내기</button></form>
@@ -38,7 +38,7 @@ export function openFieldScene(ctx, { onPuzzle, onEdit }) {
       a.uid = u.uid; a.name = u.name || u.id || '?'; a.av = normalize(u.avatar); a.me = u.uid === ctx.me().uid;
     }
     for (const k of [...actors.keys()]) if (!seen.has(k)) actors.delete(k);
-    b.querySelector('#fCount').textContent = `지금 ${actors.size}명이 들판에 있어요`;
+    b.querySelector('#fCount').textContent = `지금 ${actors.size}명이 잔디밭에 있어요`;
   }
   unsubs.push(ctx.api.onUsers(l => { users = l; sync(); }));
   unsubs.push(ctx.api.onField(l => { present = new Map(l.map(x => [x.uid, x.at])); sync(); }));
@@ -85,6 +85,13 @@ export function openFieldScene(ctx, { onPuzzle, onEdit }) {
     g.fillStyle = '#14192b'; lines.forEach((l, i) => g.fillText(l, a.x, y + 17 + i * 16));
   }
 
+  // 잔디를 누르면 내 캐릭터가 그 자리로 걸어감. 많이 밟으면…
+  let steps = 0;
+  cv.onclick = e => {
+    const r = cv.getBoundingClientRect(), a = actors.get(ctx.me().uid);
+    if (a && a.x != null) { a.tx = e.clientX - r.left; a.ty = Math.max(100, e.clientY - r.top); a.state = 'walk'; }
+    if (++steps === 7) ctx.giveTitle('t_grass'); else if (steps === 3) ctx.toast('잔디를 밟지 마세요… 라는 팻말이 있다');
+  };
   function step(dt) {
     for (const a of actors.values()) {
       if (a.x == null) { if (!W) continue; a.x = rnd(30, W - 30); a.y = rnd(100, H - 60); }

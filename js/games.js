@@ -5,22 +5,24 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
 // 퀴즈 고르기 화면
-export function quizMenu(ctx) {
+export function quizMenu(ctx, back = ctx.closeFull) {
   const b = ctx.openFull();
   b.innerHTML = `
     <div class="ghead"><span class="gtitle">도서관 퀴즈</span><button class="icon-btn" data-x aria-label="닫기">✕</button></div>
-    <p>과목을 고르세요. 5문제, 한 문제 맞힐 때마다 <b>10코인</b>, 다 맞히면 <b>+20 보너스</b>.</p>
+    <p>과목을 고르세요. 5문제, 한 문제 맞힐 때마다 <b>100코인</b>, 다 맞히면 <b>+200 보너스</b>. 한 판에 행동력 ⚡1이 들어요.</p>
     <div class="pick">
       <button data-s="all">전체 랜덤<small>모든 과목 섞어서</small></button>
       ${ALL_SUBJECTS.map(s => `<button data-s="${s}">${SUBJECT_NAMES[s]}<small>${QUIZ[s].length}문제 중 5개</small></button>`).join('')}
     </div>`;
-  b.querySelector('[data-x]').onclick = ctx.closeFull;
-  b.querySelectorAll('[data-s]').forEach(el => el.onclick = () => playQuiz(ctx, { subject: el.dataset.s }));
+  b.querySelector('[data-x]').onclick = back;
+  b.querySelectorAll('[data-s]').forEach(el => el.onclick = () => startQuiz(ctx, { subject: el.dataset.s, back }));
 }
 
-// 퀴즈 진행. exam: 강의 시험(4개 이상 맞히면 통과)
-export function playQuiz(ctx, { subject, exam = null }) {
-  const pool = subject === 'all' ? ALL_SUBJECTS.flatMap(s => QUIZ[s]) : QUIZ[subject];
+// 행동력 1을 쓰고 퀴즈 시작
+export async function startQuiz(ctx, o) { if (await ctx.act({ ap: -1 })) playQuiz(ctx, o); }
+// 퀴즈 진행. exam: 강의 시험 (facts 안에서 문제를 내고, onDone(맞힌 수)이 성적을 정함)
+export function playQuiz(ctx, { subject, exam = null, title: name = '', back = ctx.closeFull, facts = null, onDone = null }) {
+  const pool = facts || subject === 'all' ? ALL_SUBJECTS.flatMap(s => QUIZ[s]) : QUIZ[subject];
   const qs = shuffle(pool).slice(0, 5).map(([q, opts, a]) => {
     const order = shuffle(opts.map((t, i) => i));
     return { q, opts: order.map(i => opts[i]), a: order.indexOf(a) };
@@ -28,14 +30,14 @@ export function playQuiz(ctx, { subject, exam = null }) {
   const b = ctx.openFull();
   let i = 0, score = 0, timer = null, left = 0, total = 15, doubled = false, locked = false;
   const inv = () => (ctx.profile().inventory || {});
-  const title = exam ? `${exam.name} 시험` : `퀴즈 · ${subject === 'all' ? '전체' : SUBJECT_NAMES[subject]}`;
+  const title = name || exam ? (name || `${exam.name} 시험`) : `퀴즈 · ${subject === 'all' ? '전체' : SUBJECT_NAMES[subject]}`;
 
   function stop() { clearInterval(timer); timer = null; }
   function show() {
     const Q = qs[i]; locked = false;
-    total = 15; left = total;
+    total = 15 + (exam ? Math.min(10, Math.floor((ctx.profile().stat?.know || 0) / 5)) : 0); left = total; // 지식이 높으면 시험 시간이 늘어남
     b.innerHTML = `
-      <div class="ghead"><span class="gtitle">${esc(title)}</span><button class="icon-btn" data-x aria-label="그만하기">✕</button></div>
+      <div class="ghead"><span class="gtitle">${esc(title)}</span>${exam ? '' : '<button class="icon-btn" data-x aria-label="그만하기">✕</button>'}</div>
       <div class="qnum">${i + 1} / ${qs.length} · 맞힌 개수 ${score}${doubled ? ' · 보상 2배' : ''}</div>
       <div class="timer"><i style="width:100%"></i></div>
       <div class="qtext">${esc(Q.q)}</div>
@@ -45,7 +47,7 @@ export function playQuiz(ctx, { subject, exam = null }) {
         <button class="btn small" data-use="time" ${inv().time ? '' : 'disabled'}>🍜 +10초 (${inv().time || 0})</button>
         ${!exam && i === 0 && !doubled ? `<button class="btn small" data-use="double" ${inv().double ? '' : 'disabled'}>⚡ 보상 2배 (${inv().double || 0})</button>` : ''}
       </div>`;
-    b.querySelector('[data-x]').onclick = () => { stop(); ctx.closeFull(); };
+    if (!exam) b.querySelector('[data-x]').onclick = () => { stop(); back(); };
     b.querySelectorAll('.opt').forEach(el => el.onclick = () => answer(+el.dataset.k));
     b.querySelectorAll('[data-use]').forEach(el => el.onclick = () => useItem(el.dataset.use, el));
     const bar = b.querySelector('.timer i');
@@ -79,51 +81,49 @@ export function playQuiz(ctx, { subject, exam = null }) {
     setTimeout(() => { i++; i < qs.length ? show() : finish(); }, 900);
   }
   async function finish() {
-    let reward, msg;
+    let reward, msg, big = `${score} / ${qs.length}`;
     if (exam) {
-      const pass = score >= 4;
-      reward = pass ? 30 : 0;
-      msg = pass ? `통과! ${exam.credit}학점을 이수했어요.` : '4개 이상 맞혀야 통과예요. 다시 도전해 보세요.';
-      if (pass) await ctx.passCourse(exam);
+      const r = await onDone(score);
+      big = r.big; msg = `${score}문제 맞힘 · ${r.msg}`; reward = r.pay;
+      if (!r.saved) msg = '성적을 저장하지 못했어요. 인터넷을 확인하고 다시 시험을 봐 주세요.';
     } else {
-      reward = score * 10 + (score === qs.length ? 20 : 0);
+      reward = score * 100 + (score === qs.length ? 200 : 0);
       if (doubled) reward *= 2;
       msg = score === qs.length ? '만점이에요!' : '수고했어요.';
+      await ctx.act({ coins: reward, inc: score === qs.length ? { 'cnt.perfect': 1 } : {}, day: 'quiz' });
     }
-    if (reward) await ctx.earn(reward);
     b.innerHTML = `
       <div class="result">
         <div class="qnum">${esc(title)}</div>
-        <div class="big">${score} / ${qs.length}</div>
+        <div class="big">${big}</div>
         <p>${esc(msg)}</p>
-        ${reward ? `<p><b>+${reward} 코인</b></p>` : ''}
+        ${reward ? `<p><b>+${reward.toLocaleString()} 코인</b></p>` : ''}
         <div class="row" style="justify-content:center">
-          <button class="btn gold" data-again>${exam ? '다시 시험' : '한 번 더'}</button>
-          <button class="btn" data-x>닫기</button>
+          ${exam ? '' : '<button class="btn gold" data-again>한 번 더 ⚡1</button>'}
+          <button class="btn" data-x>${exam ? '확인' : '닫기'}</button>
         </div>
       </div>`;
-    b.querySelector('[data-x]').onclick = ctx.closeFull;
-    b.querySelector('[data-again]').onclick = () => playQuiz(ctx, { subject, exam });
-    if (exam && score >= 4) b.querySelector('[data-again]').remove();
+    b.querySelector('[data-x]').onclick = back;
+    if (!exam) b.querySelector('[data-again]').onclick = () => startQuiz(ctx, { subject, title: name, back });
   }
   show();
 }
 
 // 슬라이드 퍼즐 (캠퍼스 그림)
-export function puzzleMenu(ctx) {
+export function puzzleMenu(ctx, back = ctx.closeFull) {
   const b = ctx.openFull();
   b.innerHTML = `
-    <div class="ghead"><span class="gtitle">들판 퍼즐</span><button class="icon-btn" data-x aria-label="닫기">✕</button></div>
+    <div class="ghead"><span class="gtitle">캠퍼스 퍼즐</span><button class="icon-btn" data-x aria-label="닫기">✕</button></div>
     <p>캠퍼스 그림 조각을 밀어서 맞추세요. 빈칸 옆 조각을 누르면 움직여요.</p>
     <div class="pick">
-      <button data-n="3">쉬움 3×3<small>완성하면 30코인</small></button>
-      <button data-n="4">어려움 4×4<small>완성하면 80코인</small></button>
+      <button data-n="3">쉬움 3×3<small>완성하면 300코인</small></button>
+      <button data-n="4">어려움 4×4<small>완성하면 800코인</small></button>
     </div>`;
-  b.querySelector('[data-x]').onclick = ctx.closeFull;
-  b.querySelectorAll('[data-n]').forEach(el => el.onclick = () => playPuzzle(ctx, +el.dataset.n));
+  b.querySelector('[data-x]').onclick = back;
+  b.querySelectorAll('[data-n]').forEach(el => el.onclick = () => playPuzzle(ctx, +el.dataset.n, back));
 }
 
-function playPuzzle(ctx, n) {
+function playPuzzle(ctx, n, back) {
   const N = n * n;
   let tiles = [...Array(N).keys()]; // tiles[pos] = 조각 번호, N-1 = 빈칸
   // 풀 수 있는 배치만 나오도록 빈칸을 무작위로 많이 움직여 섞음
@@ -141,8 +141,8 @@ function playPuzzle(ctx, n) {
     <div class="board" style="grid-template-columns:repeat(${n},1fr)"></div>
     <div class="gtools"><button class="btn small" data-new>다시 섞기</button></div>`;
   const board = b.querySelector('.board');
-  b.querySelector('[data-x]').onclick = ctx.closeFull;
-  b.querySelector('[data-new]').onclick = () => playPuzzle(ctx, n);
+  b.querySelector('[data-x]').onclick = back;
+  b.querySelector('[data-new]').onclick = () => playPuzzle(ctx, n, back);
 
   // 그림이 세로로 길어서 가운데 정사각형 부분을 사용
   function draw() {
@@ -165,14 +165,14 @@ function playPuzzle(ctx, n) {
     [tiles[bl], tiles[pos]] = [tiles[pos], tiles[bl]]; moves++;
     if (tiles.every((t, k) => t === k)) {
       done = true; draw();
-      const reward = n === 3 ? 30 : 80;
-      await ctx.earn(reward);
+      const reward = n === 3 ? 300 : 800;
+      await ctx.act({ coins: reward, day: 'game' });
       const sec = Math.round((Date.now() - t0) / 1000);
       setTimeout(() => {
         b.querySelector('.gtools').innerHTML = `<p style="margin:0">완성! ${moves}번 움직여 ${sec}초 걸렸어요. <b>+${reward} 코인</b></p>
           <button class="btn gold small" data-new>한 번 더</button><button class="btn small" data-x2>닫기</button>`;
-        b.querySelector('[data-new]').onclick = () => playPuzzle(ctx, n);
-        b.querySelector('[data-x2]').onclick = ctx.closeFull;
+        b.querySelector('[data-new]').onclick = () => playPuzzle(ctx, n, back);
+        b.querySelector('[data-x2]').onclick = back;
       }, 300);
       return;
     }

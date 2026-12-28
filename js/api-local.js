@@ -16,6 +16,16 @@ const fail = m => { throw new Error(m); };
 const uidOf = () => S.session;
 const clone = o => JSON.parse(JSON.stringify(o));
 
+// 'a.b.c' 꼴 이름으로 안쪽 값 읽고 쓰기 (Firestore와 같은 방식)
+const at = (o, path) => path.split('.').reduce((x, k) => x?.[k], o);
+function put(u, patch) {
+  for (const [k, v] of Object.entries(patch)) {
+    const p = k.split('.'); let o = u;
+    while (p.length > 1) { const s = p.shift(); o = o[s] = o[s] || {}; }
+    o[p[0]] = v;
+  }
+}
+
 export function createLocalApi() {
   return {
     mode: 'demo',
@@ -32,7 +42,7 @@ export function createLocalApi() {
       if (pw.length < 6) fail('비밀번호는 6자 이상이어야 해요.');
       const uid = 'u' + Date.now().toString(36);
       S.accounts[id] = { uid, pw: await hash(pw) };
-      S.users[uid] = { id, role: id === 'unnamed' ? 'admin' : '', coins: 100, inventory: {}, owned: [], title: '', courses: {}, createdAt: Date.now() };
+      S.users[uid] = { id, role: id === 'unnamed' ? 'admin' : '', coins: 5000, v2: true, semDone: 0, grades: {}, inventory: {}, owned: [], title: '', courses: {}, createdAt: Date.now() };
       S.session = uid; save();
     },
     async login(id, pw) {
@@ -44,15 +54,14 @@ export function createLocalApi() {
 
     async nameTaken(name, uid) { return Object.entries(S.users).some(([k, u]) => k !== uid && (u.name === name || u.id === name)); },
     onProfile(uid, cb) { return sub(() => S.users[uid] && cb({ uid, ...clone(S.users[uid]) })); },
-    async updateProfile(uid, patch) {
-      const u = S.users[uid];
-      for (const [k, v] of Object.entries(patch)) {
-        const p = k.split('.'); let o = u;
-        while (p.length > 1) { const s = p.shift(); o = o[s] = o[s] || {}; }
-        o[p[0]] = v;
-      }
-      save();
-    },
+    async updateProfile(uid, patch) { put(S.users[uid], patch); save(); },
+    async act(uid, { set = {}, inc = {} }) { const u = S.users[uid]; put(u, set); for (const [k, n] of Object.entries(inc)) put(u, { [k]: (at(u, k) || 0) + n }); save(); },
+    async change(uid, fn) { const patch = fn(clone(S.users[uid])); if (patch) { put(S.users[uid], patch); save(); } return !!patch; },
+    onReviews(cb) { return sub(() => cb(clone(S.reviews || []).sort((a, b) => b.createdAt - a.createdAt))); },
+    async addReview({ course, star, text, author }) { const id = `${course}_${uidOf()}`; S.reviews = (S.reviews || []).filter(r => r.id !== id); S.reviews.push({ id, uid: uidOf(), course, star, text, author, createdAt: Date.now() }); save(); },
+    async deleteReview(id) { S.reviews = (S.reviews || []).filter(r => r.id !== id); save(); },
+    async getThesis(uid) { return (S.theses || {})[uid] || { title: '', body: '' }; },
+    async saveThesis({ title, body }) { (S.theses = S.theses || {})[uidOf()] = { title, body }; save(); },
     async addCoins(uid, n) { S.users[uid].coins += n; save(); },
     async buyItem(uid, item) {
       const u = S.users[uid];

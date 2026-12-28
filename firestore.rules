@@ -44,6 +44,24 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // 강의평: 과목마다 한 사람이 하나씩. 지우기는 쓴 사람이나 관리자
+    match /reviews/{rid} {
+      allow read: if signedIn();
+      allow create, update: if signedIn() && request.resource.data.uid == request.auth.uid
+                    && rid == request.resource.data.course + '_' + request.auth.uid
+                    && request.resource.data.star is int && request.resource.data.star >= 1 && request.resource.data.star <= 5
+                    && request.resource.data.text is string && request.resource.data.text.size() <= 100
+                    && request.resource.data.author is string && request.resource.data.author.size() <= 40;
+      allow delete: if signedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+    }
+    // 졸업 논문: 쓴 사람만 고치고, 본인과 관리자만 읽음
+    match /theses/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow write: if signedIn() && request.auth.uid == uid && request.resource.data.uid == uid
+                    && request.resource.data.title is string && request.resource.data.title.size() <= 80
+                    && request.resource.data.body is string && request.resource.data.body.size() <= 30000;
+    }
+
     // 공지: 모두 읽고, 관리자만 쓰고 지움
     match /notices/{nid} {
       allow read: if signedIn();
@@ -85,14 +103,14 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
     function myAid(pid) {
-      return get(/databases/$(database)/documents/anonIds/$(pid + '_' + request.auth.uid)).data.aid;
+      return get(/databases/$(db)/documents/anonIds/$(pid + '_' + request.auth.uid)).data.aid;
     }
     function hasMyAid(pid) {
-      return exists(/databases/$(database)/documents/anonIds/$(pid + '_' + request.auth.uid));
+      return exists(/databases/$(db)/documents/anonIds/$(pid + '_' + request.auth.uid));
     }
     function anonOk(pid, d) {
       return d.anon == true && !('uid' in d) && d.aid is string
-        && getAfter(/databases/$(database)/documents/anonIds/$(pid + '_' + request.auth.uid)).data.aid == d.aid;
+        && getAfter(/databases/$(db)/documents/anonIds/$(pid + '_' + request.auth.uid)).data.aid == d.aid;
     }
     match /posts/{pid} {
       allow read: if signedIn();

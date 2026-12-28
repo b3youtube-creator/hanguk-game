@@ -37,7 +37,7 @@
         </div>
         <p id="loginErr" class="err" role="alert"></p>
         <button class="btn primary wide" id="loginBtn" type="submit">로그인</button>
-        <button class="btn link" id="toggleMode" type="button">처음이에요? 가입하기</button>
+        <div class="login-links"><button class="btn link" id="findId" type="button">아이디 찾기</button><i></i><button class="btn link" id="toggleMode" type="button">회원가입</button></div>
       </form>
       <p class="hint">한 번 로그인하면 이 기기에서는 자동으로 들어가져요.<br>다른 기기에서도 같은 닉네임으로 이어서 할 수 있어요.</p>
       <p id="demoNote" class="demo-note" hidden>체험 모드: 아직 서버 연결 전이라 이 기기에만 저장돼요.</p>
@@ -48,7 +48,7 @@
   <section id="app" class="screen">
     <header class="hud">
       <div class="hud-me"><span id="hudName"></span><span id="hudTitle" class="title-chip"></span></div>
-      <div class="coin-chip"><span class="coin-dot"></span><b id="hudCoins">0</b></div>
+      <div class="hud-r"><div class="ap-chip">⚡<b id="hudAp">10/10</b></div><div class="coin-chip"><span class="coin-dot"></span><b id="hudCoins">0</b></div></div>
     </header>
 
     <main id="views">
@@ -58,8 +58,10 @@
             <img class="map" src="assets/campus-v3.jpg" alt="한국대학교 캠퍼스 전경" draggable="false">
           </div>
         </div>
-        <p class="tap-hint">위아래로 둘러보고, 건물을 눌러 이동해 보세요</p>
+        <button id="allPlaces" class="all-places">건물 전체 보기</button>
       </div>
+
+      <div id="view-dorm" class="view"></div>
 
       <div id="view-me" class="view">
         <div id="meBody" class="me"></div>
@@ -73,13 +75,17 @@
         <div class="comm-app">
           <header class="comm-head"><div class="brand sm"><div class="row1" id="commTitle"></div></div><button class="icon-btn" id="commClose" aria-label="닫기">✕</button></header>
           <nav class="comm-tabs" role="tablist">
-            <button data-ctab="board" class="on">자유게시판</button>
-            <button data-ctab="games">미니게임</button>
+            <button data-ctab="home" class="on">홈</button>
             <button data-ctab="timetable">시간표</button>
+            <button data-ctab="board">자유게시판</button>
+            <button data-ctab="reviews">강의평</button>
+            <button data-ctab="eclass">이클래스</button>
           </nav>
           <div class="comm-body">
-            <div id="ctab-board" class="ctab show"><div id="postList"></div></div>
-            <div id="ctab-games" class="ctab"></div>
+            <div id="ctab-home" class="ctab show"></div>
+            <div id="ctab-board" class="ctab"><div id="postList"></div></div>
+            <div id="ctab-reviews" class="ctab"></div>
+            <div id="ctab-eclass" class="ctab"></div>
             <div id="ctab-timetable" class="ctab"></div>
             <button class="fab" id="writeBtn"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m14 6 4 4"/></svg>글쓰기</button>
             <div id="cboxSlot"></div>
@@ -89,9 +95,10 @@
     </div>
 
     <nav class="tabbar" role="tablist">
-      <button data-tab="community" aria-label="커뮤니티 앱"><svg viewBox="0 0 32 32"><rect x="8" y="3" width="16" height="26" rx="3"/><path d="M13 24h6"/></svg><span>커뮤니티</span></button>
+      <button data-tab="community" aria-label="한대타임"><svg viewBox="0 0 32 32"><rect x="8" y="3" width="16" height="26" rx="3"/><path d="M13 24h6"/></svg><span>한대</span></button>
       <button data-tab="home" class="on" aria-label="홈"><svg viewBox="0 0 32 32"><path d="M4 15 16 4l12 11M8 12v15h16V12"/></svg><span>홈</span></button>
-      <button data-tab="me" aria-label="개인"><svg viewBox="0 0 32 32"><circle cx="16" cy="11" r="6"/><path d="M5 29c1-6 6-9 11-9s10 3 11 9"/></svg><span>개인</span></button>
+      <button data-tab="dorm" aria-label="기숙사"><svg viewBox="0 0 32 32"><path d="M4 26V8M4 21h24v5M28 21v-4a4 4 0 0 0-4-4H13v8"/><circle cx="8.5" cy="15.5" r="2.5"/></svg><span>기숙사</span></button>
+      <button data-tab="me" aria-label="내 정보"><svg viewBox="0 0 32 32"><circle cx="16" cy="11" r="6"/><path d="M5 29c1-6 6-9 11-9s10 3 11 9"/></svg><span>내 정보</span></button>
     </nav>
   </section>
 
