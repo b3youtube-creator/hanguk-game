@@ -199,7 +199,7 @@ function watch(ctx, s, on, back) {
   const star = { av: normalize(u?.avatar), x: 50, y: 62, label: s.name, sc: 1.9, frame: 0 };
   const crowd = [12, 30, 50, 70, 88].map((x, i) => ({ av: normalize(ctx.users()[i % Math.max(1, ctx.users().length)]?.avatar), x, y: 92 + i % 2 * 3, sc: 1, frame: 0 }));
   scene(ctx, {
-    title: s.name, sub: `${esc(s.song)} · ${won(s.score)}점`, back,
+    title: s.name, sub: `${s.song} · ${won(s.score)}점`, back,
     paint(g, W, H, time) {
       g.fillStyle = '#1b1530'; g.fillRect(0, 0, W, H);
       ['#ff7aa8', '#ffd166', '#7ab8ff'].forEach((c, i) => { const x = W * (.2 + i * .3), a = Math.sin(time * 2 + i * 2) * W * .18; g.globalAlpha = .28; g.fillStyle = c; g.beginPath(); g.moveTo(x, H * .12); g.lineTo(W / 2 + a - 60, H * .64); g.lineTo(W / 2 + a + 60, H * .64); g.fill(); });
