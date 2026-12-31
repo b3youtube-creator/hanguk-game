@@ -62,12 +62,11 @@ export function createLocalApi() {
     async deleteReview(id) { S.reviews = (S.reviews || []).filter(r => r.id !== id); save(); },
     async getThesis(uid) { return (S.theses || {})[uid] || { title: '', body: '' }; },
     async saveThesis({ title, body }) { (S.theses = S.theses || {})[uidOf()] = { title, body }; save(); },
-    async addCoins(uid, n) { S.users[uid].coins += n; save(); },
     async buyItem(uid, item) {
       const u = S.users[uid];
       if (u.coins < item.price) fail('코인이 모자라요.');
       if (item.type === 'consumable') {
-        const k = item.same || item.id;
+        const k = item.id;
         u.inventory[k] = (u.inventory[k] || 0) + 1;
       } else {
         if (u.owned.includes(item.id)) fail('이미 가지고 있어요.');
@@ -76,10 +75,6 @@ export function createLocalApi() {
       u.coins -= item.price; save();
     },
     async useItem(uid, k) { const u = S.users[uid]; if ((u.inventory[k] || 0) > 0) { u.inventory[k]--; save(); } },
-    onRanking(cb) {
-      return sub(() => cb(Object.entries(S.users).map(([uid, u]) => ({ uid, ...u })).sort((a, b) => b.coins - a.coins).slice(0, 10)));
-    },
-
     onNotices(cb) { return sub(() => cb(clone(S.notices || []).sort((a, b) => b.createdAt - a.createdAt))); },
     async deleteNotice(id) { S.notices = (S.notices || []).filter(n => n.id !== id); save(); },
     onNotes(cb) { return sub(() => cb(clone(S.notes || []).sort((a, b) => b.createdAt - a.createdAt))); },

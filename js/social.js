@@ -1,7 +1,7 @@
 // 여럿이 함께 하는 것들: 과팅, 총학 선거, 축제 공연, 조별과제·MT, 친구 대전, 작품 소장 인증
 import { scene } from './places.js';
 import { normalize } from './avatar.js';
-import { COLLEGES, collegeOf, dayN } from './study.js';
+import { COLLEGES, dayN } from './study.js';
 import { GAMES, GN, paintBoard, cellAt, wins } from './arcade.js';
 
 const $ = s => document.querySelector(s);
@@ -44,7 +44,7 @@ async function claim(ctx, id, { coins = 0, inc = {}, set = {}, day = null }, msg
 /* ---------- 과팅 ---------- */
 const PICKS = [['산', '바다'], ['아침형', '저녁형'], ['민초 좋아', '민초 싫어'], ['부먹', '찍먹'], ['영화관', '집에서 보기'], ['계획 여행', '즉흥 여행'], ['강아지', '고양이'], ['전화', '문자'], ['비 오는 날', '눈 오는 날'], ['떡볶이', '치킨'], ['과묵한 사람', '말 많은 사람'], ['벼락치기', '미리미리'], ['놀이공원', '전시회'], ['여름', '겨울'], ['단짠', '맵단'], ['맨 앞자리', '맨 뒷자리'], ['콜라', '사이다'], ['노래방', '보드게임'], ['걸어서', '택시 타고'], ['커플템 좋아', '커플템 부담']];
 const pairQ = id => seeded(PICKS, id).slice(0, 5);
-export function openDates(ctx, back) {
+function openDates(ctx, back) {
   ctxToast = ctx.toast; const me = ctx.me().uid, root = page(ctx, '과팅', back); let view = null, list = [];
   const paint = () => {
     if (typing(root)) return;

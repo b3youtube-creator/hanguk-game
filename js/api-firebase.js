@@ -79,7 +79,6 @@ export async function createFirebaseApi(config, emailDomain) {
     deleteReview: wrap(async id => { await F.deleteDoc(F.doc(db, 'reviews', id)); }),
     getThesis: wrap(async uid => { const d = await F.getDoc(F.doc(db, 'theses', uid)); return d.exists() ? d.data() : { title: '', body: '' }; }),
     saveThesis: wrap(async ({ title, body }) => { await F.setDoc(F.doc(db, 'theses', me.uid), { uid: me.uid, title, body, at: now() }); }),
-    addCoins: wrap(async (uid, n) => { await F.updateDoc(userRef(uid), { coins: F.increment(n) }); }),
     buyItem: wrap(async (uid, item) => {
       await F.runTransaction(db, async tx => {
         const s = await tx.get(userRef(uid));
@@ -87,7 +86,7 @@ export async function createFirebaseApi(config, emailDomain) {
         if ((d.coins || 0) < item.price) { const e = new Error(); e.userMessage = '코인이 모자라요.'; throw e; }
         const patch = { coins: d.coins - item.price };
         if (item.type === 'consumable') {
-          const key = item.same || item.id;
+          const key = item.id;
           patch[`inventory.${key}`] = ((d.inventory || {})[key] || 0) + 1;
         } else {
           if ((d.owned || []).includes(item.id)) { const e = new Error(); e.userMessage = '이미 가지고 있어요.'; throw e; }
@@ -104,11 +103,6 @@ export async function createFirebaseApi(config, emailDomain) {
         tx.update(userRef(uid), { [`inventory.${key}`]: n - 1 });
       });
     }),
-    onRanking(cb) {
-      const q = F.query(F.collection(db, 'users'), F.orderBy('coins', 'desc'), F.limit(10));
-      return F.onSnapshot(q, s => cb(s.docs.map(d => ({ uid: d.id, ...d.data() }))));
-    },
-
     onNotices(cb) {
       const q = F.query(F.collection(db, 'notices'), F.orderBy('createdAt', 'desc'), F.limit(30));
       return F.onSnapshot(q, s => cb(s.docs.map(d => ({ id: d.id, ...d.data(), createdAt: ms(d.data().createdAt) }))), e => { console.error(e); cb([]); });

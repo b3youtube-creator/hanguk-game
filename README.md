@@ -10,6 +10,7 @@
 - `js/advance.js`: 발전과제 창(쉬움·보통·어려움 탭). 과제를 새로 만들면 `LEVELS` 표에 난이도를 적기
 - `js/campus.js`: 건물 안 활동 (알바, 괴담, 박물관, 취업센터 등), `js/arcade.js`: 오락실 게임
 - `js/bait.js`: 자유게시판에 사흘마다 올라오는 소문 글
+- `tools/check.mjs`: 모든 버튼을 눌러 보는 자동 점검. 코드 안내는 `CLAUDE.md`
 - `firestore.rules`: Firebase 콘솔 → Firestore → 규칙에 붙여 넣을 보안 규칙
 
 ## 내용 고치기

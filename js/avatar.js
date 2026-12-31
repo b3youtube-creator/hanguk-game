@@ -92,22 +92,20 @@ function body(av) {
   return c;
 }
 
-// 캔버스에 그리기 (x, y는 발 중앙 기준). opts: frame(걷기), pose 'sit'(다리 가림), flip, crop 'face'(얼굴만)
-const SIT = 16, FX_W = 60, FX_H = 30, OLD_H = 86;
+// 캔버스에 그리기 (x, y는 발 중앙 기준). opts: frame(걷기), flip, crop 'face'(얼굴만)
+const FX_W = 60, FX_H = 30, OLD_H = 86;
 export function draw(ctx, av, x, y, scale, opts = {}) {
   if (!isReady()) return;
   const a = normalize(av), src = body(a), k = SRC_W / W;
-  const sit = opts.pose === 'sit';
-  const h = sit ? H - SIT : H;
   const bob = opts.frame === 1 ? -1 : 0;
   ctx.save();
   ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
   ctx.translate(Math.round(x), Math.round(y + bob * scale));
   if (opts.flip) ctx.scale(-1, 1);
-  ctx.drawImage(src, 0, 0, SRC_W, h * k, -W * scale / 2, -h * scale, W * scale, h * scale);
+  ctx.drawImage(src, 0, 0, SRC_W, H * k, -W * scale / 2, -H * scale, W * scale, H * scale);
   if (opts.flip) ctx.scale(-1, 1);
   ctx.imageSmoothingEnabled = false;
-  if (a.fx) ctx.drawImage(fxImg, (a.fx - 1) * FX_W, OLD_H, FX_W, FX_H, -W * scale * .62, -(h + 2) * scale, W * scale * .6, FX_H * scale * .6);
+  if (a.fx) ctx.drawImage(fxImg, (a.fx - 1) * FX_W, OLD_H, FX_W, FX_H, -W * scale * .62, -(H + 2) * scale, W * scale * .6, FX_H * scale * .6);
   ctx.restore();
 }
 

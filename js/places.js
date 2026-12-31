@@ -1,4 +1,4 @@
-// 장소 내부: 본관, 도서관, 카페, 기숙사
+// 장소 내부: 본관, 도서관, 기숙사
 import { draw as drawAvatar, normalize, H as AH } from './avatar.js';
 import { courseFacts, BOOKS, SUBJECT_NAMES, DORM, WALLS, FLOORS, BEDS, DESKS, ITEMS, DAYS } from './data.js';
 import { ALL_COURSES, courseById, coursesFor, progress, yearLabel, letter, gradeOf, examPoints, collegeOf, levelOf, MAX_CREDIT, MIN_CREDIT, SEMS, semGpa, creditBlock } from './study.js';
@@ -23,7 +23,7 @@ export function scene(ctx, { title, sub, paint, spots, actors = [], back, bg, ba
     <div class="scene-spots">${spots.map((s, i) => `<button class="spot scene-spot" data-i="${i}" style="left:${s.x}%;top:${s.y}%;width:${s.w}%;height:${s.h}%"><span class="pin">${esc(s.label)}</span></button>`).join('')}</div>
     ${bar ? `<div class="scene-bar">${bar.map((x, i) => `<button data-bar="${i}" class="${x.on ? 'on' : ''}" ${x.on ? 'disabled' : ''}>${esc(x.label)}</button>`).join('')}</div>` : ''}`;
   const cv = b.querySelector('canvas'), g = cv.getContext('2d');
-  let W = 0, H = 0, raf = 0, t0 = performance.now(), blinkT = 3;
+  let W = 0, H = 0, raf = 0, t0 = performance.now();
   let bgImg = null, box = null; // box: 그림이 그려지는 위치 {x, y, w, h}
   const cam = { x: 0, y: 0, z: 1, min: .5, max: 2, set: false };
   const clampCam = () => {
@@ -53,11 +53,10 @@ export function scene(ctx, { title, sub, paint, spots, actors = [], back, bg, ba
       g.imageSmoothingEnabled = false;
       if (world) { g.fillStyle = '#4a3726'; g.fillRect(0, 0, W, H); g.save(); g.translate(-Math.round(cam.x), -Math.round(cam.y)); g.scale(cam.z, cam.z); paint(g, world.w, world.h, (now - t0) / 1000); }
       else paint(g, W, H, (now - t0) / 1000);
-      blinkT -= 1 / 60; if (blinkT < -.15) blinkT = 2 + Math.random() * 3;
       for (const a of world ? [...actors].sort((p, q) => p.y - q.y) : actors) {
         const x = world ? a.x : box ? box.x + a.x / 100 * box.w : a.x * W / 100, y = world ? a.y : box ? box.y + a.y / 100 * box.h : a.y * H / 100, sc = a.sc || (W < 520 ? 1.5 : 2);
         g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.ellipse(x, y, 7 * sc, 2.2 * sc, 0, 0, 7); g.fill();
-        drawAvatar(g, a.av, x, y + 2, sc, { pose: a.pose, blink: blinkT < 0, flip: a.flip, frame: a.frame });
+        drawAvatar(g, a.av, x, y + 2, sc, { flip: a.flip, frame: a.frame });
         if (a.label) {
           g.font = '700 12px Pretendard Variable, sans-serif'; g.textAlign = 'center';
           const tw = g.measureText(a.label).width + 12, ty = y - (AH - 12) * sc;
@@ -111,42 +110,6 @@ export function scene(ctx, { title, sub, paint, spots, actors = [], back, bg, ba
 
 // 그리기 도구
 const R = (g, x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
-function wallFloor(g, W, H, wall, wallD, floorA, floorB, split = .5, tile = 'check') {
-  const fy = H * split;
-  R(g, 0, 0, W, fy, wall);
-  for (let x = 0; x < W; x += 28) R(g, x, 0, 14, fy, wallD);
-  R(g, 0, fy - 10, W, 10, '#00000022');
-  R(g, 0, fy - 6, W, 6, '#ffffff55');
-  R(g, 0, fy, W, H - fy, floorA);
-  const s = 32;
-  for (let y = fy; y < H; y += s / 2) for (let x = 0; x < W; x += s) {
-    if (tile === 'check') R(g, x + ((y - fy) / (s / 2) % 2 ? s / 2 : 0), y, s / 2, s / 2, floorB);
-    else R(g, x + ((y - fy) / (s / 2) % 2 ? 0 : s / 2), y + s / 2 - 2, s, 2, floorB);
-  }
-  if (tile === 'check') R(g, 0, fy, W, H - fy, '#00000000');
-  return fy;
-}
-function door(g, x, y, w, h, color, label) {
-  R(g, x - 4, y - 4, w + 8, h + 4, '#6b4a2e');
-  R(g, x, y, w, h, color); R(g, x + w / 2 - 1, y, 2, h, '#00000033');
-  R(g, x + w - 10, y + h / 2, 4, 4, '#f2d06b');
-  if (label && false) {
-    g.fillStyle = '#14192b'; R(g, x + w / 2 - 34, y - 26, 68, 18, '#fff');
-    g.font = '700 11px Pretendard Variable, sans-serif'; g.textAlign = 'center'; g.fillStyle = '#14192b'; g.fillText(label, x + w / 2, y - 13);
-  }
-}
-function plant(g, x, y, s = 1) {
-  R(g, x - 8 * s, y - 14 * s, 16 * s, 14 * s, '#c2703d'); R(g, x - 9 * s, y - 16 * s, 18 * s, 4 * s, '#d98652');
-  g.fillStyle = '#4f9a54'; for (const [dx, dy, r] of [[0, -28, 10], [-8, -22, 8], [8, -22, 8], [0, -36, 7]]) { g.beginPath(); g.arc(x + dx * s, y + dy * s, r * s, 0, 7); g.fill(); }
-}
-function windowPane(g, x, y, w, h, t) {
-  R(g, x - 4, y - 4, w + 8, h + 8, '#fff');
-  const grd = g.createLinearGradient(0, y, 0, y + h); grd.addColorStop(0, '#8ec9f5'); grd.addColorStop(1, '#d8eefc');
-  g.fillStyle = grd; g.fillRect(x, y, w, h);
-  R(g, x + ((t * 8) % (w + 40)) - 30, y + h * .3, 26, 8, '#ffffffcc');
-  R(g, x + w / 2 - 2, y, 4, h, '#fff'); R(g, x, y + h / 2 - 2, w, 4, '#fff');
-}
-
 /* ---------- 본관 ---------- */
 export function openMainHall(ctx) {
   const pf = ctx.profile();
@@ -184,7 +147,7 @@ export function openLibrary(ctx, more = null) {
 
 // 서가: 수강 중인 과목의 책
 export function openShelf(ctx) {
-  const pf = ctx.profile(), st = pf.courses || {}, rd = pf.read || {};
+  const pf = ctx.profile(), rd = pf.read || {};
   const mine = progress(pf, 4).taking;
   const b = ctx.openFull();
   b.innerHTML = `
@@ -210,39 +173,6 @@ function readBook(ctx, c) {
     try { await ctx.api.updateProfile(ctx.me().uid, { [`read.${c.id}`]: true }); ctx.toast('책을 다 읽었어요. 우리 단과대 과제실에 가 보세요!'); } catch (e) { ctx.toast(e.message); }
     openShelf(ctx);
   };
-}
-
-/* ---------- 카페 ---------- */
-export function openCafe(ctx) {
-  const pf = ctx.profile();
-  let sitting = false;
-  const actors = [{ av: normalize(pf.avatar), x: 50, y: 90, me: true }];
-  const sc = scene(ctx, {
-    title: '카페', sub: '따뜻한 음료 한 잔',
-    paint(g, W, H, t) {
-      const fy = wallFloor(g, W, H, '#f1dcc2', '#ead2b4', '#9a6a45', '#8a5d3c', .5, 'wood');
-      // 메뉴판
-      R(g, W * .08, fy * .14, W * .34, fy * .42, '#2d3b33'); R(g, W * .08, fy * .14, W * .34, 4, '#8a5a35');
-      g.fillStyle = '#f4efe6'; g.font = '700 12px Pretendard Variable, sans-serif'; g.textAlign = 'left';
-      ['MENU', '아메리카노 500', '라떼 ·', '케이크 ·'].forEach((s, i) => g.fillText(s, W * .1, fy * .14 + 20 + i * 16));
-      windowPane(g, W * .58, fy * .12, W * .34, fy * .45, t);
-      // 조명
-      for (const x of [W * .25, W * .5, W * .75]) { R(g, x, 0, 2, fy * .1, '#3a3a3a'); g.fillStyle = '#f2c84b'; g.beginPath(); g.arc(x + 1, fy * .12, 9, Math.PI, 0); g.fill(); }
-      // 카운터
-      R(g, 0, fy - 4, W * .5, fy * .28, '#6b4a2e'); R(g, 0, fy - 8, W * .5, 8, '#c9a27a');
-      R(g, W * .3, fy - 30, 30, 22, '#c0c4cc'); R(g, W * .3 + 6, fy - 36, 18, 6, '#8a8f99');
-      // 테이블
-      for (const [x, y] of [[W * .25, H * .74], [W * .75, H * .7]]) { g.fillStyle = '#e9d8bf'; g.beginPath(); g.ellipse(x, y, W * .1, 10, 0, 0, 7); g.fill(); R(g, x - 3, y, 6, 28, '#6b4a2e'); R(g, x - 8, y - 12, 8, 10, '#fff'); R(g, x - 6, y - 10, 4, 4, '#7a4a2a'); }
-      plant(g, W * .95, H * .62, 1);
-    },
-    spots: [
-      { label: '주문하기', x: 4, y: 30, w: 44, h: 24, go: () => ctx.shop('cafe', () => openCafe(ctx)) },
-      ...campus.cafeSpots(ctx),
-      { label: '자리에 앉기', x: 60, y: 62, w: 32, h: 14, keep: true, go: () => { sitting = !sitting; Object.assign(actors[0], sitting ? { x: 75, y: 72, pose: 'sit' } : { x: 50, y: 90, pose: 'stand' }); } },
-    ],
-    actors,
-  });
-  return sc;
 }
 
 /* ---------- 기숙사 ---------- */
@@ -346,7 +276,7 @@ function paintZone(g, zx, zy, zw, zh, u, t, o = {}) {
     if (o.lying) { // 침대에 누움: 베개에 머리를 대고 이불(침대N_이불 그림)을 덮음
       const top = bby - bh, sc = .95;
       g.save(); g.beginPath(); g.rect(bcx - bw / 2, top, bw, bh); g.clip();
-      drawAvatar(g, o.lying.av, bcx, top + bh * .03 + AH * sc, sc, { blink: true });
+      drawAvatar(g, o.lying.av, bcx, top + bh * .03 + AH * sc, sc);
       g.restore();
       drawSpr(g, bed.sp.replace('bed', 'quilt'), bcx, bby, k);
       const yy = top + bh * .1;
@@ -389,7 +319,7 @@ function paintLiving(g, L) {
   g.font = '700 13px Pretendard Variable, sans-serif'; g.textAlign = 'center'; g.fillStyle = 'rgba(60,40,20,.55)'; g.fillText('거실', cx, y0 + 30);
 }
 function paintWalls(g, L) {
-  const wt = 8, wc = '#5a4029', [lx, ly, lw, lh] = L.living;
+  const wt = 8, wc = '#5a4029';
   for (const [x, y, w, h, door] of L.rooms) {
     if (x > 0) R(g, x - wt / 2, y, wt, h, wc); // 옆 방과 사이 벽
     if (door === 'bottom') {
@@ -485,7 +415,7 @@ export function myRoomCanvas(cv, getUser) {
     if (a.to) { const dx = a.to[0] - a.x, dy = a.to[1] - a.y, l = Math.hypot(dx, dy); if (l < 2) { a.to = null; a.frame = 0; a.wait = 1 + Math.random() * 3; } else { const v = Math.min(l, 46 * dt); a.x += dx / l * v; a.y += dy / l * v; if (Math.abs(dx) > 1) a.flip = dx < 0; a.ft += dt; if (a.ft > .22) { a.ft = 0; a.frame ^= 1; } } }
     else if ((a.wait -= dt) <= 0) a.to = [zw * (.3 + Math.random() * .6), zh * (.62 + Math.random() * .34)];
     g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.ellipse(a.x, a.y, 9, 3, 0, 0, 7); g.fill();
-    drawAvatar(g, me.av, a.x, a.y + 2, 1.05, { frame: a.frame, flip: a.flip, blink: t % 4 < .15 });
+    drawAvatar(g, me.av, a.x, a.y + 2, 1.05, { frame: a.frame, flip: a.flip });
   };
   raf = requestAnimationFrame(loop);
   return () => cancelAnimationFrame(raf);

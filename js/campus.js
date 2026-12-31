@@ -1,12 +1,12 @@
 // 새 기획의 건물·활동: 알바, 스터디, 동아리, 괴담, 박물관, 취업센터 등
-import { scene, openCafe, openShelf, openLibrary, openNotebook, openDorm, openMainHall } from './places.js';
+import { scene, openLibrary, openMainHall } from './places.js';
 import { normalize } from './avatar.js';
 import { drawSpr, fillTile } from './furniture.js';
 import { ITEMS, PAGES } from './data.js';
-import { ACHS, COLLEGES, collegeOf, dayN, today, apNow, progress, yearLabel, semGpa, gradChecks, THESIS_LEN } from './study.js';
+import { ACHS, COLLEGES, collegeOf, dayN, today, apNow, progress, semGpa, gradChecks, THESIS_LEN } from './study.js';
 import { arcadeMenu } from './arcade.js';
 import { SPORTS, sportIntro, paintGear } from './gym.js';
-import { openDates, openElection, openStage, openStories, openDuels } from './social.js';
+import { openElection, openStage, openStories, openDuels } from './social.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const dn = u => (u && (u.name || u.id)) || '?';
@@ -52,7 +52,6 @@ const sp = (label, x, y, w, h, go, keep = true) => ({ label, x, y, w, h, go, kee
 export const isNight = (h = new Date().getHours()) => h >= 22 || h < 6;
 const JOBS = {
   library: { icon: '📚', name: '도서관 근로', text: '책을 번호 순서대로 꽂아 주세요. 1번부터 차례로 누르면 돼요.' },
-  cafe: { icon: '☕', name: '카페 알바', text: '손님 주문을 외웠다가 그대로 골라 주세요.' },
   store: { icon: '🏪', name: '편의점 알바', text: '손님이 고른 물건 값을 더해 주세요.' },
 };
 export function partTime(ctx, place, night = false) {
@@ -65,7 +64,7 @@ export function partTime(ctx, place, night = false) {
       await ctx.act({ coins: pay, inc: { 'cnt.work': 1, ...(night ? { 'cnt.night': 1 } : {}) }, day: 'work' });
       result(ctx, '💰', `알바비 +${won(pay)}코인`, q > .9 ? '사장님이 엄지를 들어 보였어요!' : q > .4 ? '수고했어요. 무난하게 잘했어요.' : '실수가 조금 있었지만 괜찮아요.', () => partTime(ctx, place, night));
     };
-    ({ library: jobBooks, cafe: jobOrder, store: jobSum })[place](ctx, done);
+    ({ library: jobBooks, store: jobSum })[place](ctx, done);
   };
 }
 function jobBooks(ctx, done) {
@@ -75,17 +74,6 @@ function jobBooks(ctx, done) {
     if (+el.dataset.n !== next) { miss++; el.classList.add('no'); setTimeout(() => el.classList.remove('no'), 250); return; }
     el.disabled = true; if (++next > N) done(Math.max(0, Math.min(1, 1.5 - (Date.now() - t0) / 20000 - miss * .1)));
   });
-}
-function jobOrder(ctx, done) {
-  const MENU = ['☕ 아메리카노', '🥛 라떼', '🍵 녹차', '🧃 주스', '🍰 케이크', '🥐 크루아상', '🍪 쿠키', '🧋 밀크티'], order = shuffle(MENU).slice(0, 4);
-  const b = ctx.sheet(`${head('☕', '주문이요!', '3초 뒤에 사라져요')}<p class="act-text">${order.join('<br>')}</p>`);
-  setTimeout(() => {
-    if (!b.isConnected || !b.querySelector('.act-text')) return;
-    const sel = new Set();
-    const b2 = ctx.sheet(`${head('☕', '뭐였더라?', '4개를 골라 주세요')}<div class="job-grid two">${MENU.map((m, i) => `<button data-m="${i}">${m}</button>`).join('')}</div><button class="btn primary wide" data-ok style="margin-top:12px">내드리기</button>`);
-    b2.querySelectorAll('[data-m]').forEach(el => el.onclick = () => { const i = +el.dataset.m; sel.has(i) ? sel.delete(i) : sel.size < 4 && sel.add(i); el.classList.toggle('on', sel.has(i)); });
-    b2.querySelector('[data-ok]').onclick = () => { if (sel.size < 4) return ctx.toast('4개를 골라 주세요'); done([...sel].filter(i => order.includes(MENU[i])).length / 4); };
-  }, 3000);
 }
 function jobSum(ctx, done) {
   const G = [['🍙 삼각김밥', 1200], ['🍜 컵라면', 1500], ['🥤 콜라', 2000], ['🍫 초콜릿', 1300], ['🍦 아이스크림', 1800], ['🥚 구운 달걀', 2200]];
@@ -130,15 +118,15 @@ function gauge(ctx, icon, title, sub, rounds, cb) {
   };
 }
 
-/* ---------- 도서관 · 카페 · 편의점 ---------- */
-function study(ctx, icon, title, text, back) {
+/* ---------- 도서관 · 편의점 ---------- */
+function study(ctx, icon, title, text) {
   const p = ctx.profile(), coffee = (p.inventory?.double || 0) > 0;
   const b = ctx.sheet(`${head(icon, title, `지금 지식 ${p.stat?.know || 0} · 오늘 ${dayN(p, 'study')}번`)}<p class="act-text">${text}</p><p class="muted">지식 5마다 시험 시간이 1초씩 늘어나요 (최대 10초)</p>
     <button class="btn primary wide" data-s="1">공부하기 · 지식 +1 ${cost(1)}</button>${coffee ? `<button class="btn ghost wide" data-s="2" style="margin-top:8px">☕ 음료 한 잔 쓰고 집중하기 · 지식 +3 ${cost(1)}</button>` : ''}`);
   b.querySelectorAll('[data-s]').forEach(el => el.onclick = async () => {
     el.disabled = true; const cup = el.dataset.s === '2', k = cup ? 3 : 1;
     if (!await ctx.act({ ap: -1, inc: { 'stat.know': k, ...(cup ? { 'inventory.double': -1 } : {}) }, day: 'study' })) { el.disabled = false; return; }
-    result(ctx, '✏️', `지식 +${k}`, pick(['집중이 잘 됐어요.', '형광펜이 반이나 줄었어요.', '이해될 듯 말 듯한 그 부분을 넘겼어요.', '옆자리 친구가 간식을 나눠 줬어요.']), () => study(ctx, icon, title, text, back));
+    result(ctx, '✏️', `지식 +${k}`, pick(['집중이 잘 됐어요.', '형광펜이 반이나 줄었어요.', '이해될 듯 말 듯한 그 부분을 넘겼어요.', '옆자리 친구가 간식을 나눠 줬어요.']), () => study(ctx, icon, title, text));
   });
 }
 export function openLibraryPlace(ctx) {
@@ -146,13 +134,6 @@ export function openLibraryPlace(ctx) {
     sp('스터디', 64, 72, 30, 8, () => study(ctx, '📖', '스터디', '조용한 자리에서 한 시간 공부해요.')),
     sp('교내 근로', 70, 58, 26, 8, () => partTime(ctx, 'library')),
   ]);
-}
-export function cafeSpots(ctx) {
-  return [
-    sp('카공하기', 4, 62, 34, 10, () => study(ctx, '💻', '카공', '창가 자리에 노트북을 펴고 공부해요.')),
-    sp('알바', 58, 34, 32, 10, () => partTime(ctx, 'cafe')),
-    sp('과팅', 6, 82, 28, 8, () => openDates(ctx, () => openCafe(ctx)), false),
-  ];
 }
 export function openStore(ctx) {
   room(ctx, {
@@ -240,7 +221,7 @@ function club(ctx) {
 }
 // 창고(가방): 음식 먹기, 유물·트로피 보기
 export function storage(ctx) {
-  const p = ctx.profile(), foods = ITEMS.filter(i => i.ap && !i.same && p.inventory?.[i.id] > 0), haves = myTreasures(p), ate = dayN(p, 'eat');
+  const p = ctx.profile(), foods = ITEMS.filter(i => i.ap && p.inventory?.[i.id] > 0), haves = myTreasures(p), ate = dayN(p, 'eat');
   const b = ctx.sheet(`${head('🎒', '창고', `음식은 하루 5번까지 먹어요 (오늘 ${ate}번)`)}
     ${foods.length ? `<ul class="list">${foods.map(i => `<li><span>${i.icon} ${i.name} ${p.inventory[i.id]}개</span><span class="row" style="gap:6px;flex-wrap:nowrap">${i.id === 'hint' ? `<button class="btn ghost small" data-bite>한 입만${p.bite ? ` (${p.bite}/5)` : ''}</button>` : ''}<button class="btn primary small" data-eat="${i.id}">먹기 ⚡+${i.ap}</button></span></li>`).join('')}</ul>` : '<p class="muted">음식이 없어요. 편의점에서 살 수 있어요.</p>'}
     <h3 class="sheet-h">유물·트로피</h3>${haves.length ? `<div class="treasures">${haves.map(t => `<span>${t.icon}<small>${esc(t.name)}</small></span>`).join('')}</div>` : '<p class="muted">발전과제를 달성하면 트로피가 생겨요.</p>'}`);
@@ -284,7 +265,7 @@ function special(ctx) {
   });
 }
 
-/* ---------- 체육관 · 보건실 ---------- */
+/* ---------- 체육관 · 쉬기 ---------- */
 export function openGym(ctx) {
   const AT = { squat: [6, 51, 40, 8], run: [54, 51, 40, 8], rope: [28, 73, 44, 8] };
   const gym = room(ctx, {
@@ -303,13 +284,6 @@ function restAct(ctx, key, hours, ap, icon, title, text) {
   });
 }
 export const nap = ctx => restAct(ctx, 'napAt', 4, 4, '😴', '낮잠', '내 침대에서 잠깐 눈을 붙여요. 4시간마다 한 번 잘 수 있어요.');
-export function openClinic(ctx) {
-  room(ctx, {
-    title: '보건실', sub: '아프면 쉬어 가요', wall: 'wall1', floor: 'floor1',
-    props: [['window2', 50, 26, 1.3], ['shelf6', 88, 42, 1], ['bed9', 24, 66, 1.2], ['bed9', 60, 66, 1.2], ['prop28', 90, 72, 1]],
-    spots: [sp('침대에 눕기', 10, 48, 66, 16, () => restAct(ctx, 'clinicAt', 3, 3, '🩹', '보건실 침대', '하얀 커튼을 치고 누워요. 3시간마다 한 번 누울 수 있어요.'))],
-  });
-}
 export function laundry(ctx) {
   const at = ctx.profile().washAt || 0, end = at + 30 * 60e3 - Date.now();
   if (!at) return choices(ctx, '🧺', '빨래방', '세탁기를 돌리면 30분 뒤에 찾을 수 있어요. 깨끗한 옷은 운을 불러와요.', ['빨래 돌리기 (행동력 1)'], async () => { if (await ctx.act({ ap: -1, set: { washAt: Date.now() } })) result(ctx, '🌀', '윙윙 돌아가는 중', '30분 뒤에 찾으러 오세요.'); });
