@@ -381,7 +381,7 @@ const homeDorm = () => { closeFull(); setTab('dorm'); };
 function renderDorm() {
   stopRoom();
   $('#view-dorm').innerHTML = `<div class="dorm-head"><h2>내 기숙사</h2><small id="dormInfo"></small></div><canvas id="myRoom"></canvas><div class="dorm-acts" id="dormActs"></div>`;
-  roomStop = myRoomCanvas($('#myRoom'), () => profile || {});
+  roomStop = myRoomCanvas($('#myRoom'), () => ({ ...profile, uid: me.uid }), () => users);
   renderDormInfo();
 }
 function renderDormInfo() {
