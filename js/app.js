@@ -212,16 +212,35 @@ function setSky() {
   const now = skyAt(new Date().getHours());
   if (now !== sky) $('#campus').dataset.sky = sky = now;
 }
-/* 홈 지도: 그림 한 장이 고정돼 있고(손으로 밀어도 안 움직임), 아래 버튼을 누르면 좌우로 미끄러짐. 자리와 속도는 css의 .map-art */
+/* 홈 지도: 자리가 캠퍼스·단과대 두 곳뿐이고 그 사이에는 안 멈춤. 아래 버튼을 누르거나 살짝 밀면 반대쪽으로 한 번에 넘어감. 자리와 속도는 css의 .map-art */
+let swiped = false; // 방금 밀어서 넘겼으면 손 밑의 건물이 눌리지 않게 함
 function goPage(n) { $('#campus').dataset.page = n; $$('#pageTabs button').forEach((b, i) => { b.classList.toggle('on', i === n); b.setAttribute('aria-current', i === n); }); }
 function renderCampus() {
   const c = $('#campus');
   c.innerHTML = `<div class="map-art">${mapArt()}${PAGES.flatMap(g => g.places).map(id => { const p = PLACES.find(x => x.id === id);
     return `<button class="mbox" data-place="${id}" style="${spotStyle(id)}" aria-label="${p.name}"><span class="pin" data-t="${p.name}">${p.name}</span></button>`; }).join('')}</div>`;
   $('#pageTabs').innerHTML = PAGES.map((g, i) => `<button>${i === 0 ? '‹ ' : ''}${g.name}${i === PAGES.length - 1 ? ' ›' : ''}</button>`).join('');
-  c.querySelectorAll('.mbox').forEach(el => el.onclick = () => dissolve(() => openPlace(PLACES.find(p => p.id === el.dataset.place))));
+  c.querySelectorAll('.mbox').forEach(el => el.onclick = () => { if (!swiped) dissolve(() => openPlace(PLACES.find(p => p.id === el.dataset.place))); });
   $$('#pageTabs button').forEach((b, i) => b.onclick = () => goPage(i));
   setSky(); goPage(0);
+}
+
+{
+  const c = $('#campus');
+  let from = null;
+  c.addEventListener('pointerdown', e => { if (e.isPrimary) { swiped = false; from = { x: e.clientX, y: e.clientY }; } });
+  c.addEventListener('pointermove', e => {
+    if (!from || !e.isPrimary) return;
+    const dx = e.clientX - from.x, to = dx < 0 ? 1 : 0;
+    if (Math.abs(dx) < 12 || Math.abs(dx) < Math.abs(e.clientY - from.y)) return;
+    from = null; // 한 번 밀 때 한 번만 넘김
+    if (+c.dataset.page !== to) { swiped = true; goPage(to); }
+  });
+  for (const t of ['pointerup', 'pointercancel']) addEventListener(t, () => { from = null; });
+  // 휙 밀고 나서 바로 누른 것이 무시되지 않게, 브라우저가 따로 화면을 굴리려는 것을 막음 (살짝 떨린 누르기는 그대로 둠)
+  let at = null;
+  c.addEventListener('touchstart', e => { at = e.touches[0]; }, { passive: true });
+  c.addEventListener('touchmove', e => { const t = e.touches[0]; if (e.cancelable && Math.hypot(t.clientX - at.clientX, t.clientY - at.clientY) >= 12) e.preventDefault(); }, { passive: false });
 }
 
 const placeThumb = p => p.thumb ? `<div class="place-thumb" style="background-image:url(${p.thumb})"></div>` : `<div class="place-thumb">${p.icon}</div>`;
