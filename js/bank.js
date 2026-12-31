@@ -8,7 +8,7 @@ const START = '2027-01'; // 은행 앱이 생긴 달. 그 전 내역은 저장�
 const DAY = ['일', '월', '화', '수', '목', '금', '토'];
 const FILTERS = [['all', '전체', () => true], ['in', '모은 돈', x => x.n > 0], ['out', '쓴 돈', x => x.n < 0]];
 const won = n => Math.abs(n).toLocaleString();
-const sum = l => l.reduce((s, x) => s + x.n, 0);
+const sum = l => l.reduce((s, x) => s + (x.w === '코인 리셋' ? 0 : x.n), 0); // 모두의 코인을 맞춘 날은 쓴 돈으로 안 침
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const move = (m, k) => { const [y, n] = m.split('-').map(Number); return monthOf(new Date(y, n - 1 + k, 1)); };
 

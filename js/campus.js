@@ -9,7 +9,7 @@ import { ACHS, COLLEGES, collegeOf, dayN, today, apNow, progress, yearGpa, gradC
 import { icoOr, achIcon } from './icons.js';
 import { arcadeMenu } from './arcade.js';
 import { SPORTS, sportIntro, openRecords } from './gym.js';
-import { openElection, openStage, openStories, openDuels } from './social.js';
+import { openStories, openDuels } from './social.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const dn = u => (u && (u.name || u.id)) || '?';
@@ -168,7 +168,6 @@ export function openUnion(ctx) {
       sp('동아리방', 6, 50, 42, 14, () => club(ctx)),
       sp('오락실', 56, 48, 40, 13, () => arcadeMenu(ctx, () => openUnion(ctx)), false),
       sp('창고', 72, 26, 26, 12, () => storage(ctx)),
-      sp('총학 선거', 30, 12, 40, 10, () => openElection(ctx, () => openUnion(ctx)), false),
       sp('주사위·가위바위보', 28, 74, 48, 8, () => choices(ctx, '🎲', '한 판 알바', '행동력 1로 한 판 겨뤄요. 져도 조금은 받아요.', ['🎲 주사위', '✊ 가위바위보'], i => i ? rps(ctx) : dice(ctx))),
     ],
   });
@@ -322,7 +321,6 @@ export function openGround(ctx) {
       sp('한 바퀴 돌기', 28, 46, 44, 9, () => { if (!busy) { busy = true; me.a = 0; } }),
       sp('친구 대전', 6, 22, 38, 8, () => openDuels(ctx, back), false),
       sp('게임하기', 56, 22, 38, 8, () => arcadeMenu(ctx, back), false),
-      sp('공연', 32, 86, 36, 7, () => openStage(ctx, back), false),
     ],
     actors: [me],
   });
@@ -377,16 +375,14 @@ export function missionHTML(p) {
 function fundHTML(ctx) {
   const us = ctx.users(), total = fundTotal(us), goal = museumGoal(ctx.settings()), p = ctx.profile();
   return `<div class="bar"><i style="width:${Math.min(100, total / goal * 100)}%"></i></div><p class="muted" style="margin:6px 0 12px">${won(total)} / ${won(goal)}코인 ${total >= goal ? '· 박물관이 열렸어요!' : '모이면 박물관이 열려요'} · 내가 낸 돈 ${won(p.fund)}</p>
-    <form class="row" data-fund style="flex-wrap:nowrap"><input class="input" type="number" inputmode="numeric" min="100" step="100" placeholder="낼 코인 (100부터)" style="flex:1"><button class="btn primary small">모금하기</button></form>
-    ${p.role === 'admin' ? `<form class="row" data-goal style="flex-wrap:nowrap;margin-top:8px"><input class="input" type="number" min="1000" step="1000" value="${goal}" style="flex:1" aria-label="박물관 목표 금액"><button class="btn ghost small">목표 금액 바꾸기 (관리자)</button></form>` : ''}`;
+    <form class="row" data-fund style="flex-wrap:nowrap"><input class="input" type="number" inputmode="numeric" min="100" step="100" placeholder="낼 코인 (100부터)" style="flex:1"><button class="btn primary small">모금하기</button></form>`;
 }
 export function bindMission(ctx, b, rerender) {
   b.querySelectorAll('[data-ms]').forEach(el => el.onclick = async () => { el.disabled = true; if (await ctx.act({ coins: 500, memo: '오늘의 미션', day: 'm_' + el.dataset.ms })) ctx.toast('미션 보상 +500코인'); rerender(); });
 }
 function bindFund(ctx, b, rerender) {
-  const f = b.querySelector('[data-fund]'), gl = b.querySelector('[data-goal]');
+  const f = b.querySelector('[data-fund]');
   if (f) f.onsubmit = async e => { e.preventDefault(); const n = Math.floor(+f.querySelector('input').value); if (!(n >= 100)) return ctx.toast('100코인부터 낼 수 있어요'); if (n > (ctx.profile().coins || 0)) return ctx.toast('코인이 모자라요'); if (await ctx.act({ coins: -n, memo: '박물관 모금', inc: { fund: n } })) ctx.toast(`${won(n)}코인을 냈어요. 고마워요!`); setTimeout(rerender, 200); };
-  if (gl) gl.onsubmit = async e => { e.preventDefault(); const n = Math.floor(+gl.querySelector('input').value); if (!(n >= 1000)) return ctx.toast('1,000코인 이상으로 정해 주세요'); try { await ctx.api.setSettings({ museumGoal: n }); ctx.toast('목표 금액을 바꿨어요'); } catch (x) { ctx.toast(x.message); } setTimeout(rerender, 200); };
 }
 
 /* ---------- 나폴리탄 괴담 ---------- */

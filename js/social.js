@@ -16,7 +16,6 @@ const left = ms => { const m = Math.max(1, Math.ceil(ms / 60e3)); return m >= 28
 const userOf = (ctx, id) => ctx.users().find(u => u.uid === id);
 const nameOf = (ctx, id) => esc(dn(userOf(ctx, id)));
 const got = (ctx, id) => !!ctx.profile().claim?.[id];
-const admin = ctx => ctx.profile().role === 'admin';
 
 /* ---------- 화면 틀 ---------- */
 let offs = [], timer = 0;
@@ -93,125 +92,12 @@ function openDates(ctx, back) {
 }
 const collegeName = id => COLLEGES.find(c => c.id === id)?.name || '전공 미정 학과';
 
-/* ---------- 총학 선거 ---------- */
-export const phaseOf = (e, t = Date.now()) => !e ? 'none' : t < e.reg ? 'reg' : t < e.end ? 'vote' : 'done';
+/* ---------- 총학생회장 표시 (선거는 없앰, 전에 뽑힌 사람의 👑는 남김) ---------- */
+const phaseOf = (e, t = Date.now()) => !e ? 'none' : t < e.reg ? 'reg' : t < e.end ? 'vote' : 'done';
 export function president(ctx) {
   const s = ctx.settings(), id = phaseOf(s.election) === 'done' ? s.election.id : s.lastElection;
   return id ? ctx.users().find(u => u.pres === id) || null : null;
 }
-export function openElection(ctx, back) {
-  ctxToast = ctx.toast; const me = ctx.me().uid, root = page(ctx, '총학생회 선거', back); let cands = [], votes = null, my = null, shown = '', subbed = '';
-  const paint = () => {
-    if (typing(root)) return;
-    const e = ctx.settings().election, ph = phaseOf(e), pres = president(ctx); shown = ph + e?.id;
-    if (e && subbed !== e.id) { subbed = e.id; cands = []; votes = null; my = null; live(root, cb => ctx.api.onCol('cands', { eq: { eid: e.id } }, cb), l => { cands = l.sort((a, b) => a.at - b.at); paint(); }); ctx.api.getOne('votes', `${e.id}_${me}`).then(v => { my = v; if (root.isConnected) paint(); }).catch(() => {}); }
-    if (ph === 'done' && !votes) { votes = []; live(root, cb => ctx.api.onCol('votes', { eq: { eid: e.id } }, cb), l => { votes = l; paint(); }); }
-    const mine = cands.find(c => c.uid === me), row = (c, extra = '') => `<div class="cand"><b>${esc(c.name)}</b><p>“${esc(c.text)}”</p>${extra}</div>`;
-    let h = pres ? card(`<h3>👑 지금 총학생회장</h3><p><b>${esc(dn(pres))}</b>님이에요.</p>`) : '';
-    if (ph === 'none') h += card('<h3>🗳️ 아직 선거철이 아니에요</h3><p>관리자가 선거를 열면 후보로 나가거나 투표할 수 있어요.</p>');
-    if (ph === 'reg') h += card(`<h3>📣 후보 등록 중</h3><p class="muted">${left(e.reg - Date.now())} 뒤에 투표가 시작돼요.</p><form class="form"><input class="input" maxlength="100" placeholder="공약 한 줄" aria-label="공약" value="${esc(mine?.text || '')}"><button class="btn primary">${mine ? '공약 고치기' : '후보로 나가기'}</button></form>${mine ? btn('data-quit', '후보에서 내려오기', 'ghost') : ''}`) + card(`<h3>후보 ${cands.length}명</h3>${cands.map(c => row(c)).join('') || '<p class="muted">첫 후보가 되어 보세요!</p>'}`);
-    if (ph === 'vote') h += card(`<h3>🗳️ 투표 중</h3><p class="muted">${left(e.end - Date.now())} 뒤에 끝나요. 표는 고칠 수 없고, 끝날 때까지 아무도 결과를 못 봐요.</p>${cands.map(c => row(c, my ? (my.to === c.uid ? '<em>내가 뽑은 후보</em>' : '') : `<button class="btn primary small" data-v="${esc(c.uid)}">뽑기</button>`)).join('') || '<p>나온 후보가 없어요.</p>'}`);
-    if (ph === 'done') {
-      const n = id => votes.filter(v => v.to === id).length, rank = [...cands].sort((a, b) => n(b.uid) - n(a.uid) || a.at - b.at), win = votes.length ? rank[0] : null;
-      h += card(`<h3>${win ? `🎉 ${esc(win.name)}님 당선!` : '선거가 끝났어요'}</h3>${rank.map(c => `<div class="tally"><span>${esc(c.name)}</span><i><u style="width:${votes.length ? n(c.uid) / votes.length * 100 : 0}%"></u></i><b>${n(c.uid)}표</b></div>`).join('') || '<p>나온 후보가 없었어요.</p>'}<p class="muted">모두 ${votes.length}명이 투표했어요. 표가 같으면 먼저 등록한 후보가 이겨요.</p>${win?.uid === me && !got(ctx, 'e' + e.id) ? btn('data-win', '총학생회장 되기 👑 +5,000코인') : ''}`);
-    }
-    if (admin(ctx)) h += card(`<h3>관리자</h3>${ph === 'none' || ph === 'done' ? `<p class="muted">후보 등록과 투표가 같은 기간씩 이어져요.</p><div class="row3">${[1, 2, 3].map(d => `<button class="btn ghost small" data-open="${d}">${d}일+${d}일</button>`).join('')}</div>` : btn('data-next', ph === 'reg' ? '등록 마감하고 투표 시작' : '투표 지금 마감', 'ghost')}`);
-    root.innerHTML = h;
-    const f = root.querySelector('form');
-    if (f) f.onsubmit = async ev => { ev.preventDefault(); const text = f.querySelector('input').value.trim(); if (text.length < 2) return ctx.toast('공약을 적어 주세요'); document.activeElement?.blur(); try { await ctx.api.addOne('cands', { eid: e.id, uid: me, name: dn(ctx.profile()), text, at: mine?.at || Date.now() }, `${e.id}_${me}`); ctx.toast('후보로 등록했어요'); } catch (x) { ctx.toast(x.message); } };
-    click(root, '[data-quit]', () => ctx.api.delOne('cands', `${e.id}_${me}`));
-    click(root, '[data-v]', async el => {
-      if (!el.dataset.sure) { root.querySelectorAll('[data-sure]').forEach(x => { delete x.dataset.sure; x.textContent = '뽑기'; }); el.dataset.sure = 1; el.textContent = '한 번 더 누르면 투표'; return; }
-      const v = { eid: e.id, uid: me, to: el.dataset.v, at: Date.now() }; await ctx.api.addOne('votes', v, `${e.id}_${me}`); my = v;
-      await claim(ctx, 'v' + e.id, { coins: 500, memo: '총학 선거 투표', inc: { 'cnt.vote': 1 } }, '투표했어요! +500코인'); paint();
-    });
-    click(root, '[data-win]', async () => { if (await claim(ctx, 'e' + e.id, { coins: 5000, memo: '총학생회장 당선', set: { pres: e.id } }, '총학생회장이 됐어요! 이름 앞에 👑가 붙어요')) paint(); });
-    click(root, '[data-open]', async el => { const t = Date.now(), d = +el.dataset.open * DAY; await ctx.api.setSettings({ ...(ph === 'done' ? { lastElection: e.id } : {}), election: { id: t.toString(36), reg: t + d, end: t + 2 * d } }); ctx.toast('선거를 열었어요'); });
-    click(root, '[data-next]', async el => { if (!el.dataset.sure) { el.dataset.sure = 1; el.textContent = '한 번 더 누르면 바뀌어요'; return; } const t = Date.now(); await ctx.api.setSettings({ election: ph === 'reg' ? { id: e.id, reg: t, end: t + e.end - e.reg } : { id: e.id, reg: e.reg, end: t } }); });
-  };
-  paint(); live(root, cb => ctx.api.onSettings(cb), () => setTimeout(() => root.isConnected && paint(), 0));
-  timer = setInterval(() => { if (!root.isConnected) return clearInterval(timer); const e = ctx.settings().election; if (phaseOf(e) + e?.id !== shown) paint(); }, 5000);
-}
-
-/* ---------- 축제 공연 ---------- */
-const SONGS = [['청춘의 캠퍼스', 112], ['시험 끝난 날', 126], ['한대 응원가', 138]];
-export function openStage(ctx, back) {
-  ctxToast = ctx.toast; const me = ctx.me().uid, root = page(ctx, '축제 무대', back); let shows = [], subbed = '';
-  const total = s => s.score + s.cheers.length * 50;
-  const paint = () => {
-    const f = ctx.settings().festival, on = f && Date.now() < f.end;
-    if (f && subbed !== f.id) { subbed = f.id; live(root, cb => ctx.api.onCol('shows', { eq: { fid: f.id } }, cb), l => { shows = l; paint(); }); }
-    const mine = shows.find(s => s.uid === me), rank = [...shows].sort((a, b) => total(b) - total(a) || a.at - b.at), top = rank[0];
-    root.innerHTML = (on ? card(`<h3>🎪 축제 중!</h3><p class="muted">${left(f.end - Date.now())} 남았어요. 박자에 맞춰 누르면 무대 점수가 올라가요. 응원 하나에 50점이 더해져요.</p>${mine ? `<p>내 최고 무대 <b>${won(mine.score)}점</b> · 응원 ${mine.cheers.length}개</p>` : ''}<div class="row3">${SONGS.map((s, i) => `<button class="btn ghost small" data-s="${i}">${s[0]}</button>`).join('')}</div><p class="muted">노래를 고르면 바로 시작해요 · 행동력 1</p>`)
-      : card(`<h3>🎪 ${f ? '축제가 끝났어요' : '아직 축제가 아니에요'}</h3><p>${f ? (top ? `1등 무대는 <b>${esc(top.name)}</b>님이에요!` : '무대에 선 사람이 없었어요.') : '관리자가 축제를 열면 무대에 설 수 있어요.'}</p>${f && top?.uid === me && !got(ctx, 'f' + f.id) ? btn('data-win', '1등 상금 받기 +5,000코인') : ''}`))
-      + (shows.length ? card(`<h3>무대 순위</h3>${rank.map((s, i) => `<button class="lk" data-w="${esc(s.uid)}"><b>${i + 1}</b> ${esc(s.name)} <small>${esc(s.song)}</small><em>${won(total(s))}점</em></button>`).join('')}<p class="muted">이름을 누르면 무대를 보고 응원할 수 있어요.</p>`) : '')
-      + (admin(ctx) ? card(`<h3>관리자</h3>${on ? btn('data-end', '축제 지금 끝내기', 'ghost') : `<div class="row3">${[1, 3, 7].map(d => `<button class="btn ghost small" data-open="${d}">${d}일 열기</button>`).join('')}</div>`}`) : '');
-    click(root, '[data-s]', async el => { if (await ctx.act({ ap: -1 })) rhythm(ctx, SONGS[+el.dataset.s], back, f); });
-    click(root, '[data-w]', el => { const s = shows.find(x => x.uid === el.dataset.w); clean(); watch(ctx, s, on, () => openStage(ctx, back)); });
-    click(root, '[data-win]', async () => { if (await claim(ctx, 'f' + f.id, { coins: 5000, memo: '축제 1등' }, '축제 1등! +5,000코인')) paint(); });
-    click(root, '[data-open]', async el => { const t = Date.now(); await ctx.api.setSettings({ festival: { id: t.toString(36), end: t + el.dataset.open * DAY } }); ctx.toast('축제를 열었어요'); });
-    click(root, '[data-end]', async el => { if (!el.dataset.sure) { el.dataset.sure = 1; el.textContent = '한 번 더 누르면 끝나요'; return; } await ctx.api.setSettings({ festival: { id: f.id, end: Date.now() } }); });
-  };
-  paint(); live(root, cb => ctx.api.onSettings(cb), () => setTimeout(() => root.isConnected && paint(), 0));
-}
-// 내려오는 표시를 박자에 맞춰 누르기 (24초)
-function rhythm(ctx, [song, bpm], back, fest) {
-  const root = page(ctx, song, () => { over = true; cancelAnimationFrame(raf); openStage(ctx, back); }), beat = 60 / bpm, FALL = 1.5, LEN = 24;
-  root.innerHTML = '<div class="qnum" id="rhI">준비…</div><canvas class="rh"></canvas><div class="rh-b"><button data-l="0" aria-label="왼쪽"></button><button data-l="1" aria-label="가운데"></button><button data-l="2" aria-label="오른쪽"></button></div>';
-  const notes = []; let last = -1;
-  for (let t = 2; t < LEN - 1; t += Math.random() < .28 ? beat / 2 : beat) { let l; do { l = Math.random() * 3 | 0; } while (l === last && Math.random() < .7); last = l; notes.push({ t, l, s: -1 }); }
-  const cv = root.querySelector('canvas'), g = cv.getContext('2d'), W = cv.clientWidth, H = cv.clientHeight, d = Math.min(2, devicePixelRatio || 1);
-  cv.width = W * d; cv.height = H * d; g.scale(d, d);
-  let over = false, raf = 0, combo = 0, pts = 0, say = '', sayT = 0; const t0 = performance.now(), COL = ['#ff7aa8', '#ffd166', '#7ab8ff'], now = () => (performance.now() - t0) / 1000;
-  let ac = null; try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch {}
-  const beep = (f, v = .08) => { if (!ac) return; const o = ac.createOscillator(), a = ac.createGain(); o.type = 'triangle'; o.frequency.value = f; a.gain.setValueAtTime(v, ac.currentTime); a.gain.exponentialRampToValueAtTime(.001, ac.currentTime + .18); o.connect(a).connect(ac.destination); o.start(); o.stop(ac.currentTime + .2); };
-  const hit = l => { if (over) return; const t = now(), n = notes.find(n => n.l === l && n.s < 0 && Math.abs(n.t - t) < .24); if (!n) { combo = 0; return; } const e = Math.abs(n.t - t); n.s = e < .09 ? 1 : .6; pts += n.s; combo++; say = e < .09 ? 'PERFECT' : 'GOOD'; sayT = t; beep([392, 494, 587][l]); };
-  root.querySelectorAll('[data-l]').forEach(el => el.onpointerdown = () => { el.classList.add('on'); setTimeout(() => el.classList.remove('on'), 90); hit(+el.dataset.l); });
-  const loop = () => {
-    if (over || !cv.isConnected) { over = true; ac?.close?.(); return; }
-    const t = now(), line = H - 26; g.fillStyle = '#1b1530'; g.fillRect(0, 0, W, H);
-    for (let l = 0; l < 3; l++) { g.fillStyle = l % 2 ? '#241c40' : '#211a3a'; g.fillRect(l * W / 3, 0, W / 3, H); }
-    g.fillStyle = '#ffffff55'; g.fillRect(0, line - 2, W, 4);
-    for (const n of notes) { if (n.s >= 0) continue; if (t - n.t > .24) { n.s = 0; combo = 0; say = 'MISS'; sayT = t; continue; } const y = (1 - (n.t - t) / FALL) * line; if (y < -20) continue; g.fillStyle = COL[n.l]; g.beginPath(); g.roundRect(n.l * W / 3 + 8, y - 11, W / 3 - 16, 22, 11); g.fill(); }
-    g.textAlign = 'center'; g.fillStyle = '#fff';
-    if (t < 2) { g.font = '800 40px Pretendard Variable, sans-serif'; g.fillText(t < 1 ? '준비' : '시작!', W / 2, H / 2); }
-    else if (t - sayT < .4) { g.font = '800 22px Pretendard Variable, sans-serif'; g.fillText(say, W / 2, H * .42); if (combo > 2) g.fillText(`${combo} 콤보`, W / 2, H * .42 + 28); }
-    $('#rhI').textContent = `${Math.round(pts / notes.length * 1000)}점 · ${Math.max(0, Math.ceil(LEN - t))}초`;
-    if (t >= LEN) { over = true; ac?.close?.(); done(); return; }
-    raf = requestAnimationFrame(loop);
-  };
-  raf = requestAnimationFrame(loop);
-  async function done() {
-    const score = Math.round(pts / notes.length * 1000), id = `${fest.id}_${ctx.me().uid}`, pay = dayN(ctx.profile(), 'stage') < 3 ? Math.round(score / 10) * 10 : 0; let best = true;
-    try {
-      const old = await ctx.api.getOne('shows', id);
-      if (!old) await ctx.api.addOne('shows', { fid: fest.id, uid: ctx.me().uid, name: dn(ctx.profile()), song, score, cheers: [], at: Date.now() }, id);
-      else if (score > old.score) await ctx.api.editOne('shows', id, () => ({ score, song })); else best = false;
-    } catch (e) { ctx.toast(e.message); }
-    await ctx.act({ coins: pay, memo: '축제 공연', inc: { 'cnt.stage': 1 }, day: 'stage' });
-    const b = page(ctx, '무대가 끝났어요', () => openStage(ctx, back));
-    b.innerHTML = `<div class="result"><div class="big">${won(score)}점</div><p>${score >= 850 ? '앙코르가 쏟아져요!' : score >= 550 ? '관객들이 같이 뛰었어요!' : '떨렸지만 끝까지 해냈어요.'}</p><p><b>${pay ? `+${won(pay)}코인` : '오늘 받을 코인은 다 받았어요'}</b>${best ? '' : ' · 순위에는 예전 최고 점수가 남아요'}</p><button class="btn gold" data-ok>무대 순위 보기</button></div>`;
-    b.querySelector('[data-ok]').onclick = () => openStage(ctx, back);
-  }
-}
-function watch(ctx, s, on, back) {
-  const u = userOf(ctx, s.uid), me = ctx.me().uid; let t = 0;
-  const star = { av: normalize(u?.avatar), x: 50, y: 62, label: s.name, sc: 1.9, frame: 0 };
-  const crowd = [12, 30, 50, 70, 88].map((x, i) => ({ av: normalize(ctx.users()[i % Math.max(1, ctx.users().length)]?.avatar), x, y: 92 + i % 2 * 3, sc: 1, frame: 0 }));
-  scene(ctx, {
-    title: s.name, sub: `${s.song} · ${won(s.score)}점`, back,
-    paint(g, W, H, time) {
-      g.fillStyle = '#1b1530'; g.fillRect(0, 0, W, H);
-      ['#ff7aa8', '#ffd166', '#7ab8ff'].forEach((c, i) => { const x = W * (.2 + i * .3), a = Math.sin(time * 2 + i * 2) * W * .18; g.globalAlpha = .28; g.fillStyle = c; g.beginPath(); g.moveTo(x, H * .12); g.lineTo(W / 2 + a - 60, H * .64); g.lineTo(W / 2 + a + 60, H * .64); g.fill(); });
-      g.globalAlpha = 1; g.fillStyle = '#5b3f8c'; g.fillRect(W * .08, H * .6, W * .84, H * .1); g.fillStyle = '#7a58b5'; g.fillRect(W * .08, H * .6, W * .84, 6);
-      g.fillStyle = '#120e22'; g.fillRect(0, H * .74, W, H);
-    },
-    tick(dt) { t += dt; const k = t * 7 | 0; star.frame = k % 2; star.x = 50 + Math.sin(t * 1.6) * 16; star.y = 62 - Math.abs(Math.sin(t * 7)) * 1.4; star.flip = Math.cos(t * 1.6) < 0; crowd.forEach((c, i) => { c.y = 92 + i % 2 * 3 - Math.abs(Math.sin(t * 5 + i)) * 1.2; }); },
-    actors: [star, ...crowd],
-    spots: on && s.uid !== me && !s.cheers.includes(me) ? [{ label: '응원하기 📣', x: 25, y: 74, w: 50, h: 10, keep: true, go: async () => { const el = $('.scene-spot'); el.remove(); try { await ctx.api.editOne('shows', s.id, d => d.cheers.includes(me) ? null : { cheers: [...d.cheers, me] }); ctx.toast('응원했어요! +50점'); } catch (e) { ctx.toast(e.message); } } }] : [],
-  });
-}
-
 /* ---------- 캠퍼스 이야기: 조별과제·MT ---------- */
 // 단과대마다 정해 둔 과제 이름과 선택지 [상황, [[고르는 말, 점수 0~3] …]]
 const TEAM = {
@@ -398,58 +284,21 @@ function duel(ctx, id, back) {
   live(root, cb => ctx.api.onCol('duels', { mine: true }, cb), l => { const x = l.find(x => x.id === id); if (x) { d = x; paint(); } });
 }
 
-/* ---------- 작품 소장 인증 ---------- */
-const WORKS = ['웹툰', '웹소설', '1차 BL', '19금 작품', '그 밖의 작품'];
-// 사진을 작게 줄여서 글자(data URL)로 바꿈
-async function shrink(file) {
-  const url = URL.createObjectURL(file);
-  try {
-    const im = new Image(); im.src = url; await im.decode();
-    for (let max = 1000; max >= 400; max -= 200) { const k = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = im.width * k; c.height = im.height * k; c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); const s = c.toDataURL('image/jpeg', .65); if (s.length <= 300000) return s; }
-    throw new Error('사진이 너무 커요. 다른 사진으로 해 주세요');
-  } finally { URL.revokeObjectURL(url); }
-}
-export function openProof(ctx) {
-  ctxToast = ctx.toast; const me = ctx.me().uid, root = page(ctx, '작품 소장 인증', ctx.closeFull); let mine = [], wait = [], img = '';
-  root.innerHTML = '<div data-m></div><div data-w></div>';
-  const A = root.querySelector('[data-m]'), B = root.querySelector('[data-w]');
-  const paint = () => {
-    if (typing(A)) return; const p = mine[0], done = ctx.profile().proof;
-    if (p?.state === 'ok' && !(done && done.at === p.at)) { claim(ctx, 'p' + p.at, { coins: 1000, memo: '소장 인증', set: { proof: { work: p.work, char: p.char, at: p.at } } }, '인증 통과! +1,000코인').then(ok => ok && paint()); }
-    if (p?.state === 'wait') { A.innerHTML = card(`<h3>⏳ 확인을 기다리는 중</h3><p><b>${esc(p.work)}</b> · ${esc(p.char)}</p><p class="muted">관리자가 사진을 보고 통과시켜 줘요. 확인이 끝나면 사진은 지워져요.</p>${btn('data-undo', '취소하고 다시 내기', 'ghost')}`); click(A, '[data-undo]', () => ctx.api.delOne('proofs', me)); return; }
-    A.innerHTML = (done ? card(`<h3>📕 인증 완료</h3><p><b>${esc(done.work)}</b> · ${esc(done.char)}</p>`) : '') + (p?.state === 'no' ? card(`<h3>다시 내 주세요</h3><p>${esc(p.reason || '사진으로 확인하기 어려웠어요.')}</p>`) : '')
-      + card(`<h3>${done ? '다른 작품 인증하기' : '📎 과제: 작품을 가지고 있는지 보여 주세요'}</h3><p>웹툰, 웹소설, 1차 BL, 19금 작품의 캐릭터를 쓴다면 그 작품을 소장한 화면이나 책 사진을 내요.</p><form class="form"><input class="input" name="work" maxlength="40" placeholder="작품 이름" aria-label="작품 이름" required><input class="input" name="char" maxlength="30" placeholder="캐릭터 이름" aria-label="캐릭터 이름" required><select class="input" name="kind" aria-label="종류">${WORKS.map(w => `<option>${w}</option>`).join('')}</select><label class="btn ghost file">${img ? '사진 다시 고르기' : '사진 고르기'}<input type="file" accept="image/*"></label>${img ? `<img class="pf-img" src="${img}" alt="고른 사진">` : ''}<p class="muted">소장 목록만 보이게 찍어 주세요. 실명, 신분증, 결제 정보, 작품 속 장면은 가려 주세요. 사진은 나와 관리자만 볼 수 있어요.</p><button class="btn primary">과제 내기</button></form>`);
-    const f = A.querySelector('form');
-    f.querySelector('[type=file]').onchange = async e => { const file = e.target.files[0]; if (!file) return; const v = [f.work.value, f.char.value, f.kind.value]; try { img = await shrink(file); } catch (x) { return ctx.toast(x.message || '사진을 열 수 없어요'); } document.activeElement?.blur(); paint(); const n = A.querySelector('form'); [n.work.value, n.char.value, n.kind.value] = v; };
-    f.onsubmit = async e => { e.preventDefault(); if (!img) return ctx.toast('사진을 골라 주세요'); document.activeElement?.blur(); const b = f.querySelector('.primary'); b.disabled = true; try { await ctx.api.addOne('proofs', { uid: me, name: dn(ctx.profile()), work: f.work.value.trim(), char: f.char.value.trim(), kind: f.kind.value, img, state: 'wait', reason: '', at: Date.now() }, me); img = ''; ctx.toast('과제를 냈어요'); } catch (x) { ctx.toast(x.message); b.disabled = false; } };
-  };
-  const review = () => {
-    if (typing(B)) return;
-    B.innerHTML = card(`<h3>관리자 · 확인할 과제 ${wait.length}개</h3>${wait.map(p => `<div class="cand" data-p="${esc(p.id)}"><b>${esc(p.name)}</b><p>${esc(p.kind)} · ${esc(p.work)} · ${esc(p.char)}</p><img class="pf-img" src="${/^data:image\/jpeg;base64,[A-Za-z0-9+/=]*$/.test(p.img) ? p.img : ''}" alt="소장 인증 사진"><input class="input" maxlength="60" placeholder="돌려보낼 때 이유" aria-label="이유"><div class="row3 two"><button class="btn primary small" data-ok>통과</button><button class="btn ghost small" data-no>돌려보내기</button></div></div>`).join('') || '<p class="muted">기다리는 과제가 없어요.</p>'}`);
-    const set = state => async el => { const c = el.closest('[data-p]'), at = wait.find(p => p.id === c.dataset.p)?.at, reason = state === 'no' ? c.querySelector('input').value.trim() : ''; document.activeElement?.blur(); if (!await ctx.api.editOne('proofs', c.dataset.p, x => x.at !== at ? null : { state, reason, img: '' })) ctx.toast('그사이 내용이 바뀌었어요'); };
-    click(B, '[data-ok]', set('ok')); click(B, '[data-no]', set('no'));
-  };
-  const readMine = l => { mine = l; paint(); };
-  live(root, cb => ctx.api.onCol('proofs', { eq: { uid: me } }, cb), readMine);
-  if (admin(ctx)) live(root, cb => ctx.api.onCol('proofs', { eq: { state: 'wait' } }, cb), l => { wait = l; review(); });
-}
-
 /* ---------- 할 일 알림 (캠퍼스 화면 위) ---------- */
 export function start(ctx, onLeave) {
-  const me = ctx.me().uid, S = { blind: [], groups: [], duels: [], proofs: [] }, chip = $('#todoChip'); let adminOn = false;
+  const me = ctx.me().uid, S = { blind: [], groups: [], duels: [] }, chip = $('#todoChip');
   const home = () => ctx.closeFull();
   const items = () => {
     const t = Date.now(), out = [];
     for (const d of S.blind) if (d.members.length === 2 && !got(ctx, d.id) && (!d.ans?.[me] || Object.keys(d.ans).length === 2)) out.push(['💌', d.ans?.[me] ? '과팅 결과가 나왔어요' : '과팅 짝이 생겼어요', () => openDates(ctx, home)]);
     for (const g of S.groups) { if (got(ctx, g.id)) continue; const s = startOf(g, t); if (!s) continue; if (g.kind === 'team' ? teamDone(g, t) || !g.part?.[me] : t < s + MT_H * HOUR) out.push([g.kind === 'mt' ? '🏕️' : '📎', g.kind === 'mt' ? `MT 중: ${g.title}` : teamDone(g, t) ? `최종본이 나왔어요: ${g.title}` : `조별과제 내 차례: ${g.title}`, () => enter(ctx, g.id, home)]); }
     for (const d of S.duels) if (turnMine(d, me) || (d.win && !got(ctx, d.id))) out.push(['⚔️', `${dn(userOf(ctx, d.members.find(m => m !== me)))}님과 ${gameOf(d.game).name} · ${d.win ? '끝났어요' : '내 차례'}`, () => duel(ctx, d.id, home)]);
-    if (S.proofs.length) out.push(['📕', `확인할 소장 인증 ${S.proofs.length}개`, () => openProof(ctx)]);
     return out;
   };
   const draw = () => { const n = items().length; chip.hidden = !n; chip.textContent = `할 일 ${n}개`; };
   chip.onclick = () => { const l = items(), b = ctx.sheet(`<h2>할 일</h2><div class="act-opts">${l.map((x, i) => `<button class="btn ghost wide" data-i="${i}">${x[0]} ${esc(x[1])}</button>`).join('')}</div>`); b.querySelectorAll('[data-i]').forEach(el => el.onclick = () => { ctx.closeSheet(); l[+el.dataset.i][2](); }); };
   chip.hidden = true;
   for (const k of ['blind', 'groups', 'duels']) onLeave(ctx.api.onCol(k, { mine: true }, l => { S[k] = l; draw(); }));
-  const iv = setInterval(() => { if (!adminOn && admin(ctx)) { adminOn = true; onLeave(ctx.api.onCol('proofs', { eq: { state: 'wait' } }, l => { S.proofs = l; draw(); })); } draw(); }, 3000);
+  const iv = setInterval(draw, 3000);
   onLeave(() => { clearInterval(iv); clean(); chip.hidden = true; });
 }

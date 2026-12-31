@@ -6,13 +6,13 @@ export const COMMUNITY_NAME = '한대타임'; // 커뮤니티 앱 이름 (바꾸
 
 // 새벽 4~7시와 저녁 5~7시는 노을, 저녁 7시~새벽 4시는 밤, 나머지는 낮 (홈 지도 색에 씀)
 export const skyAt = h => h >= 19 || h < 4 ? 'night' : h < 7 || h >= 17 ? 'dusk' : 'day';
-// 홈 지도: 좌우로 넘기는 페이지. 건물 모양과 자리는 campus-map.js
+// 홈 지도: 그림 한 장의 왼쪽 절반이 캠퍼스, 오른쪽 절반이 단과대. 건물 자리는 campus-map.js
 // 기숙사는 아래 탭에서 감
 export const PAGES = [
   { name: '캠퍼스', places: ['main', 'library', 'union', 'aud', 'museum', 'ground', 'gym', 'store'] },
-  { name: '단과대', places: ['hum', 'eng', 'pe', 'art', 'mus'], sign: true }, // sign: 학사일정 간판이 있는 페이지
+  { name: '단과대', places: ['hum', 'eng', 'pe', 'art', 'mus'] },
 ];
-// 학사일정: 처음 날짜. 관리자가 본관 학사 사무실에서 바꾸면 그 날짜가 먼저 (study.js의 examDay, gradDays)
+// 학사일정: 처음 날짜. 전에 게임에서 바꿔 저장한 날짜가 있으면 그게 먼저 (study.js의 examDay, gradDays)
 // day: 그 학년 시험이 열리는 날, todo: 그 학년에 할 일(달력)
 export const SCHEDULE = [
   { day: '2027-01-03', todo: '필수 교양과 우리 단과대 수업을 들어요.' },
@@ -34,7 +34,7 @@ export const PLACES = [
   { id: 'union',   name: '학생회관', icon: '🎪', desc: '1층 동아리방·오락실, 2층 취업센터' },
   { id: 'aud',     name: '대강당',   icon: '🎤', desc: '캠퍼스 이야기(조별과제, MT)' },
   { id: 'museum',  name: '박물관',   icon: '🏺', desc: '모금으로 여는 곳. 유물과 트로피를 기증해요' },
-  { id: 'ground',  name: '운동장',   icon: '⚽', desc: '게임, 운동장 돌기, 공연' },
+  { id: 'ground',  name: '운동장',   icon: '⚽', desc: '게임, 운동장 돌기' },
   { id: 'store',   name: '편의점',   icon: '🏪', desc: '음식 구매, 알바와 야간 알바', shop: 'store' },
   { id: 'library', name: '도서관',   icon: '📖', desc: '책 대여, 스터디, 퀴즈, 교내 근로' },
   { id: 'gym',     name: '체육관',   icon: '🏋️', desc: '운동으로 최대 행동력을 늘려요' },
@@ -104,7 +104,6 @@ function catOf(c) {
   if (c.slot === 'wall' || c.slot === 'top') return 'wallprop';
   return c.cat;
 }
-export const DORM = { floors: 4, roomsPerFloor: 4, beds: 4 };
 // 벽지·바닥·침대·책상: 카탈로그에서 (첫 번째는 기본)
 const pick = kind => CATALOG.filter(c => c.kind === kind).sort((a, b) => (a.price ? 1 : 0) - (b.price ? 1 : 0)).map(c => ({ id: c.id, name: c.name, sp: c.id, price: c.price }));
 export const WALLS = pick('wall'), FLOORS = pick('floor'), BEDS = pick('bed'), DESKS = pick('desk');

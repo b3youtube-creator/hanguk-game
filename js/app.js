@@ -2,8 +2,7 @@ import './fresh.js';
 import { firebaseConfig, EMAIL_DOMAIN } from './config.js';
 import { createLocalApi } from './api-local.js';
 import { PLACES, PAGES, ITEMS, skyAt } from './data.js';
-import { mapSVG, spotStyle, signStyle } from './campus-map.js';
-import { openSchedule } from './schedule.js';
+import { mapArt, spotStyle } from './campus-map.js';
 import { quizMenu, playQuiz } from './games.js';
 import { COLLEGES, collegeOf, progress, yearLabel, upgradePatch, COIN_SCALE, apNow, apMax, apChange, apWait, today, ACHS, achShown, achCount, levelOf } from './study.js';
 import * as campus from './campus.js';
@@ -133,7 +132,7 @@ $('#toggleMode').onclick = () => {
   $('#lpw').autocomplete = signup ? 'new-password' : 'current-password';
   $('#loginErr').textContent = '';
 };
-$('#findId').onclick = () => { const b = openSheet(`<h2>아이디 찾기</h2><p class="act-text">아이디는 가입할 때 적은 <b>밴드 닉네임</b>이에요. 게임 안에서 닉네임을 바꿨더라도 로그인할 때는 처음 적은 닉네임을 써요.</p><p class="muted">그래도 안 되거나 비밀번호를 잊었다면 관리자에게 알려 주세요.</p><button class="btn primary wide" data-ok>알겠어요</button>`); b.querySelector('[data-ok]').onclick = closeSheet; };
+$('#findId').onclick = () => { const b = openSheet(`<h2>아이디 찾기</h2><p class="act-text">아이디는 가입할 때 적은 <b>밴드 닉네임</b>이에요. 게임 안에서 닉네임을 바꿨더라도 로그인할 때는 처음 적은 닉네임을 써요.</p><p class="muted">그래도 안 되거나 비밀번호를 잊었다면 게임을 만든 친구에게 알려 주세요.</p><button class="btn primary wide" data-ok>알겠어요</button>`); b.querySelector('[data-ok]').onclick = closeSheet; };
 $('#loginForm').onsubmit = async e => {
   e.preventDefault();
   const id = $('#lid').value.normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase(), pw = $('#lpw').value;
@@ -208,29 +207,23 @@ function openMajor() {
 }
 
 // 접속한 시간에 맞는 지도 색
-let sky = '', testSky = '';
+let sky = '';
 function setSky() {
-  const now = testSky || skyAt(new Date().getHours());
+  const now = skyAt(new Date().getHours());
   if (now !== sky) $('#campus').dataset.sky = sky = now;
 }
-// 테스트 시간 버튼: 내 화면의 배경만 바꿈. 켜진 버튼을 다시 누르거나 새로고침하면 실제 시간으로 돌아감
-$$('#testTime button').forEach(el => el.onclick = () => {
-  testSky = testSky === el.dataset.sky ? '' : el.dataset.sky;
-  $$('#testTime button').forEach(x => x.classList.toggle('on', x.dataset.sky === testSky));
-  setSky();
-});
-/* 홈 지도: 좌우로 넘기는 페이지 */
-const pageNow = () => Math.round($('#campus').scrollLeft / ($('#campus').clientWidth || 1));
-function goPage(i, smooth = true) { const c = $('#campus'); c.scrollTo({ left: i * c.clientWidth, behavior: smooth ? 'smooth' : 'instant' }); }
+/* 홈 지도: 그림 한 장을 좌우로 옮겨 봄. 왼쪽 끝이 캠퍼스, 오른쪽 끝이 단과대 */
+const pageGap = () => ($('#campus').scrollWidth - $('#campus').clientWidth) / (PAGES.length - 1) || 1; // 한 페이지를 넘길 때 움직이는 거리
+const pageNow = () => Math.round($('#campus').scrollLeft / pageGap());
+function goPage(i, smooth = true) { $('#campus').scrollTo({ left: i * pageGap(), behavior: smooth ? 'smooth' : 'instant' }); }
 function markPage() { const n = pageNow(); $$('#pageTabs button').forEach((b, i) => { b.classList.toggle('on', i === n); b.setAttribute('aria-current', i === n); }); }
 let page = 0, dragMoved = false; // page: 보고 있는 페이지
 function renderCampus() {
   const c = $('#campus');
-  c.innerHTML = PAGES.map((g, i) => `<section class="map-page" aria-label="${g.name}"><div class="map-art">${mapSVG(i, g.places)}${g.places.map(id => { const p = PLACES.find(x => x.id === id), at = spotStyle(id);
-    return `<button class="mbox" data-place="${id}" style="${at.box}" aria-label="${p.name}"><span class="pin" style="${at.pin}">${p.name}</span></button>`; }).join('')}${g.sign ? `<button class="map-sign" style="${signStyle}" aria-label="학사일정"></button>` : ''}</div></section>`).join('');
+  c.innerHTML = `<div class="map-art">${mapArt()}${PAGES.flatMap(g => g.places).map(id => { const p = PLACES.find(x => x.id === id);
+    return `<button class="mbox" data-place="${id}" style="${spotStyle(id)}" aria-label="${p.name}"><span class="pin" data-t="${p.name}">${p.name}</span></button>`; }).join('')}</div>`;
   $('#pageTabs').innerHTML = PAGES.map((g, i) => `<button>${i === 0 ? '‹ ' : ''}${g.name}${i === PAGES.length - 1 ? ' ›' : ''}</button>`).join('');
   c.querySelectorAll('.mbox').forEach(el => el.onclick = () => { if (!dragMoved) openPlace(PLACES.find(p => p.id === el.dataset.place)); });
-  c.querySelector('.map-sign').onclick = () => { if (!dragMoved) openSchedule(ctx); };
   $$('#pageTabs button').forEach((b, i) => b.onclick = () => { page = i; goPage(i); });
   page = 0; setSky(); goPage(0, false); markPage();
 }
@@ -388,7 +381,7 @@ function renderDorm() {
 function renderDormInfo() {
   if (!$('#dormInfo')) return;
   const d = profile.dorm;
-  $('#dormInfo').textContent = d ? `${d.floor}0${d.room}호 · ${capOf(d.floor)}인실` : '방 배정 전 · 미리 꾸밀 수 있어요';
+  $('#dormInfo').textContent = d ? `${d.floor}0${d.room}호 · ${capOf(d.floor)}인실` : '아직 방이 없어요 · 복도로 나가서 골라 주세요';
   $('#dormActs').innerHTML = profile.rest ? '<button data-a="nap">🌞 일어나기</button>' : '<button data-a="deco">🪑 꾸미기</button><button data-a="nap">😴 낮잠</button><button data-a="hall">🚪 복도로 나가기</button>';
   const go = { deco: () => decorate(ctx, homeDorm), nap: () => campus.nap(ctx), hall: () => openDorm(ctx) };
   $$('#dormActs [data-a]').forEach(el => el.onclick = go[el.dataset.a]);
@@ -419,7 +412,7 @@ function renderMe() {
     <div class="card"><h3>${ico('medal')}발전과제</h3>${advanceSummary(profile)}</div>
     <div class="card"><div class="row"><h3 style="margin:0">${ico('check')}오늘 출석</h3><button class="btn ${checked ? '' : 'gold'} small" id="checkin" ${checked ? 'disabled' : ''}>${checked ? '출석 완료' : '출석하고 200코인'}</button></div></div>
     <div class="card"><div class="row"><h3 style="margin:0">${ico('bag')}가방·창고</h3><button class="btn ghost small" id="bag">열어 보기</button></div></div>
-    <div class="card"><div class="row"><h3 style="margin:0">${ico('proof')}작품 소장 인증</h3><button class="btn ghost small" id="proof">${profile.proof ? '인증 완료' : '과제 하기'}</button></div><p class="muted" style="margin:8px 0 0">${profile.proof ? `📕 ${esc(profile.proof.work)} · ${esc(profile.proof.char)}` : '웹툰·웹소설·BL·19금 작품 캐릭터라면 작품을 가지고 있는지 인증해요.'}</p></div>
+    ${profile.proof ? `<div class="card"><h3 style="margin:0">${ico('proof')}작품 소장 인증</h3><p class="muted" style="margin:8px 0 0">📕 ${esc(profile.proof.work)} · ${esc(profile.proof.char)}</p></div>` : ''}
     <div class="card"><h3>${ico('trophy')}랭킹</h3><div class="shop-tabs">${RANKS.map(r => `<button data-rk="${r[0]}" class="${r[0] === rankTab ? 'on' : ''}">${r[1]}</button>`).join('')}</div>
       <ol class="list rank">${ranking.map(({ u, v }) => `<li class="${u.uid === me.uid ? 'me-row' : ''}"><span style="flex:1">${u.uid === top ? '🏛️ ' : ''}${esc(dn(u))}${u.title ? ` <span class="title-chip">${esc(titleOf(u))}</span>` : ''}</span><b>${R[3](v)}</b></li>`).join('') || '<p class="muted" style="margin:0">아직 순위가 없어요.</p>'}</ol></div>
     <div class="card"><h3>${ico('tag')}칭호</h3>
@@ -434,7 +427,6 @@ function renderMe() {
     ${api.mode === 'demo' ? '<p class="demo-note">체험 모드: 아직 서버 연결 전이라 이 기기에만 저장돼요.</p>' : ''}`;
   $$('[data-rk]').forEach(el => el.onclick = () => { rankTab = el.dataset.rk; renderMe(); });
   $$('[data-adv]').forEach(el => el.onclick = () => openAdvance(ctx, el.dataset.adv));
-  $('#proof').onclick = () => social.openProof(ctx);
   $('#bag').onclick = () => campus.storage(ctx);
   $('#meAv').append(canvasFor(profile.avatar || {}, 2));
   $('#editAv').onclick = () => openEditor();
