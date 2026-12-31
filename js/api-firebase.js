@@ -1,4 +1,5 @@
 // Firebase 백엔드: 친구들 모두가 같은 데이터를 봄
+import { monthOf, bankLine } from './bank.js';
 const V = '13.5.0';
 const base = `https://www.gstatic.com/firebasejs/${V}`;
 
@@ -33,6 +34,12 @@ export async function createFirebaseApi(config, emailDomain) {
   };
   const wrap = fn => async (...a) => { try { return await fn(...a); } catch (e) { console.error(e); throw new Error(e.userMessage || errMsg(e)); } };
 
+  // 은행 내역 한 줄. 코인과 함께 저장(to = 묶음 저장이나 트랜잭션)해서 둘이 어긋나지 않음
+  const bankRef = (uid, month) => F.doc(db, 'bank', `${uid}_${month}`);
+  const addLine = (to, uid, line) => to.set(bankRef(uid, monthOf(line.t)), { log: F.arrayUnion(line) }, { merge: true });
+  // 배포 직후 보안 규칙이 아직 옛것이면 내역만 거절될 수 있음. 그때는 내역 없이 다시 저장해서 게임은 되게 함
+  const withLine = async run => { try { return await run(true); } catch (e) { if (e.code !== 'permission-denied') throw e; console.warn('은행 내역을 남기지 못함', e); return run(false); } };
+
   let me = null;
   const api = {
     mode: 'online',
@@ -44,8 +51,11 @@ export async function createFirebaseApi(config, emailDomain) {
     },
     register: wrap(async (id, pw) => {
       const cred = await A.createUserWithEmailAndPassword(auth, email(id), pw);
-      await F.setDoc(userRef(cred.user.uid), {
-        id, coins: 5000, v2: true, semDone: 0, grades: {}, inventory: {}, owned: [], title: '', courses: {}, createdAt: now(),
+      await withLine(async log => {
+        const b = F.writeBatch(db), uid = cred.user.uid;
+        b.set(userRef(uid), { id, coins: 5000, v2: true, semDone: 0, grades: {}, inventory: {}, owned: [], title: '', courses: {}, createdAt: now() });
+        if (log) addLine(b, uid, bankLine(5000, '입학 축하금', 5000));
+        await b.commit();
       });
     }),
     login: wrap(async (id, pw) => { await A.signInWithEmailAndPassword(auth, email(id), pw); }),
@@ -60,11 +70,13 @@ export async function createFirebaseApi(config, emailDomain) {
     },
     updateProfile: wrap(async (uid, patch) => { await F.updateDoc(userRef(uid), patch); }),
     // set: 그대로 저장, inc: 지금 값에 더하기 (한 번에 저장)
-    act: wrap(async (uid, { set = {}, inc = {} }) => {
+    act: wrap(async (uid, { set = {}, inc = {}, line }) => {
       const patch = { ...set };
       for (const [k, n] of Object.entries(inc)) patch[k] = F.increment(n);
-      await F.updateDoc(userRef(uid), patch);
+      if (!line) return F.updateDoc(userRef(uid), patch);
+      await withLine(async log => { const b = F.writeBatch(db); b.update(userRef(uid), patch); if (log) addLine(b, uid, line); await b.commit(); });
     }),
+    getBank: wrap(async (uid, month) => { const d = await F.getDoc(bankRef(uid, month)); return d.exists() ? d.data().log : []; }),
     // 지금 값을 보고 바꿀 내용을 정함 (fn이 null을 주면 아무것도 안 함)
     change: wrap(async (uid, fn) => F.runTransaction(db, async tx => {
       const s = await tx.get(userRef(uid)), patch = s.exists() ? fn(s.data()) : null;
@@ -80,7 +92,7 @@ export async function createFirebaseApi(config, emailDomain) {
     getThesis: wrap(async uid => { const d = await F.getDoc(F.doc(db, 'theses', uid)); return d.exists() ? d.data() : { title: '', body: '' }; }),
     saveThesis: wrap(async ({ title, body }) => { await F.setDoc(F.doc(db, 'theses', me.uid), { uid: me.uid, title, body, at: now() }); }),
     buyItem: wrap(async (uid, item) => {
-      await F.runTransaction(db, async tx => {
+      await withLine(log => F.runTransaction(db, async tx => {
         const s = await tx.get(userRef(uid));
         const d = s.data();
         if ((d.coins || 0) < item.price) { const e = new Error(); e.userMessage = '코인이 모자라요.'; throw e; }
@@ -93,7 +105,8 @@ export async function createFirebaseApi(config, emailDomain) {
           patch.owned = [...(d.owned || []), item.id];
         }
         tx.update(userRef(uid), patch);
-      });
+        if (log) addLine(tx, uid, bankLine(-item.price, item.name, patch.coins));
+      }));
     }),
     useItem: wrap(async (uid, key) => {
       await F.runTransaction(db, async tx => {

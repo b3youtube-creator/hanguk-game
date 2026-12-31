@@ -116,6 +116,12 @@ try {
   await page.setInputFiles('#phSet input', join(root, 'assets/emblem.png')); await page.waitForSelector('[data-w=photo].on', { timeout: 5000 });
   await page.reload(); await page.waitForSelector('#app.show'); await page.waitForTimeout(300); await set(); if (!(await wall()).includes('data:image/jpeg')) bad('앨범 사진 배경이 안 남음');
   await tap('[data-del]'); if ((await wall()).includes('data:image/jpeg') || await page.$('[data-w=photo]')) bad('사진이 안 지워짐');
+  // 은행: 출석하고 물건을 사면 모은 돈·쓴 돈이 내역에 남고, 쓴 돈만 골라 볼 수 있는지
+  where = '은행'; await home(); await tap('.tabbar [data-tab=me]'); await tap('#checkin');
+  const openBk = async () => { await home(); await tap('.tabbar [data-tab=phone]'); await tap('.ph-apps [data-app=bank]'); };
+  await openBk(); if (!(await page.innerText('#phBank')).includes('출석')) bad('은행에 출석이 안 보임');
+  await tap('#phBank [data-f=out]'); if ((await page.innerText('#phBank')).includes('출석')) bad('쓴 돈만 보기가 안 됨');
+  await tap('#phBank [data-x]'); if (await app() !== 'home' || await page.isVisible('#phBank')) bad('은행을 닫아도 배경화면이 안 나옴');
   where = '한대타임 글쓰기'; await tap('.tabbar [data-tab=phone]'); await tap('.ph-apps [data-app=hantime]'); await tap('[data-ctab=board]'); await tap('.bd[data-b=free]'); await tap('#writeBtn');
   if (!await page.evaluate(() => { const a = document.querySelector('.write-head').getBoundingClientRect(), b = document.querySelector('.comm-body').getBoundingClientRect(); return Math.abs(a.bottom - b.bottom) < 3; })) bad('익명·완료 줄이 맨 아래에 없음');
   // 글·댓글: 아이콘과 이름이 보이고, 공감·댓글 수가 한 줄이고, 익명 번호가 사람마다 하나씩이고, 익명을 끄면 이름으로 달리는지
@@ -130,6 +136,7 @@ try {
   where = '복지동'; await home(); await tap('.tabbar [data-tab=dorm]'); await tap('#dormActs button', 2); if ((await page.$$eval('.who i', l => l.length)) !== 2) bad('복도에 사는 사람 이름이 안 보임'); await tap('.scene-spot', 1); if (!(await page.innerText('.toast')).includes('아무도 살지 않아요')) bad('빈방 문구가 안 나옴'); await tap('[data-bar]', 0); await tap('.scene-spot', 1);
   const tabs = await page.$$eval('[data-stab]', l => l.length); if (tabs < 8) bad(`가구 칸이 ${tabs}개뿐`);
   await tap('[data-buy]'); await page.waitForTimeout(100); if (!(await page.innerText('#sheet')).includes('보유')) bad('가구를 사도 보유로 안 바뀜');
+  where = '은행'; await openBk(); await tap('#phBank [data-f=out]'); if (!await page.$('.bk-day li')) bad('산 가구가 은행 내역에 없음');
 } catch (e) { bad(e.message); }
 await browser.close(); server.close();
 console.log(errors.length ? `\n오류 ${errors.length}건` : '\n모두 정상'); process.exit(errors.length ? 1 : 0);

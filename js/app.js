@@ -10,6 +10,7 @@ import * as campus from './campus.js';
 import { createHantime } from './hantime.js';
 import { createPhone } from './phone.js';
 import { openEclass } from './eclass.js';
+import { openBank, bankLine } from './bank.js';
 import * as social from './social.js';
 import { advanceSummary, openAdvance } from './advance.js';
 import { OPTIONS, LABELS, PICK, normalize, randomAvatar, canvasFor, draw as drawAvatar, W as AW, H as AH } from './avatar.js';
@@ -49,16 +50,17 @@ function hideFull() { $('#full').hidden = true; $('#fullBody').innerHTML = ''; }
 $('#sheetX').onclick = closeSheet;
 $('#sheet').onclick = e => { if (e.target.id === 'sheet') closeSheet(); };
 
-// 행동 한 번: 행동력(ap)·코인·횟수를 한꺼번에 저장. 행동력이나 코인이 모자라면 false
-async function act({ ap = 0, coins = 0, set = {}, inc = {}, day = null }) {
+// 행동 한 번: 행동력(ap)·코인·횟수를 한꺼번에 저장. 코인이 오가면 memo가 은행 내역에 이름으로 남음. 행동력이나 코인이 모자라면 false
+async function act({ ap = 0, coins = 0, memo = '', set = {}, inc = {}, day = null }) {
   const p = profile, s = { ...set }, i = { ...inc };
   if (ap < 0 && apNow(p) + ap < 0) { toast(`행동력이 모자라요 (필요 ⚡${-ap}). 쉬거나 음식을 먹어요`); return false; }
   if (coins < 0 && (p.coins || 0) + coins < 0) { toast('코인이 모자라요'); return false; }
   if (ap) s.ap = apChange(p, ap);
   if (coins) i.coins = coins;
+  if (coins && !memo) console.error('은행 내역에 쓸 memo가 없음');
   const keys = [].concat(day || []);
   if (keys.length) { if (p.day?.d === today()) keys.forEach(k => { i[`day.k.${k}`] = 1; }); else s.day = { d: today(), k: Object.fromEntries(keys.map(k => [k, 1])) }; }
-  try { await api.act(me.uid, { set: s, inc: i }); } catch (e) { toast(e.message); return false; }
+  try { await api.act(me.uid, { set: s, inc: i, line: coins ? bankLine(coins, memo || '기타', (p.coins || 0) + coins) : null }); } catch (e) { toast(e.message); return false; }
   if (coins > 0) { const c = $('.coin-chip'); c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump'); }
   return true;
 }
@@ -81,6 +83,7 @@ const ctx = {
   notices: cb => hantime.notices(cb), openNotice: id => openHantime(() => hantime.info(id)),
   chatWith: id => openHantime(() => hantime.chat(id)),
   exam: (c, o) => playQuiz(ctx, { subject: c.subject, exam: c, ...o }),
+  phoneHome: () => phone.home(),
   shop: (id, tab) => { if (tab) shopTab[id] = tab; shopMode[id] = tab === 'room' ? 'upgrade' : 'catalog'; renderShop(id); },
 };
 let settings = {}, users = [];
@@ -90,6 +93,7 @@ const hantime = createHantime(ctx, { esc, ago, dn, titleOf, goHome: () => phone.
 const phone = createPhone({ toast, uid: () => me?.uid, apps: {
   hantime: { open: () => hantime.open(), close: () => hantime.close() },
   eclass: { open: () => { $('#phScreen').append($('#full')); openEclass(ctx); }, close: () => { hideFull(); $('#toast').before($('#full')); } },
+  bank: { open: () => { $('#phBank').hidden = false; $('#phBank').scrollTop = 0; openBank(ctx, $('#phBank')); }, close: () => { $('#phBank').hidden = true; $('#phBank').innerHTML = ''; } },
 } });
 function openHantime(then) { closeSheet(); if (phone.busy()) return; closeFull(); setTab('phone'); phone.launch('hantime'); then(); }
 
@@ -170,7 +174,7 @@ function enterApp() {
     const got = ACHS.filter(a => !p.ach?.[a.id] && a.ok(p));
     if (got.length && !granting) {
       granting = true;
-      if (await act({ coins: got.length * 500, set: Object.fromEntries(got.map(a => [`ach.${a.id}`, Date.now()])) })) toast(`발전과제 달성! ${got.map(a => `${a.icon} ${a.name}`).join(', ')} +${got.length * 500}코인`);
+      if (await act({ coins: got.length * 500, memo: `발전과제 (${got.map(a => a.name).join(', ')})`, set: Object.fromEntries(got.map(a => [`ach.${a.id}`, Date.now()])) })) toast(`발전과제 달성! ${got.map(a => `${a.icon} ${a.name}`).join(', ')} +${got.length * 500}코인`);
       granting = false;
     }
   }));
@@ -450,7 +454,7 @@ function renderMe() {
   };
   $('#checkin').onclick = async () => {
     $('#checkin').disabled = true;
-    if (await act({ coins: 200, set: { lastCheckin: today() } })) toast('출석 완료! +200코인');
+    if (await act({ coins: 200, memo: '출석', set: { lastCheckin: today() } })) toast('출석 완료! +200코인');
   };
   $$('[data-title]').forEach(el => el.onclick = () => api.updateProfile(me.uid, { title: el.dataset.title }));
   $('#logout').onclick = () => { phone.close(); api.logout(); };

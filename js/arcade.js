@@ -35,7 +35,7 @@ function frame(ctx, title, info, back, quit = () => {}) {
 async function finish(ctx, id, back, big, text, score, coins) {
   if (ctx.duel) return ctx.duel(score); // 친구 대전 중이면 점수만 넘김
   const p = ctx.profile(), g = GAMES.find(x => x.id === id), pay = dayN(p, id) < PAID ? Math.round(coins / 10) * 10 : 0;
-  await ctx.act({ coins: pay, inc: { [`cnt.${id}`]: 1 }, set: score > (p.best?.[id] || 0) ? { [`best.${id}`]: score } : {}, day: [id, 'game'] });
+  await ctx.act({ coins: pay, memo: `오락실 ${g.name}`, inc: { [`cnt.${id}`]: 1 }, set: score > (p.best?.[id] || 0) ? { [`best.${id}`]: score } : {}, day: [id, 'game'] });
   const b = ctx.openFull();
   b.innerHTML = `<div class="result"><div class="qnum">${g.name}</div><div class="big">${big}</div><p>${text}</p><p><b>${pay ? `+${pay.toLocaleString()} 코인` : '오늘 받을 코인은 다 받았어요'}</b></p>
     <div class="row" style="justify-content:center"><button class="btn gold" data-again>한 판 더</button><button class="btn" data-x>오락실로</button></div></div>`;

@@ -63,7 +63,7 @@ export function partTime(ctx, place, night = false) {
     if (!await ctx.act({ ap: -2 })) return;
     const done = async q => { // q: 0~1 솜씨
       const p = ctx.profile(), pay = Math.round((300 + q * 600) * (night ? 1.5 : 1) * netUp(p) / 10) * 10;
-      await ctx.act({ coins: pay, inc: { 'cnt.work': 1, ...(night ? { 'cnt.night': 1 } : {}) }, day: 'work' });
+      await ctx.act({ coins: pay, memo: night ? '야간 알바' : J.name, inc: { 'cnt.work': 1, ...(night ? { 'cnt.night': 1 } : {}) }, day: 'work' });
       result(ctx, '💰', `알바비 +${won(pay)}코인`, q > .9 ? '사장님이 엄지를 들어 보였어요!' : q > .4 ? '수고했어요. 무난하게 잘했어요.' : '실수가 조금 있었지만 괜찮아요.', () => partTime(ctx, place, night));
     };
     ({ library: jobBooks, store: jobSum })[place](ctx, done);
@@ -91,7 +91,7 @@ function dice(ctx) {
   choices(ctx, '🎲', '주사위 알바', '주사위를 굴려 상대보다 높으면 이겨요. 운이 높으면 상금이 올라가요.', ['굴리기 (행동력 1)'], async () => {
     if (!await ctx.act({ ap: -1 })) return;
     const a = 1 + (Math.random() * 6 | 0), c = 1 + (Math.random() * 6 | 0), pay = Math.round((a > c ? 500 : a === c ? 250 : 100) * luckUp(ctx.profile()) / 10) * 10;
-    await ctx.act({ coins: pay, inc: { 'cnt.work': 1 }, day: 'work' });
+    await ctx.act({ coins: pay, memo: '주사위 알바', inc: { 'cnt.work': 1 }, day: 'work' });
     result(ctx, '🎲', a > c ? '이겼어요!' : a === c ? '비겼어요' : '졌어요', `나 <b>${a}</b> : <b>${c}</b> 상대<br>+${won(pay)}코인`, () => dice(ctx));
   });
 }
@@ -100,7 +100,7 @@ function rps(ctx) {
   choices(ctx, '✊', '가위바위보 알바', '이기면 500코인, 비기면 250코인, 져도 100코인. 한 판에 행동력 1이 들어요.', H, async i => {
     if (!await ctx.act({ ap: -1 })) return;
     const c = Math.random() * 3 | 0, r = (i - c + 3) % 3, pay = Math.round([250, 500, 100][r] * luckUp(ctx.profile()) / 10) * 10;
-    await ctx.act({ coins: pay, inc: { 'cnt.work': 1 }, day: 'work' });
+    await ctx.act({ coins: pay, memo: '가위바위보 알바', inc: { 'cnt.work': 1 }, day: 'work' });
     result(ctx, H[c].split(' ')[0], ['비겼어요', '이겼어요!', '졌어요'][r], `나 ${H[i]} : ${H[c]} 상대<br>+${won(pay)}코인`, () => rps(ctx));
   });
 }
@@ -275,7 +275,7 @@ function interview(ctx) {
     };
     const end = async () => {
       const pass = ok >= 4;
-      await ctx.act({ coins: pass ? 1000 : 0, inc: { 'stat.net': 1 }, set: pass && real ? { interview: true } : {} });
+      await ctx.act({ coins: pass ? 1000 : 0, memo: real ? '면접 합격' : '모의 면접', inc: { 'stat.net': 1 }, set: pass && real ? { interview: true } : {} });
       result(ctx, pass ? '🎉' : '😅', pass ? (real ? '합격!' : '연습 만점에 가까워요!') : `${ok}개 맞았어요`, pass ? '+1,000코인 · 인맥 +1' : '4개 이상이면 통과예요. 인맥 +1', pass ? null : () => interview(ctx));
     };
     next();
@@ -286,7 +286,7 @@ function intern(ctx) {
   if (pr.year < 3) return result(ctx, '💼', '3학년부터 할 수 있어요', '학년을 올리고 다시 오세요.');
   choices(ctx, '💼', '인턴', '하루에 한 번 출근해요.', [did ? '오늘은 이미 다녀왔어요' : '출근하기 · +2,500코인 (행동력 4)'], async () => {
     if (did) return ctx.toast('내일 또 출근해요');
-    if (await ctx.act({ ap: -4, coins: 2500, inc: { 'cnt.intern': 1, 'stat.net': 1 }, day: 'intern' })) result(ctx, '💼', '+2,500코인 · 인맥 +1', pick(['복사기와 친해졌어요.', '회의록을 완벽하게 썼어요.', '팀장님이 점심을 사 주셨어요.']));
+    if (await ctx.act({ ap: -4, coins: 2500, memo: '인턴', inc: { 'cnt.intern': 1, 'stat.net': 1 }, day: 'intern' })) result(ctx, '💼', '+2,500코인 · 인맥 +1', pick(['복사기와 친해졌어요.', '회의록을 완벽하게 썼어요.', '팀장님이 점심을 사 주셨어요.']));
   });
 }
 const TOPICS = ['내가 가장 좋아하는 것이 사람들에게 주는 영향', '한국대학교 학생들의 하루', '기숙사 룸메이트와 잘 지내는 법', '삼각김밥으로 본 편의점의 역사', '캠퍼스 괴담은 왜 생기는가', '내 캐릭터의 인생 이야기'];
@@ -381,11 +381,11 @@ function fundHTML(ctx) {
     ${p.role === 'admin' ? `<form class="row" data-goal style="flex-wrap:nowrap;margin-top:8px"><input class="input" type="number" min="1000" step="1000" value="${goal}" style="flex:1" aria-label="박물관 목표 금액"><button class="btn ghost small">목표 금액 바꾸기 (관리자)</button></form>` : ''}`;
 }
 export function bindMission(ctx, b, rerender) {
-  b.querySelectorAll('[data-ms]').forEach(el => el.onclick = async () => { el.disabled = true; if (await ctx.act({ coins: 500, day: 'm_' + el.dataset.ms })) ctx.toast('미션 보상 +500코인'); rerender(); });
+  b.querySelectorAll('[data-ms]').forEach(el => el.onclick = async () => { el.disabled = true; if (await ctx.act({ coins: 500, memo: '오늘의 미션', day: 'm_' + el.dataset.ms })) ctx.toast('미션 보상 +500코인'); rerender(); });
 }
 function bindFund(ctx, b, rerender) {
   const f = b.querySelector('[data-fund]'), gl = b.querySelector('[data-goal]');
-  if (f) f.onsubmit = async e => { e.preventDefault(); const n = Math.floor(+f.querySelector('input').value); if (!(n >= 100)) return ctx.toast('100코인부터 낼 수 있어요'); if (n > (ctx.profile().coins || 0)) return ctx.toast('코인이 모자라요'); if (await ctx.act({ coins: -n, inc: { fund: n } })) ctx.toast(`${won(n)}코인을 냈어요. 고마워요!`); setTimeout(rerender, 200); };
+  if (f) f.onsubmit = async e => { e.preventDefault(); const n = Math.floor(+f.querySelector('input').value); if (!(n >= 100)) return ctx.toast('100코인부터 낼 수 있어요'); if (n > (ctx.profile().coins || 0)) return ctx.toast('코인이 모자라요'); if (await ctx.act({ coins: -n, memo: '박물관 모금', inc: { fund: n } })) ctx.toast(`${won(n)}코인을 냈어요. 고마워요!`); setTimeout(rerender, 200); };
   if (gl) gl.onsubmit = async e => { e.preventDefault(); const n = Math.floor(+gl.querySelector('input').value); if (!(n >= 1000)) return ctx.toast('1,000코인 이상으로 정해 주세요'); try { await ctx.api.setSettings({ museumGoal: n }); ctx.toast('목표 금액을 바꿨어요'); } catch (x) { ctx.toast(x.message); } setTimeout(rerender, 200); };
 }
 
@@ -424,7 +424,7 @@ export function ghostSheet(ctx, gh, then) {
     if (win) {
       const pay = Math.round((500 + Math.random() * 1000) * luckUp(p) / 10) * 10, relic = Math.random() < .25 ? newRelic(ctx) : null;
       if (relic) set[`relics.${relic.id}`] = true;
-      ok = await ctx.act({ coins: pay, set, inc: { 'cnt.ghostWin': 1 } });
+      ok = await ctx.act({ coins: pay, memo: '바닥에서 주운 돈', set, inc: { 'cnt.ghostWin': 1 } });
       title = '바닥에서 돈을 주웠다!'; msg = `+${won(pay)}코인${relic ? `<br>그리고… <b>${relic.icon} ${relic.name}</b>` : ''}<br><br>${esc(after)}`;
     } else {
       const lose = pick([['행동력', apNow(p)], ['인맥', p.stat?.net || 0, 'net'], ['운', p.stat?.luck || 0, 'luck'], ['지식', p.stat?.know || 0, 'know']].filter(x => x[1] > 0).concat([['행동력', 0]]).slice(0, 4));
@@ -460,7 +460,7 @@ export function scholarship(ctx) {
   // 예전에는 학기마다 받아서 schol에 1~8로 남아 있음. 그 학년 것을 하나라도 받았으면 받은 것으로 봄
   const rows = [...Array(done)].map((_, i) => ({ y: i + 1, g: yearGpa(p, i + 1), got: ['y' + (i + 1), i * 2 + 1, i * 2 + 2].some(k => p.schol?.[k]) }));
   const b = ctx.sheet(`${head('🏅', '장학금 신청', '마친 학년 평점이 4.0 이상이면 5,000, 3.5 이상이면 2,000코인')}${rows.length ? `<ul class="list">${rows.map(({ y, g, got }) => { const m = scholar(g); return `<li><span>${y}학년 <small class="muted">평점 ${g.toFixed(2)}</small></span>${got ? '<span class="tag">받음</span>' : m ? `<button class="btn primary small" data-s="${y}">${won(m)} 받기</button>` : '<small class="muted">3.5부터</small>'}</li>`; }).join('')}</ul>` : '<p class="muted">한 학년을 마치면 신청할 수 있어요.</p>'}`);
-  b.querySelectorAll('[data-s]').forEach(el => el.onclick = async () => { el.disabled = true; const m = scholar(yearGpa(p, +el.dataset.s)); if (await ctx.act({ coins: m, set: { [`schol.y${el.dataset.s}`]: true } })) ctx.toast(`장학금 +${won(m)}코인!`); scholarship(ctx); });
+  b.querySelectorAll('[data-s]').forEach(el => el.onclick = async () => { el.disabled = true; const m = scholar(yearGpa(p, +el.dataset.s)); if (await ctx.act({ coins: m, memo: '장학금', set: { [`schol.y${el.dataset.s}`]: true } })) ctx.toast(`장학금 +${won(m)}코인!`); scholarship(ctx); });
 }
 async function thesis(ctx) {
   const p = ctx.profile(), pr = progress(p), b = ctx.openFull(), back = () => openCollege(ctx, p.major);
@@ -485,5 +485,5 @@ function graduation(ctx) {
   const b = ctx.sheet(`${head('🎓', '졸업 심사', p.graduated ? '졸업을 축하해요!' : '여섯 가지를 모두 채우면 졸업이에요')}<ul class="list">${cs.map(c => `<li><span>${c.ok ? '✅' : '⬜'} ${c.t}</span><small class="muted">${c.now}</small></li>`).join('')}</ul>
     ${p.graduated ? '' : `<button class="btn primary wide" data-g style="margin-top:14px" ${all ? '' : 'disabled'}>졸업하기</button>`}`);
   const g = b.querySelector('[data-g]');
-  if (g) g.onclick = async () => { g.disabled = true; if (await ctx.act({ coins: 20000, set: { graduated: true } })) result(ctx, '🎓', '졸업을 축하해요!', `${esc(dn(p))} 학생은 4학년까지 마치고<br>한국대학교를 졸업했습니다.<br><br>축하금 +20,000코인`); };
+  if (g) g.onclick = async () => { g.disabled = true; if (await ctx.act({ coins: 20000, memo: '졸업 축하금', set: { graduated: true } })) result(ctx, '🎓', '졸업을 축하해요!', `${esc(dn(p))} 학생은 4학년까지 마치고<br>한국대학교를 졸업했습니다.<br><br>축하금 +20,000코인`); };
 }

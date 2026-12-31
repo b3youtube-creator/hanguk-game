@@ -43,7 +43,7 @@ export function openEclass(ctx, tab = 'home') {
   b.querySelectorAll('[data-hw]').forEach(el => el.onclick = () => homework(ctx, courseById(el.dataset.hw), again));
   b.querySelectorAll('[data-exam]').forEach(el => el.onclick = () => takeExam(ctx, courseById(el.dataset.exam), again));
   const fin = b.querySelector('[data-finish]');
-  if (fin) fin.onclick = async () => { fin.disabled = true; const gpa = yearGpa(pf, pr.year); if (await ctx.act({ coins: 2000, set: { semDone: pr.year * 2 } })) ctx.toast(`${pr.year}학년을 마쳤어요! 평점 ${gpa.toFixed(2)} · +2,000코인`); again(); };
+  if (fin) fin.onclick = async () => { fin.disabled = true; const gpa = yearGpa(pf, pr.year); if (await ctx.act({ coins: 2000, memo: `${pr.year}학년 마침`, set: { semDone: pr.year * 2 } })) ctx.toast(`${pr.year}학년을 마쳤어요! 평점 ${gpa.toFixed(2)} · +2,000코인`); again(); };
   // 공지사항: 한대타임 정보게시판의 최근 글
   const box = b.querySelector('[data-notices]');
   if (box) ctx.notices(list => {
@@ -144,7 +144,7 @@ function homework(ctx, c, back) {
   send.onclick = async () => {
     if (b.querySelector('textarea').value.trim().length < 10) return ctx.toast('10자 이상 써 주세요');
     send.disabled = true;
-    if (!await ctx.act({ coins: 200, set: { [`hw.${c.id}`]: true } })) { send.disabled = false; return; }
+    if (!await ctx.act({ coins: 200, memo: `과제 (${c.name})`, set: { [`hw.${c.id}`]: true } })) { send.disabled = false; return; }
     ctx.toast('과제를 냈어요! +200코인'); back();
   };
 }
@@ -155,7 +155,7 @@ export async function takeExam(ctx, c, back, retake = false) {
   ctx.exam(c, { back, facts: courseFacts(c), onDone: async right => {
     const p = ctx.profile(), old = p.grades?.[c.id], pts = examPoints(right, p.att?.[c.id] || (retake ? 2 : 0)), g = gradeOf(pts), best = retake ? Math.max(old || 0, g) : g;
     const pay = retake ? 0 : Math.round(g * 100);
-    const saved = await ctx.act({ coins: pay, set: { [`grades.${c.id}`]: best, [`courses.${c.id}`]: 'passed' } });
+    const saved = await ctx.act({ coins: pay, memo: `시험 (${c.name})`, set: { [`grades.${c.id}`]: best, [`courses.${c.id}`]: 'passed' } });
     return { saved, big: letter(g), msg: retake ? (g > (old || 0) ? `${letter(old)}에서 ${letter(g)}(으)로 올랐어요!` : `이번엔 ${letter(g)}. 더 좋은 성적 ${letter(best)}이(가) 남아요.`) : `${pts}점 · ${c.credit}학점 ${g ? '이수' : '미이수'}`, pay };
   } });
 }
