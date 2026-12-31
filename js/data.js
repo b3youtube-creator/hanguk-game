@@ -12,13 +12,17 @@ export const PAGES = [
   { name: '단과대', places: ['hum', 'eng', 'pe', 'art', 'mus'] },
   { name: '캠퍼스', places: ['main', 'library', 'union', 'aud', 'museum', 'ground', 'gym', 'store'] },
 ];
-// 학사일정: 학년마다 시험이 열리는 날과 할 일 (날짜는 관리자가 본관 학사 사무실에서 바꿀 수 있고, 여기는 처음 값)
+// 학사일정: 처음 날짜. 관리자가 본관 학사 사무실에서 바꾸면 그 날짜가 먼저 (study.js의 examDay, gradDays)
+// day: 그 학년 시험이 열리는 날, todo: 그 학년에 할 일
 export const SCHEDULE = [
-  { day: '2027-01-03', title: '대학 생활 시작', todo: '필수 교양과 우리 단과대 수업을 들어요.' },
-  { day: '2027-01-10', title: '필수 교양 끝내기', todo: '남은 필수 교양을 듣고 전공을 늘려요.' },
-  { day: '2027-01-17', title: '전공에 집중', todo: '전공 수업을 듣고 발전과제도 모아요.' },
-  { day: '2027-01-24', title: '마지막 시험과 졸업', todo: '마지막 시험을 보고 졸업 심사를 받아요.' },
+  { day: '2027-01-03', todo: '필수 교양과 우리 단과대 수업을 들어요.' },
+  { day: '2027-01-10', todo: '남은 필수 교양을 듣고 전공을 늘려요.' },
+  { day: '2027-01-17', todo: '전공 수업을 듣고 발전과제도 모아요.' },
+  { day: '2027-01-24', todo: '마지막 시험을 보고 졸업 심사를 받아요.' },
 ];
+// 졸업 심사 기간과 졸업식. 달력에 보여 주기만 하고 졸업을 막지는 않음
+export const GRAD_DAYS = { from: '2027-01-25', to: '2027-01-31', party: '2027-02-05' };
+export const HOLIDAYS = [{ name: '신정', from: '2027-01-01', to: '2027-01-01' }, { name: '설 연휴', from: '2027-02-06', to: '2027-02-09' }];
 export const PLACES = [
   // 단과대 (id는 study.js의 COLLEGES와 같음)
   { id: 'hum',     name: '인문대',   icon: '📚', desc: 'e-class, 커리큘럼, 교수 면담, 논문, 졸업 심사' },
