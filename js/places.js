@@ -1,7 +1,7 @@
 // 장소 내부: 본관, 도서관, 기숙사
 import { draw as drawAvatar, normalize, H as AH } from './avatar.js';
 import { courseFacts, SUBJECT_NAMES, DORM, WALLS, FLOORS, BEDS, DESKS, ITEMS } from './data.js';
-import { ALL_COURSES, courseById, progress, yearLabel, letter, collegeOf, levelOf, YEARS, yearGpa, examDay, bookOf } from './study.js';
+import { ALL_COURSES, courseById, progress, yearLabel, letter, collegeOf, levelOf, YEARS, yearGpa, examDay, gradDays, bookOf } from './study.js';
 import { takeExam, yearGate } from './eclass.js';
 import { shelfTabs, bindShelfTabs, openGenre } from './books.js';
 import * as campus from './campus.js';
@@ -600,7 +600,7 @@ function listPage(ctx, title, back, html) {
 export function openOffice(ctx) {
   const pf = ctx.profile(), g = pf.grades || {};
   const pr = progress(pf);
-  const admin = pf.role === 'admin';
+  const admin = pf.role === 'admin', gd = gradDays(ctx.settings());
   const users = ctx.users();
   const b = listPage(ctx, '학사 사무실', () => openMainHall(ctx), `
     <div class="card-w"><b>${esc(dn(pf))}</b> · ${collegeOf(pf)?.name || '전공 미정'} ${yearLabel(pr)} · Lv.${levelOf(pf)}<br>평점 <b>${pr.gpa.toFixed(2)}</b> / 4.5 · 이수 ${pr.credits}학점
@@ -609,18 +609,19 @@ export function openOffice(ctx) {
     <h3 class="ed-h">성적표</h3>
     ${[...Array(YEARS)].map((_, i) => i + 1).map(y => { const cs = ALL_COURSES.filter(c => c.year === y && g[c.id] !== undefined); if (!cs.length) return '';
       return `<div class="yr-row"><div class="row"><span>${y}학년</span><span class="muted-w">평점 ${yearGpa(pf, y).toFixed(2)}</span></div>${cs.map(c => `<div class="row gr-row"><span>${esc(c.name)} <small>${c.credit}학점</small></span><span class="row" style="gap:8px"><b>${letter(g[c.id])}</b>${g[c.id] < 3.5 && !pr.graduated ? `<button class="btn small" data-re="${c.id}">재수강 ⚡2</button>` : ''}</span></div>`).join('')}</div>`; }).join('') || '<p class="muted-w">아직 받은 성적이 없어요.</p>'}
-    ${admin ? `<h3 class="ed-h">관리자 · 시험 날짜</h3>
-      <p class="muted-w">그날 0시부터 그 학년 시험을 볼 수 있어요. 학사일정 간판의 날짜도 같이 바뀌어요.</p>
-      <div class="exam-days">${[1, 2, 3, 4].map(y => `<label>${y}학년 시험<input class="input" type="date" data-y="${y}" value="${esc(examDay(ctx.settings(), y))}"></label>`).join('')}</div>
+    ${admin ? `<h3 class="ed-h">관리자 · 학사일정 날짜</h3>
+      <p class="muted-w">시험은 그날 0시부터 볼 수 있어요. 졸업 심사와 졸업식은 달력에 보여 주기만 해요. 학사일정 달력도 같이 바뀌어요.</p>
+      <div class="exam-days">${[1, 2, 3, 4].map(y => `<label>${y}학년 시험<input class="input" type="date" data-y="${y}" value="${esc(examDay(ctx.settings(), y))}"></label>`).join('')}${[['from', '졸업 심사 시작'], ['to', '졸업 심사 끝'], ['party', '졸업식']].map(([k, t]) => `<label>${t}<input class="input" type="date" data-g="${k}" value="${esc(gd[k])}"></label>`).join('')}</div>
       <button class="btn primary wide" data-days>날짜 저장하기</button>
       <h3 class="ed-h">친구들 학년</h3>
       <div class="assign">${users.map(u => { const p = progress(u); return `<div class="assign-row"><span>${esc(dn(u))}</span><span class="muted-w">${collegeOf(u)?.name || '전공 미정'} · ${yearLabel(p)} · ${p.gpa.toFixed(2)}</span></div>`; }).join('')}</div>` : ''}`);
   b.querySelectorAll('[data-re]').forEach(el => el.onclick = () => takeExam(ctx, courseById(el.dataset.re), () => openOffice(ctx), true));
   const save = b.querySelector('[data-days]');
   if (save) save.onclick = async () => {
-    const days = [...b.querySelectorAll('[data-y]')].map(el => el.value);
+    const days = [...b.querySelectorAll('[data-y]')].map(el => el.value), grad = Object.fromEntries([...b.querySelectorAll('[data-g]')].map(el => [el.dataset.g, el.value]));
     if (days.some((d, i) => !d || d < days[i - 1])) return ctx.toast('날짜를 모두 적고, 학년 순서대로 넣어 주세요');
-    try { await ctx.api.setSettings({ exams: Object.fromEntries(days.map((d, i) => [i + 1, d])) }); ctx.toast('시험 날짜를 저장했어요'); setTimeout(() => openOffice(ctx), 200); } catch (e) { ctx.toast(e.message); }
+    if (!grad.from || !grad.to || !grad.party || grad.to < grad.from) return ctx.toast('졸업 심사와 졸업식 날짜를 확인해 주세요');
+    try { await ctx.api.setSettings({ exams: Object.fromEntries(days.map((d, i) => [i + 1, d])), grad }); ctx.toast('학사일정을 저장했어요'); setTimeout(() => openOffice(ctx), 200); } catch (e) { ctx.toast(e.message); }
   };
 }
 

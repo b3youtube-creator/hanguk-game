@@ -1,5 +1,5 @@
 // 학업·성장 규칙: 전공, 1~4학년, 시험 날짜, 성적, 행동력, 레벨, 발전과제 (화면 없이 계산만)
-import { COURSES as BASE, DAYS, BOOKS, SCHEDULE } from './data.js';
+import { COURSES as BASE, DAYS, BOOKS, SCHEDULE, GRAD_DAYS, HOLIDAYS } from './data.js';
 import { MORE_MAJORS, MORE_CREDITS, MUST_1 } from './courses-more.js';
 
 /* ---------- 전공(단과대)과 강의 ---------- */
@@ -75,6 +75,18 @@ export const GRAD_CREDIT = 35; // 졸업에 필요한 이수 학점 (F는 빼고
 // 관리자가 바꾼 날짜(settings.exams)가 있으면 그 날짜, 없으면 data.js의 SCHEDULE
 export const examDay = (settings, year) => settings?.exams?.[year] || SCHEDULE[year - 1].day;
 export const examOpen = (settings, year, now = Date.now()) => now >= Date.parse(`${examDay(settings, year)}T00:00:00+09:00`); // 한국 시간 0시부터
+export const gradDays = settings => ({ ...GRAD_DAYS, ...settings?.grad });
+const nextDay = (d, n) => new Date(Date.parse(d) + n * 864e5).toISOString().slice(0, 10);
+// 달력에 나오는 모든 일정 (날짜순). type: exam 시험, class 수업 기간, review 졸업 심사, party 졸업식, holiday 쉬는 날
+export function schoolEvents(settings) {
+  const g = gradDays(settings), days = SCHEDULE.map((_, i) => examDay(settings, i + 1));
+  return [
+    ...days.map((d, i) => ({ type: 'exam', year: i + 1, name: `${i + 1}학년 시험`, from: d, to: d })),
+    ...days.map((d, i) => ({ type: 'class', year: i + 1, name: `${i + 1}학년 수업`, from: i ? nextDay(days[i - 1], 1) : days[0].slice(0, 8) + '01', to: nextDay(d, -1) })),
+    { type: 'review', name: '졸업 심사', from: g.from, to: g.to }, { type: 'party', name: '졸업식', from: g.party, to: g.party },
+    ...HOLIDAYS.map(h => ({ type: 'holiday', ...h })),
+  ].filter(e => e.from <= e.to).sort((a, b) => a.from < b.from ? -1 : 1);
+}
 export const dayText = d => `${+d.slice(5, 7)}월 ${+d.slice(8)}일`;
 
 /* ---------- 성적 ---------- */
