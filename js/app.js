@@ -90,7 +90,7 @@ let settings = {}, users = [];
 const hantime = createHantime(ctx, { esc, ago, dn, titleOf, goHome: () => phone.home(), onLeave: f => unsubs.push(f), goPlace: id => { setTab('home'); openPlace(PLACES.find(p => p.id === id)); } });
 
 // 휴대폰의 앱. e-class는 전체 화면 창(#full)을 휴대폰 안으로 잠깐 옮겨서 보여 줌
-const phone = createPhone({ toast, apps: {
+const phone = createPhone({ toast, uid: () => me?.uid, apps: {
   hantime: { open: () => hantime.open(), close: () => hantime.close() },
   eclass: { open: () => { $('#phScreen').append($('#full')); openEclass(ctx); }, close: () => { hideFull(); $('#toast').before($('#full')); } },
 } });

@@ -7,7 +7,7 @@ const LEVELS = [
   { id: 'easy', name: '쉬움', icon: '🌱',
     rows: [['first', 'sem1', 'schol'], ['night', 'arcade', 'stage'], ['team', 'mt'], ['date', 'vote']] },
   { id: 'normal', name: '보통', icon: '⭐',
-    rows: [['sem4', 'eclass7', 'quiz10'], ['work10', 'intern', 'caps'], ['club', 'gym10'], ['proof', 'egg3']] },
+    rows: [['sem4', 'quiz10', 'eclass7'], ['work10', 'intern', 'caps'], ['club', 'gym10'], ['proof', 'egg3']] },
   { id: 'hard', name: '어려움', icon: '🔥',
     rows: [['sem8', 'grad'], ['aplus'], ['net20', 'duel3'], ['ghost5', 'fund']] },
 ];

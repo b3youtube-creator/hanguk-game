@@ -75,8 +75,10 @@
             <div class="ph-apps">
               <button data-app="eclass"><span class="ph-ic ph-ec"><img src="assets/emblem.png" width="640" height="640" alt=""></span>e-class</button>
               <button data-app="hantime"><span class="ph-ic"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="4" y="7" width="30" height="24" rx="8" fill="#e5303b"/><path d="M11 31v8l9-8" fill="#e5303b"/><rect x="18" y="17" width="26" height="20" rx="7" fill="#262626"/><path d="M37 37v6l-7-6" fill="#262626"/><circle cx="26" cy="27" r="2.2" fill="#fff"/><circle cx="32" cy="27" r="2.2" fill="#fff"/><circle cx="38" cy="27" r="2.2" fill="#fff"/></svg></span><em id="phAppName"></em><i id="appBadge" hidden></i></button>
+              <button data-app="set"><span class="ph-ic ph-gear"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="#fff" stroke-width="3.2" stroke-dasharray="3.140 3.140" stroke-dashoffset="1.570" d="M12 4a8 8 0 1 1 0 16 8 8 0 0 1 0-16z"/><circle cx="12" cy="12" r="5.200" fill="none" stroke="#fff" stroke-width="3.400"/></svg></span>설정</button>
             </div>
           </div>
+          <div id="phSet" class="ph-set" hidden></div>
           <div id="community" class="community" hidden>
             <div id="commSplash" class="comm-splash"><div class="brand"><small>우리끼리 쓰는 캠퍼스 일기장</small><div class="row1"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="4" y="7" width="30" height="24" rx="8" fill="#e5303b"/><path d="M11 31v8l9-8" fill="#e5303b"/><rect x="18" y="17" width="26" height="20" rx="7" fill="#262626"/><path d="M37 37v6l-7-6" fill="#262626"/><circle cx="26" cy="27" r="2.2" fill="#fff"/><circle cx="32" cy="27" r="2.2" fill="#fff"/><circle cx="38" cy="27" r="2.2" fill="#fff"/></svg><b id="commName"></b></div></div></div>
             <div class="comm-app">
@@ -86,7 +88,6 @@
                 <div id="ctab-timetable" class="ctab"></div>
                 <div id="ctab-board" class="ctab"><div id="postList"></div></div>
                 <div id="ctab-chat" class="ctab"></div>
-                <div id="ctab-eclass" class="ctab"></div>
                 <div id="ctab-reviews" class="ctab"></div>
                 <button class="fab" id="writeBtn"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m14 6 4 4"/></svg>글쓰기</button>
                 <div id="cboxSlot"></div>
@@ -96,7 +97,6 @@
                 <button data-ctab="timetable"><svg viewBox="0 0 24 24"><path d="M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM4 9h16M10 4v16"/></svg>시간표</button>
                 <button data-ctab="board"><svg viewBox="0 0 24 24"><path d="M12 4a8 8 0 1 1-4.2 14.8L4 20l1.2-3.8A8 8 0 0 1 12 4zM9 10.5h6M9 14h4"/></svg>게시판</button>
                 <button data-ctab="chat"><svg viewBox="0 0 24 24"><path d="M10 4a6.5 6.5 0 1 1-3.3 12L3.5 17l.9-3A6.5 6.5 0 0 1 10 4zM18 10.5a5.5 5.5 0 0 1 1.7 7.3l.8 2.7-2.7-.8A6 6 0 0 1 11 19"/></svg>채팅<i id="chatBadge" hidden></i></button>
-                <button data-ctab="eclass"><svg viewBox="0 0 24 24"><path d="M3 6c3-1.5 6-1.5 9 .5 3-2 6-2 9-.5v13c-3-1.5-6-1.5-9 .5-3-2-6-2-9-.5zM12 6.5v13"/></svg>이클래스<i id="eclassBadge" hidden>N</i></button>
               </nav>
               <div id="commPage" class="comm-page" hidden></div>
             </div>
