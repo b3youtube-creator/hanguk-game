@@ -71,8 +71,8 @@ h1,h2,h3{margin:0;line-height:1.15}
 .campus[data-sky=dusk]{--sky:linear-gradient(#7f6aa8,#f3a878);--shade:#e0703a3d}
 .campus[data-sky=night]{--sky:linear-gradient(#081338,#27407c);--shade:#0c1a4a99}
 .map-page{flex:0 0 100%;box-sizing:border-box;scroll-snap-align:start;scroll-snap-stop:always;overflow-x:hidden;overflow-y:auto;scrollbar-width:none;overscroll-behavior-y:none;container-type:size;background:var(--sky)}
-.map-art{position:relative;width:100%;aspect-ratio:390/690}
-.map-svg{position:absolute;top:0;left:0;width:100%;height:max(100%,100cqh);overflow:hidden}
+.map-art{position:relative;margin-bottom:60px;width:100%;aspect-ratio:390/646}
+.map-svg{position:absolute;top:0;left:0;width:100%;height:max(100% + 60px,100cqh);overflow:hidden}
 .map-svg .shade{fill:var(--shade)}
 .map-svg .lit{opacity:0}.campus[data-sky=night] .lit{opacity:1}.campus[data-sky=night] .clouds{opacity:.12}
 .walker{animation:walk 16s linear infinite alternate}
@@ -81,9 +81,11 @@ h1,h2,h3{margin:0;line-height:1.15}
 .mbox{position:absolute;z-index:2;border-radius:18px;user-select:none;-webkit-user-select:none}
 .mbox:active{background:rgba(255,255,255,.28)}
 .mbox .pin{position:absolute;left:50%;transform:translate(-50%,-50%);padding:4px 13px;border:2px solid var(--blue);border-radius:999px;background:#fff;color:var(--ink);font-size:14px;font-weight:800;white-space:nowrap;box-shadow:0 3px 8px rgba(0,0,0,.18)}
+.mbox.locked .pin{border-color:#9aa1b5;color:#6b7285}
+.mbox.locked .pin::before{content:"🔒 "}
 .mbox.haunted .pin{border-color:#5b3a86;background:#2a1d3d;color:#fff}
 .mbox.haunted .pin::before{content:"👁️ "}
-.page-tabs{position:absolute;z-index:4;left:50%;transform:translateX(-50%);top:calc(110px + var(--safe-t));display:flex;gap:4px;padding:4px;border-radius:999px;background:rgba(255,255,255,.95);box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.page-tabs{position:absolute;z-index:4;left:50%;transform:translateX(-50%);bottom:12px;display:flex;gap:4px;padding:4px;border-radius:999px;background:rgba(255,255,255,.95);box-shadow:0 2px 8px rgba(0,0,0,.15)}
 .page-tabs button{height:36px;padding:0 18px;border-radius:999px;color:var(--ink);font-weight:700;font-size:14px;white-space:nowrap}
 .page-tabs button.on{background:var(--blue);color:#fff}
 .spot{position:absolute;z-index:2;display:flex;align-items:flex-start;justify-content:center;border-radius:14px}

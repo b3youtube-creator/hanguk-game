@@ -1,5 +1,5 @@
-// 홈 지도 그림: 페이지마다 입체 건물·길·나무·사람을 SVG로 그림. 좌표는 390 x 690 기준
-export const MAP_W = 390, MAP_H = 690;
+// 홈 지도 그림: 페이지마다 입체 건물·길·나무·사람을 SVG로 그림. 좌표는 가로 390, 세로 44~690 (그 위 하늘은 잘라 냄)
+const MAP_W = 390, MAP_Y = 44, MAP_H = 690 - MAP_Y;
 
 // x: 건물 가운데, y: 맨 아래 앞 모서리, hw: 가로 반폭, h: 벽 높이, wall: [왼벽, 오른벽], win: [층, 한 면의 창문 수], top: 지붕 위 장식
 const BUILDINGS = {
@@ -94,8 +94,8 @@ export function mapSVG(page, ids) {
   const s = SCENES[page], list = ids.map(id => BUILDINGS[id]).sort((a, b) => a.y - b.y), made = list.map(b => b.h ? building(b) : [field(b), '']);
   // 뒤에 있는 것부터 그려야 앞의 것이 가림
   const things = [...list.map((b, i) => [b.h ? b.y - b.hw / 4 : b.y - 80, made[i][0]]), ...s.trees.map(t => [t[1], tree(t)]), ...s.lamps.map(l => [l[1], lamp(l)]), [s.fountain[1] + 10, fountain(...s.fountain)]].sort((a, b) => a[0] - b[0]);
-  return `<svg class="map-svg" viewBox="0 0 ${MAP_W} ${MAP_H}" preserveAspectRatio="xMidYMin meet" aria-hidden="true">
-    <g class="clouds" fill="#fff" opacity=".75"><path d="M40 92a11 11 0 0 1 20-7 14 14 0 0 1 26 4 9 9 0 0 1 2 18H44a8 8 0 0 1-4-15z"/><path d="M296 128a9 9 0 0 1 17-5 11 11 0 0 1 21 4 7 7 0 0 1 1 14h-36a7 7 0 0 1-3-13z"/></g>
+  return `<svg class="map-svg" viewBox="0 ${MAP_Y} ${MAP_W} ${MAP_H}" preserveAspectRatio="xMidYMin meet" aria-hidden="true">
+    <g class="clouds" fill="#fff" opacity=".75" transform="translate(0 46)"><path d="M40 92a11 11 0 0 1 20-7 14 14 0 0 1 26 4 9 9 0 0 1 2 18H44a8 8 0 0 1-4-15z"/><path d="M296 128a9 9 0 0 1 17-5 11 11 0 0 1 21 4 7 7 0 0 1 1 14h-36a7 7 0 0 1-3-13z"/></g>
     <path d="M0 210Q60 128 140 180T290 160T390 196V260H0z" fill="#8fbf9a"/><path d="M0 226Q90 176 200 214T390 206V270H0z" fill="#a5cf97"/>
     <rect y="222" width="390" height="1300" fill="#bfdd9f"/>
     ${s.paths}${s.bushes.map(b => bush(...b)).join('')}${things.map(t => t[1]).join('')}${s.people.map(person).join('')}
@@ -104,5 +104,5 @@ export function mapSVG(page, ids) {
 // 누르는 영역과 이름표 위치 (%)
 export function spotStyle(id) {
   const b = BUILDINGS[id], top = b.h ? b.y - b.h - b.hw : b.y - 74, bottom = b.y + LABEL_GAP * 2;
-  return { box: `left:${(b.x - b.hw) / MAP_W * 100}%;width:${b.hw * 2 / MAP_W * 100}%;top:${top / MAP_H * 100}%;height:${(bottom - top) / MAP_H * 100}%`, pin: `top:${(b.y + LABEL_GAP - top) / (bottom - top) * 100}%` };
+  return { box: `left:${(b.x - b.hw) / MAP_W * 100}%;width:${b.hw * 2 / MAP_W * 100}%;top:${(top - MAP_Y) / MAP_H * 100}%;height:${(bottom - top) / MAP_H * 100}%`, pin: `top:${(b.y + LABEL_GAP - top) / (bottom - top) * 100}%` };
 }

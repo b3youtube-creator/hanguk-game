@@ -168,15 +168,16 @@ export function openStore(ctx) {
 const COLLEGE_ROOM = { // 벽, 바닥
   hum: ['wall3', 'floor3'], eng: ['wall12', 'floor5'], pe: ['wall5', 'floor5'], art: ['wall8', 'floor3'], mus: ['wall10', 'floor3'],
 };
+// 자기 단과대 건물에만 들어갈 수 있음
+export const collegeLocked = (p, id) => COLLEGES.some(c => c.id === id) && p?.major !== id;
 export function openCollege(ctx, id) {
-  const col = COLLEGES.find(c => c.id === id), mine = ctx.profile().major === id, back = () => openCollege(ctx, id), [wall, floor] = COLLEGE_ROOM[id];
-  // 수업은 자기 단과대에서만
-  const cls = (label, x, go) => sp(label, x, 24, 38, 12, mine ? go : () => ctx.toast(`${col.name} 학생만 들어가요. 내 수업은 ${collegeOf(ctx.profile())?.name || '우리 단과대'}에서 들어요.`), !mine);
+  const col = COLLEGES.find(c => c.id === id), back = () => openCollege(ctx, id), [wall, floor] = COLLEGE_ROOM[id];
+  if (collegeLocked(ctx.profile(), id)) return ctx.toast(`${col.name} 학생만 들어갈 수 있어요.`);
   room(ctx, {
-    title: col.name, sub: mine ? '우리 단과대예요' : '다른 단과대 구경 중', wall, floor,
+    title: col.name, sub: '우리 단과대예요', wall, floor,
     props: [['shelf12', 14, 42, 1.1], ['shelf13', 34, 42, 1.1], ['desk1', 66, 46, 1.3], ['desk2', 86, 46, 1.3], ['table17', 32, 68, 1.1], ['desk11', 76, 74, 1.1], ['prop28', 92, 88, .9]],
     spots: [
-      cls('강의실', 6, () => ctx.openClassroom()), cls('과제실', 56, () => ctx.openHomework()),
+      sp('강의실', 6, 24, 38, 12, () => ctx.openClassroom(), false), sp('과제실', 56, 24, 38, 12, () => ctx.openHomework(), false),
       ...(id === 'eng' ? [
         sp('실험실', 8, 56, 42, 13, () => lab(ctx)),
         sp('코딩실', 54, 46, 42, 13, () => { ctx.quiz2({ subject: 'code', title: '코딩 연습', back }); }, false),
@@ -493,7 +494,8 @@ const ghostSpots = PAGES.flatMap(g => g.places).filter(id => id !== 'museum') /*
 export function ghostNow(uid, p) {
   const g = p.ghost || {}, seen = g.seen || 0;
   if (Date.now() < (g.next || 0) || (g.d === today() && g.n >= 4)) return null;
-  return { place: ghostSpots[hash(`${uid}:${seen}`) % ghostSpots.length], story: GHOSTS[(hash(uid) + seen) % GHOSTS.length], seen };
+  const spots = ghostSpots.filter(id => !collegeLocked(p, id)); // 못 들어가는 단과대에는 안 나타남
+  return { place: spots[hash(`${uid}:${seen}`) % spots.length], story: GHOSTS[(hash(uid) + seen) % GHOSTS.length], seen };
 }
 export function ghostSheet(ctx, gh, then) {
   const [text, opts, good, after] = gh.story;
