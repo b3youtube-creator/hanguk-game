@@ -131,6 +131,8 @@ try {
   await openBk(); if (!(await page.innerText('#phBank')).includes('출석')) bad('은행에 출석이 안 보임');
   await tap('#phBank [data-f=out]'); if ((await page.innerText('#phBank')).includes('출석')) bad('쓴 돈만 보기가 안 됨');
   await tap('#phBank [data-x]'); if (await app() !== 'home' || await page.isVisible('#phBank')) bad('은행을 닫아도 배경화면이 안 나옴');
+  where = '한대타임 학사일정'; await tap('.tabbar [data-tab=phone]'); await tap('.ph-apps [data-app=hantime]'); await tap('[data-ctab=home]'); await tap('.sc-row button');
+  if (!(await page.innerText('#sheet')).includes('학사일정표')) bad('첫 번째 아이콘이 학사일정 달력을 안 엶'); await tap('#sheetX'); await tap('#commClose');
   where = '한대타임 글쓰기'; await tap('.tabbar [data-tab=phone]'); await tap('.ph-apps [data-app=hantime]'); await tap('[data-ctab=board]'); await tap('.bd[data-b=free]'); await tap('#writeBtn');
   if (!await page.evaluate(() => { const a = document.querySelector('.write-head').getBoundingClientRect(), b = document.querySelector('.comm-body').getBoundingClientRect(); return Math.abs(a.bottom - b.bottom) < 3; })) bad('익명·완료 줄이 맨 아래에 없음');
   // 글·댓글: 아이콘과 이름이 보이고, 공감·댓글 수가 한 줄이고, 익명 번호가 사람마다 하나씩이고, 익명을 끄면 이름으로 달리는지

@@ -5,7 +5,7 @@
 | 바꿀 것 | 파일 |
 |---|---|
 | 지도에 나오는 건물 목록, 상점 물건, 교양 과목, 퀴즈 | `js/data.js` (`PAGES`, `PLACES`, `ITEMS`, `COURSES`, `QUIZ`) |
-| 학사일정(달력 창은 사용자가 잠시 빼 둠, 지금은 여는 버튼이 없음): 처음 날짜 / 일정 모음 / 달력 창. 전에 게임에서 바꿔 저장한 날짜(`settings.exams`)가 있으면 그게 먼저라 다른 화면에서도 `schoolEvents(settings)`를 씀 | `js/data.js`의 `SCHEDULE`·`GRAD_DAYS`·`HOLIDAYS` / `js/study.js`의 `schoolEvents` / `js/schedule.js` |
+| 학사일정(한대타임 홈의 첫 번째 아이콘으로 엶, 지도 간판은 사용자가 뺌): 처음 날짜 / 일정 모음 / 달력 창. 전에 게임에서 바꿔 저장한 날짜(`settings.exams`)가 있으면 그게 먼저라 다른 화면에서도 `schoolEvents(settings)`를 씀 | `js/data.js`의 `SCHEDULE`·`GRAD_DAYS`·`HOLIDAYS` / `js/study.js`의 `schoolEvents` / `js/schedule.js` |
 | 홈 지도: 그림 한 장(`assets/campus-day.webp`, 하늘·밤 불빛은 `campus-sky`·`campus-night`)의 왼쪽 절반이 캠퍼스, 오른쪽 절반이 단과대. 건물 누르는 자리 | `js/campus-map.js` (그림 픽셀 좌표) |
 | 건물 안: 단과대, 학생회관, 대강당, 체육관 입구, 편의점, 운동장, 박물관, 알바, 괴담, 낮잠 | `js/campus.js` |
 | 단과대 '수업 듣기' 게임: 몰래 과자 먹기, 받아쓰기 타자 (보상, 통과 기준, 문장) | `js/class-games.js` |

@@ -1,4 +1,5 @@
 // 한대타임: 홈 · 시간표 · 게시판 · 채팅 (휴대폰 안의 커뮤니티 앱)
+import { openSchedule } from './schedule.js';
 import { COMMUNITY_NAME, APP_NAME, DAYS } from './data.js';
 import { ALL_COURSES, courseById, coursesFor, courseInfo, collegeOf, COLLEGES, progress, yearLabel, letter, yearGpa, MAX_CREDIT, YEARS, COURSE_CAP, creditBlock } from './study.js';
 import { baitPosts, isBait } from './bait.js';
@@ -104,7 +105,7 @@ export function createHantime(ctx, { esc, ago, dn, titleOf, goHome, onLeave, goP
     const now = [...pr.taking, ...customs(pf()).map(x => ({ ...x, room: x.place }))].filter(c => c.day === d).sort((a, b) => a.start - b.start);
     const hot = posts.filter(p => !isBait(p) && Date.now() - p.createdAt < 14 * 864e5 && (p.likes || []).length).sort((a, b) => b.likes.length - a.likes.length || b.commentCount - a.commentCount).slice(0, 2);
     const box = $('#ctab-home');
-    box.innerHTML = `<div class="sc-row">${[['notice', '📢', '공지'], ['mission', '🎯', '미션'], ['reviews', '⭐', '강의평'], ['calc', '🧮', '학점계산기'], ['library', '📚', '도서관']].map(([k, i, n]) => `<button data-sc="${k}"><span>${i}</span>${n}</button>`).join('')}</div>
+    box.innerHTML = `<div class="sc-row">${[['schedule', '📅', '학사일정'], ['notice', '📢', '공지'], ['reviews', '⭐', '강의평'], ['calc', '🧮', '학점계산기'], ['library', '📚', '도서관']].map(([k, i, n]) => `<button data-sc="${k}"><span>${i}</span>${n}</button>`).join('')}</div>
       <section class="hbox"><div class="hbox-h"><h3>오늘의 시간표</h3><button data-go="timetable">더 보기 ${ICON.next}</button></div>
         ${now.map(c => `<div class="today"><b>${c.start}:00</b><span>${esc(c.name)}</span><small>${esc(c.room ?? courseInfo(c).room)}</small></div>`).join('') || `<p class="muted">${d < 0 || d > 4 ? '주말이라 수업이 없어요.' : pr.taking.length ? '오늘은 수업이 없어요.' : '아직 담은 강의가 없어요. 시간표에서 담아 보세요.'}</p>`}</section>
       <section class="hbox"><div class="hbox-h"><h3>즐겨찾는 게시판</h3><button data-go="board">더 보기 ${ICON.next}</button></div>
@@ -115,7 +116,7 @@ export function createHantime(ctx, { esc, ago, dn, titleOf, goHome, onLeave, goP
     box.querySelectorAll('[data-go]').forEach(el => el.onclick = () => { if (el.dataset.go === 'board') board = { v: 'menu' }; if (el.dataset.go === 'reviews') revCourse = null; setTab(el.dataset.go); });
     box.querySelectorAll('[data-b]').forEach(el => el.onclick = () => { board = { v: 'list', b: el.dataset.b }; setTab('board'); });
     box.querySelectorAll('[data-pid]').forEach(el => el.onclick = () => { board = { v: 'detail', pid: el.dataset.pid, from: 'home' }; setTab('board'); });
-    box.querySelectorAll('[data-sc]').forEach(el => el.onclick = () => ({ notice: () => { board = { v: 'list', b: 'info' }; setTab('board'); }, mission: () => ctx.missions(), calc: openCalc, library: () => goPlace('library') }[el.dataset.sc] || (() => { revCourse = null; setTab(el.dataset.sc); }))());
+    box.querySelectorAll('[data-sc]').forEach(el => el.onclick = () => ({ notice: () => { board = { v: 'list', b: 'info' }; setTab('board'); }, schedule: () => openSchedule(ctx), calc: openCalc, library: () => goPlace('library') }[el.dataset.sc] || (() => { revCourse = null; setTab(el.dataset.sc); }))());
   }
 
   /* ---------- 시간표 ---------- */

@@ -365,20 +365,11 @@ function donate(ctx) {
   b.querySelectorAll('[data-t]').forEach(el => el.onclick = async () => { el.disabled = true; if (await ctx.act({ set: { [`gave.${el.dataset.t}`]: true } })) ctx.toast('기증했어요. 고마워요!'); donate(ctx); });
 }
 
-/* ---------- 오늘의 미션, 모금함 ---------- */
-const MISSIONS = [['work', '알바 1번 하기', 1], ['quiz', '퀴즈 1번 풀기', 1], ['lec', '강의 1번 듣기', 1], ['gym', '운동 1번 하기', 1], ['study', '공부 2번 하기', 2], ['eat', '음식 1번 먹기', 1], ['game', '게임 2판 하기', 2], ['club', '동아리 활동 1번', 1]];
-export const missionsToday = () => { const h = hash(today() + 'm'); return [0, 1, 2].map(i => MISSIONS[(h + i * 3 + (h >> 5) % 3) % MISSIONS.length]); };
-export function missionHTML(p) {
-  return `<ul class="list">${missionsToday().map(([k, t, n]) => { const c = Math.min(n, dayN(p, k)), got = dayN(p, 'm_' + k);
-    return `<li><span>${t} <small class="muted">${c}/${n}</small></span>${got ? '<span class="tag">받음</span>' : `<button class="btn ${c >= n ? 'primary' : ''} small" data-ms="${k}" ${c >= n ? '' : 'disabled'}>500코인</button>`}</li>`; }).join('')}</ul>`;
-}
+/* ---------- 모금함 ---------- */
 function fundHTML(ctx) {
   const us = ctx.users(), total = fundTotal(us), goal = museumGoal(ctx.settings()), p = ctx.profile();
   return `<div class="bar"><i style="width:${Math.min(100, total / goal * 100)}%"></i></div><p class="muted" style="margin:6px 0 12px">${won(total)} / ${won(goal)}코인 ${total >= goal ? '· 박물관이 열렸어요!' : '모이면 박물관이 열려요'} · 내가 낸 돈 ${won(p.fund)}</p>
     <form class="row" data-fund style="flex-wrap:nowrap"><input class="input" type="number" inputmode="numeric" min="100" step="100" placeholder="낼 코인 (100부터)" style="flex:1"><button class="btn primary small">모금하기</button></form>`;
-}
-export function bindMission(ctx, b, rerender) {
-  b.querySelectorAll('[data-ms]').forEach(el => el.onclick = async () => { el.disabled = true; if (await ctx.act({ coins: 500, memo: '오늘의 미션', day: 'm_' + el.dataset.ms })) ctx.toast('미션 보상 +500코인'); rerender(); });
 }
 function bindFund(ctx, b, rerender) {
   const f = b.querySelector('[data-fund]');
