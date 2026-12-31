@@ -1,5 +1,5 @@
-// 학업·성장 규칙: 전공, 8학기, 성적, 행동력, 레벨, 발전과제 (화면 없이 계산만)
-import { COURSES as BASE, DAYS, BOOKS } from './data.js';
+// 학업·성장 규칙: 전공, 1~4학년, 시험 날짜, 성적, 행동력, 레벨, 발전과제 (화면 없이 계산만)
+import { COURSES as BASE, DAYS, BOOKS, SCHEDULE } from './data.js';
 import { MORE_MAJORS, MORE_CREDITS, MUST_1 } from './courses-more.js';
 
 /* ---------- 전공(단과대)과 강의 ---------- */
@@ -19,9 +19,10 @@ const MAJOR_NAMES = {
   mus: ['음악 이론', '시창 청음', '합창', '화성학 기초', '서양 음악사', '피아노 실기', '국악의 이해', '대위법', '합주', '작곡 기초', '음악 분석', '실내악', '관현악법', '지휘법', '대중음악론', '즉흥 연주', '음향학', '오페라 읽기', '작곡 실습', '음악 교육론', '공연 기획', '녹음과 편집', '연주 세미나', '음악 졸업 연주'],
 };
 const M_COLOR = ['#9db7f5', '#b9a7ee', '#8fd3c8'];
-// 교양: 학년마다 4과목 → 1학기 2개, 2학기 2개. 1~2학년 학기마다 첫 과목만 필수 교양으로 남기고,
+// 게임은 1~4학년 4단계. 수업의 sem(1~8)은 시간표 자리를 정할 때 쓰는 묶음일 뿐이고, 한 학년에서 두 묶음을 모두 들을 수 있음
+// 교양: 1~2학년은 묶음마다 첫 과목만 남기고 그중 앞 묶음이 필수 교양,
 // 나머지(old)는 새로 신청할 수 없음. 이미 담았거나 들은 친구의 기록에만 나옴
-const LIB = BASE.map(c => { const i = BASE.filter(x => x.year === c.year).indexOf(c); return { ...c, sem: (c.year - 1) * 2 + (i < 2 ? 1 : 2), must: c.year <= 2 && i % 2 === 0, old: c.year > 2 || i % 2 === 1 }; });
+const LIB = BASE.map(c => { const i = BASE.filter(x => x.year === c.year).indexOf(c); return { ...c, sem: (c.year - 1) * 2 + (i < 2 ? 1 : 2), must: c.year <= 2 && i === 0, old: c.year > 2 || i % 2 === 1 }; });
 const hit = (a, b) => a.day === b.day && a.start < b.start + b.len && b.start < a.start + a.len;
 // 전공: 학기마다 3과목(2학점). 교양과 시간이 겹치지 않게 빈자리에 넣음
 const MAJORS = COLLEGES.flatMap(col => MAJOR_NAMES[col.id].map((name, i) => ({ col: col.id, name, i })).reduce((out, { name, i }) => {
@@ -35,34 +36,39 @@ function place(c, taken, seed) {
   for (let k = 0; k < 45; k++) { const n = (seed * 7 + k * 11) % 45, t = { ...c, day: n % 5, start: 9 + (n / 5 | 0) }; if (t.start + t.len <= 18 && !taken.some(x => hit(x, t))) return t; }
   throw new Error(`시간표에 넣을 자리가 없음: ${c.name}`);
 }
-const SMALL = MUST_1.reduce((out, [sem, name, subject], i) => [...out, place({ id: `one${sem}${'ab'[i % 2]}`, sem, year: Math.ceil(sem / 2), name, credit: 1, len: 1, subject, must: true, color: ['#ffd166', '#8fb3ff'][i % 2] }, [...LIB, ...MAJORS, ...out].filter(c => c.sem === sem), i)], []);
+const SMALL = MUST_1.reduce((out, [sem, name, subject], i) => [...out, place({ id: `one${sem}${'ab'[i % 2]}`, sem, year: Math.ceil(sem / 2), name, credit: 1, len: 1, subject, must: sem % 2 === 1, color: ['#ffd166', '#8fb3ff'][i % 2] }, [...LIB, ...MAJORS, ...out].filter(c => c.sem === sem), i)], []);
 const MORE = COLLEGES.flatMap((col, ci) => MORE_MAJORS[col.id].flatMap((names, s) => names.reduce((out, name, i) => {
   const sem = s + 1, credit = MORE_CREDITS[i], taken = [...LIB, ...SMALL, ...MAJORS.filter(c => c.major === col.id)].filter(c => c.sem === sem);
   return [...out, place({ id: `${col.id}${sem}${'defgh'[i]}`, sem, year: Math.ceil(sem / 2), name, credit, len: credit > 1 ? 2 : 1, subject: col.id, major: col.id, color: M_COLOR[i % 3] }, [...taken, ...out], ci * 3 + s * 5 + i * 2)];
 }, [])));
 export const ALL_COURSES = [...LIB, ...SMALL, ...MAJORS, ...MORE];
 export const courseById = id => ALL_COURSES.find(c => c.id === id);
-// 내가 볼 수 있는 수업: 필수 교양 + 우리 단과대 수업 (+ 예전에 담은 수업). sem이 없으면 모든 학기
-export const coursesFor = (p, sem) => ALL_COURSES.filter(c => (!sem || c.sem === sem) && (c.old ? p?.courses?.[c.id] || p?.grades?.[c.id] !== undefined : !c.major || c.major === p?.major));
+// 내가 볼 수 있는 수업: 필수 교양 + 우리 단과대 수업 (+ 예전에 담은 수업). year가 없으면 모든 학년
+export const coursesFor = (p, year) => ALL_COURSES.filter(c => (!year || c.year === year) && (c.old ? p?.courses?.[c.id] || p?.grades?.[c.id] !== undefined : !c.major || c.major === p?.major));
 // 강의 목록에 보이는 정보 (교수·강의실·과목 번호). 과목마다 늘 같은 값
 const PROFS = ['김도윤', '이서진', '박하늘', '최은호', '정다온', '한지우', '오세찬', '윤가람', '문이든', '서라온'];
 const ROOMS = { hum: '인문대', eng: '공대', pe: '체대', art: '미대', mus: '음대' };
 export const COURSE_CAP = 40;
 export function courseInfo(c) {
-  const h = [...c.id].reduce((s, ch) => (s * 31 + ch.charCodeAt(0)) >>> 0, 7), n = coursesInSem(c).indexOf(c) + 1;
+  const h = [...c.id].reduce((s, ch) => (s * 31 + ch.charCodeAt(0)) >>> 0, 7), n = ALL_COURSES.filter(x => x.year === c.year && x.major === c.major).indexOf(c) + 1;
   return {
     prof: PROFS[h % PROFS.length], room: `${ROOMS[c.major] || '단과대'}-${1 + h % 5}0${1 + (h >> 4) % 8}`,
-    code: `${(c.major || 'lib').toUpperCase()}${c.sem}00${n}-01`, kind: c.major ? '전공' : c.must ? '교필' : '교선',
+    code: `${(c.major || 'lib').toUpperCase()}${c.year}${String(n).padStart(3, '0')}-01`, kind: c.major ? '전공' : c.must ? '교필' : '교선',
     when: `${DAYS[c.day]}${c.start - 8}${c.len > 1 ? `~${c.start - 9 + c.len}` : ''}`,
   };
 }
-const coursesInSem = c => ALL_COURSES.filter(x => x.sem === c.sem && x.major === c.major);
 // 그 수업의 책 {title, color}. 같은 학기·같은 과목 수업끼리는 제목이 겹치지 않음
 export function bookOf(c) {
   const { title, color, more } = BOOKS[c.subject], all = [title, ...more];
   return { color, title: all[ALL_COURSES.filter(x => x.sem === c.sem && x.subject === c.subject).indexOf(c) % all.length] };
 }
-export const MAX_CREDIT = 10, MIN_CREDIT = 8, SEMS = 8;
+export const MAX_CREDIT = 10, MIN_CREDIT = 8, YEARS = 4; // 한 학년에 듣는 학점
+
+/* ---------- 학년별 시험 날짜 ---------- */
+// 관리자가 바꾼 날짜(settings.exams)가 있으면 그 날짜, 없으면 data.js의 SCHEDULE
+export const examDay = (settings, year) => settings?.exams?.[year] || SCHEDULE[year - 1].day;
+export const examOpen = (settings, year, now = Date.now()) => now >= Date.parse(`${examDay(settings, year)}T00:00:00+09:00`); // 한국 시간 0시부터
+export const dayText = d => `${+d.slice(5, 7)}월 ${+d.slice(8)}일`;
 
 /* ---------- 성적 ---------- */
 const GRADES = [[95, 'A+', 4.5], [90, 'A0', 4], [85, 'B+', 3.5], [80, 'B0', 3], [75, 'C+', 2.5], [70, 'C0', 2], [65, 'D+', 1.5], [60, 'D0', 1], [0, 'F', 0]];
@@ -79,36 +85,39 @@ export function upgradePatch(p) {
   const st = p.courses || {}, grades = {};
   for (const c of LIB) if (st[c.id] === 'passed') grades[c.id] = 4;
   let semDone = 0;
-  while (semDone < SEMS && LIB.filter(c => c.sem === semDone + 1).every(c => grades[c.id] !== undefined)) semDone++;
+  while (semDone < YEARS * 2 && LIB.filter(c => c.sem === semDone + 1).every(c => grades[c.id] !== undefined)) semDone++;
   return { v2: true, coins: (p.coins || 0) * COIN_SCALE, grades, semDone };
 }
 const view = p => p?.v2 ? p : { ...p, ...upgradePatch(p || {}) };
 
 /* ---------- 지금 상태 ---------- */
-export function progress(profile, maxYear = 1) {
+// 저장된 semDone은 마친 학년 × 2 (학기가 있던 때 기록과 이어짐. 한 학기만 마친 친구는 그 학년을 이어서 함)
+export function progress(profile) {
   const p = view(profile), g = p.grades || {}, st = p.courses || {}, semDone = p.semDone || 0;
   const graded = ALL_COURSES.filter(c => g[c.id] !== undefined);
   const sum = graded.reduce((s, c) => s + c.credit, 0);
   const gpa = sum ? graded.reduce((s, c) => s + c.credit * g[c.id], 0) / sum : 0;
-  const finished = semDone >= SEMS, sem = Math.min(semDone + 1, SEMS), year = Math.ceil(sem / 2);
-  const taking = ALL_COURSES.filter(c => c.sem === sem && !finished && (st[c.id] === 'enrolled' || g[c.id] !== undefined));
+  const yearDone = Math.floor(semDone / 2), finished = yearDone >= YEARS, year = Math.min(yearDone + 1, YEARS);
+  const taking = ALL_COURSES.filter(c => c.year === year && !finished && (st[c.id] === 'enrolled' || g[c.id] !== undefined));
   const load = taking.reduce((s, c) => s + c.credit, 0);
   return {
-    sem, year, half: sem % 2 ? 1 : 2, semDone, finished, graduated: !!p.graduated, locked: !finished && year > maxYear,
-    credits: graded.filter(c => g[c.id] > 0).reduce((s, c) => s + c.credit, 0), total: MAX_CREDIT * SEMS, gpa,
-    taking, load, canFinish: !finished && load >= MIN_CREDIT && taking.every(c => g[c.id] !== undefined) && !mustLeft(p, sem, taking).some(c => load + c.credit <= MAX_CREDIT),
+    year, yearDone, finished, graduated: !!p.graduated,
+    credits: graded.filter(c => g[c.id] > 0).reduce((s, c) => s + c.credit, 0), total: MAX_CREDIT * YEARS, gpa,
+    taking, load, canFinish: !finished && load >= MIN_CREDIT && taking.every(c => g[c.id] !== undefined) && !mustLeft(p, year, taking).some(c => load + c.credit <= MAX_CREDIT),
   };
 }
-// 아직 안 담은 필수 교양. 수업이 바뀌기 전에 시작한 학기(old 과목이 있음)는 그대로 마칠 수 있게 봐 줌
-const mustLeft = (p, sem, taking) => taking.some(c => c.old) ? [] : coursesFor(p, sem).filter(c => c.must && !taking.includes(c));
-// 학점 때문에 담을 수 없으면 이유, 담을 수 있으면 ''. 필수 교양 자리는 남겨 둬야 함
+// 아직 안 담은 필수 교양. 수업이 바뀌기 전에 시작한 학년(old 과목이 있음)은 그대로 마칠 수 있게 봐 줌
+const mustLeft = (p, year, taking) => taking.some(c => c.old) ? [] : coursesFor(p, year).filter(c => c.must && !taking.includes(c));
+// 담을 수 없으면 이유, 담을 수 있으면 ''. 필수 교양의 학점과 시간은 남겨 둬야 함
 export function creditBlock(p, pr, c) {
-  if (pr.load + c.credit > MAX_CREDIT) return `한 학기에 ${MAX_CREDIT}학점까지 담을 수 있어요`;
-  const need = c.must ? 0 : mustLeft(p, pr.sem, pr.taking).reduce((s, x) => s + x.credit, 0);
+  if (pr.load + c.credit > MAX_CREDIT) return `한 학년에 ${MAX_CREDIT}학점까지 담을 수 있어요`;
+  const same = pr.taking.find(x => hit(x, c)), left = c.must ? [] : mustLeft(p, pr.year, pr.taking), need = left.reduce((s, x) => s + x.credit, 0);
+  if (same) return `같은 시간에 '${same.name}' 수업이 있어요`;
+  if (left.some(x => hit(x, c))) return `필수 교양 '${left.find(x => hit(x, c)).name}'과 시간이 겹쳐요`;
   return need && pr.load + c.credit + need > MAX_CREDIT ? `필수 교양 ${need}학점을 먼저 담아 주세요` : '';
 }
-export const yearLabel = pr => pr.graduated ? '졸업생' : pr.finished ? '졸업 준비' : `${pr.year}학년 ${pr.half}학기`;
-export const semGpa = (p, sem) => { const g = p?.grades || {}, cs = ALL_COURSES.filter(c => c.sem === sem && g[c.id] !== undefined), s = cs.reduce((a, c) => a + c.credit, 0); return s ? cs.reduce((a, c) => a + c.credit * g[c.id], 0) / s : 0; };
+export const yearLabel = pr => pr.graduated ? '졸업생' : pr.finished ? '졸업 준비' : `${pr.year}학년`;
+export const yearGpa = (p, year) => { const g = p?.grades || {}, cs = ALL_COURSES.filter(c => c.year === year && g[c.id] !== undefined), s = cs.reduce((a, c) => a + c.credit, 0); return s ? cs.reduce((a, c) => a + c.credit * g[c.id], 0) / s : 0; };
 
 /* ---------- 행동력 ---------- */
 export const AP_MS = 30 * 60e3; // 30분에 1씩 회복
@@ -138,9 +147,9 @@ export const dayN = (p, k) => p?.day?.d === today() ? (p.day.k?.[k] || 0) : 0;
 const n = (p, k) => p.cnt?.[k] || 0;
 export const ACHS = [
   { id: 'first',   name: '첫 등교',          how: '캐릭터와 전공 정하기',      icon: '🎒', ok: p => p.major && p.avatar },
-  { id: 'sem1',    name: '첫 학기 완주',      how: '한 학기 마치기',            icon: '📗', ok: p => (p.semDone || 0) >= 1 },
+  { id: 'sem1',    name: '1학년 완주',        how: '1학년 마치기',              icon: '📗', ok: p => (p.semDone || 0) >= 2 },
   { id: 'sem4',    name: '반환점',            how: '2학년까지 마치기',          icon: '📘', ok: p => (p.semDone || 0) >= 4 },
-  { id: 'sem8',    name: '8학기 완주',        how: '8학기 모두 마치기',         icon: '📙', ok: p => (p.semDone || 0) >= 8 },
+  { id: 'sem8',    name: '4년 완주',          how: '4학년까지 마치기',          icon: '📙', ok: p => (p.semDone || 0) >= 8 },
   { id: 'aplus',   name: 'A+ 사냥꾼',         how: 'A+ 5개 받기',               icon: '💯', ok: p => Object.values(p.grades || {}).filter(g => g === 4.5).length >= 5 },
   { id: 'schol',   name: '장학생',            how: '장학금 받기',               icon: '🏅', ok: p => Object.keys(p.schol || {}).length > 0 },
   { id: 'work10',  name: '알바 고수',         how: '알바 10번 하기',            icon: '🧹', ok: p => n(p, 'work') >= 10 },
@@ -168,15 +177,15 @@ export const ACHS = [
 // 없어진 과제(old)는 이미 달성한 사람에게만 보임 (트로피와 개수는 그대로)
 export const achShown = (a, p) => !a.old || !!p?.ach?.[a.id];
 export const achCount = p => Object.keys(p?.ach || {}).length;
-// 레벨: 학기 2점 + 발전과제 1점, 4점마다 1레벨 (모두 채우면 Lv.10)
+// 레벨: 학년 4점 + 발전과제 1점, 4점마다 1레벨 (모두 채우면 Lv.10)
 export const levelOf = p => Math.min(10, 1 + Math.floor(((view(p).semDone || 0) * 2 + achCount(p)) / 4));
 
 /* ---------- 졸업 ---------- */
 export const THESIS_LEN = 5000, GRAD_GPA = 3.3, GRAD_ACH = 10;
 export function gradChecks(p) {
-  const pr = progress(p, 4);
+  const pr = progress(p);
   return [
-    { ok: pr.finished, t: '8학기 수강', now: `${pr.semDone} / 8학기` },
+    { ok: pr.finished, t: '4학년까지 마치기', now: `${pr.yearDone} / 4학년` },
     { ok: pr.gpa >= GRAD_GPA, t: `평점 ${GRAD_GPA} 이상`, now: pr.gpa.toFixed(2) },
     { ok: !!p.thesis, t: `논문 ${THESIS_LEN.toLocaleString()}자 제출`, now: p.thesis ? '제출함' : '미제출' },
     { ok: achCount(p) >= GRAD_ACH, t: `발전과제 ${GRAD_ACH}개 이상`, now: `${achCount(p)}개` },

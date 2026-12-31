@@ -81,6 +81,16 @@ h1,h2,h3{margin:0;line-height:1.15}
 .mbox{position:absolute;z-index:2;border-radius:18px;user-select:none;-webkit-user-select:none}
 .mbox:active{background:rgba(255,255,255,.28)}
 .mbox .pin{position:absolute;left:50%;transform:translate(-50%,-50%);padding:4px 13px;border:2px solid var(--blue);border-radius:999px;background:#fff;color:var(--ink);font-size:14px;font-weight:800;white-space:nowrap;box-shadow:0 3px 8px rgba(0,0,0,.18)}
+.map-sign{position:absolute;z-index:2;border-radius:10px}.map-sign:active{background:rgba(255,255,255,.28)}
+.sch-how{margin:0 0 16px;padding:12px 14px;border-radius:12px;background:var(--blue2);font-size:14px;line-height:1.6}.sch-how b{display:block}
+.sch{list-style:none;margin:0;padding:0}.sch li{position:relative;padding:0 0 20px 48px}.sch li:last-child{padding-bottom:4px}
+.sch li:not(:last-child)::before{content:"";position:absolute;left:16px;top:34px;bottom:0;width:2px;background:var(--line)}
+.sch .no{position:absolute;left:0;top:0;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--bg);color:var(--sub);font-weight:800}
+.sch .done .no{background:var(--blue2);color:var(--blue)}.sch .now .no{background:var(--blue);color:#fff}
+.sch h3{margin:0;font-size:18px;line-height:34px}.sch h3 em{margin-left:8px;padding:3px 9px;border-radius:999px;background:var(--blue);color:#fff;font-style:normal;font-size:12px;vertical-align:2px}
+.sch p{margin:2px 0 0;font-size:14px;line-height:1.5}.sch p b{color:var(--blue)}
+.exam-days{display:grid;gap:8px;margin-bottom:12px}.exam-days label{display:flex;align-items:center;justify-content:space-between;gap:12px}.exam-days .input{width:180px;color:var(--ink);background:#fff}
+.ec-exam{display:flex;justify-content:space-between;padding:12px 14px;border-radius:12px;background:#fff;font-size:15px}.ec-exam span{color:var(--sub);font-weight:700}.ec-exam.on span{color:var(--blue)}
 .mbox.locked .pin{border-color:#9aa1b5;color:#6b7285}
 .mbox.locked .pin::before{content:"🔒 "}
 .mbox.haunted .pin{border-color:#5b3a86;background:#2a1d3d;color:#fff}

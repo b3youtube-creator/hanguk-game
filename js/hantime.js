@@ -1,6 +1,6 @@
 // 한대타임: 홈 · 시간표 · 게시판 · 채팅 · 이클래스 (휴대폰 안의 커뮤니티 앱)
 import { COMMUNITY_NAME, APP_NAME, DAYS, QUIZ } from './data.js';
-import { ALL_COURSES, courseById, coursesFor, courseInfo, collegeOf, COLLEGES, progress, yearLabel, letter, semGpa, today, dayN, MAX_CREDIT, SEMS, COURSE_CAP, creditBlock } from './study.js';
+import { ALL_COURSES, courseById, coursesFor, courseInfo, collegeOf, COLLEGES, progress, yearLabel, letter, yearGpa, today, dayN, MAX_CREDIT, YEARS, COURSE_CAP, creditBlock } from './study.js';
 import { baitPosts, isBait } from './bait.js';
 
 const $ = s => document.querySelector(s);
@@ -51,7 +51,7 @@ export function createHantime(ctx, { esc, ago, dn, titleOf, goHome, onLeave, goP
   const pageHead = (title, right = '', small = '') => `<header class="pg-head"><button class="hd-ic" data-pback aria-label="뒤로">${ICON.back}</button><div class="hd-t">${small ? `<small>${esc(small)}</small>` : ''}<h2>${esc(title)}</h2></div>${right}</header>`;
 
   function start() { // 로그인할 때마다: 채팅 알림은 앱을 열지 않아도 보이게
-    chats = []; posts = []; raw = []; old = []; reviews = []; live = false; tab = 'home'; board = { v: 'menu' }; ttSem = 0; closePage();
+    chats = []; posts = []; raw = []; old = []; reviews = []; live = false; tab = 'home'; board = { v: 'menu' }; ttYear = 0; closePage();
     onLeave(api().onChats(c => { chats = c.sort((a, b) => b.at - a.at); badges(); if (isOpen() && tab === 'chat') renderChat(); }));
   }
   const isOpen = () => !$('#community').hidden;
@@ -96,8 +96,8 @@ export function createHantime(ctx, { esc, ago, dn, titleOf, goHome, onLeave, goP
   function renderHome() {
     head(COMMUNITY_NAME, APP_NAME, act('hSearch', 'search', '글 검색'));
     $('#hSearch').onclick = () => { board = { v: 'search', q: '' }; setTab('board'); };
-    const pr = progress(pf(), ctx.settings().maxYear), d = new Date().getDay() - 1;
-    const now = pr.locked ? [] : [...pr.taking, ...customs(pf()).map(x => ({ ...x, room: x.place }))].filter(c => c.day === d).sort((a, b) => a.start - b.start);
+    const pr = progress(pf()), d = new Date().getDay() - 1;
+    const now = [...pr.taking, ...customs(pf()).map(x => ({ ...x, room: x.place }))].filter(c => c.day === d).sort((a, b) => a.start - b.start);
     const hot = posts.filter(p => !isBait(p) && Date.now() - p.createdAt < 14 * 864e5 && (p.likes || []).length).sort((a, b) => b.likes.length - a.likes.length || b.commentCount - a.commentCount).slice(0, 2);
     const box = $('#ctab-home');
     box.innerHTML = `<div class="sc-row">${[['notice', '📢', '공지'], ['mission', '🎯', '미션'], ['eclass', '💻', '이클래스'], ['reviews', '⭐', '강의평'], ['calc', '🧮', '학점계산기'], ['library', '📚', '도서관']].map(([k, i, n]) => `<button data-sc="${k}"><span>${i}</span>${n}</button>`).join('')}</div>
@@ -117,10 +117,10 @@ export function createHantime(ctx, { esc, ago, dn, titleOf, goHome, onLeave, goP
   /* ---------- 시간표 ---------- */
   const ROW = 46;
   const customs = p => (p.tt || []).map(x => ({ ...x, custom: true }));
-  // 한 학기에 들은(듣는) 강의
-  function semCourses(p, sem) {
-    const pr = progress(p, 4), g = p.grades || {};
-    return sem === pr.sem && !pr.finished ? pr.taking : ALL_COURSES.filter(c => c.sem === sem && g[c.id] !== undefined);
+  // 한 학년에 들은(듣는) 강의
+  function yearCourses(p, year) {
+    const pr = progress(p), g = p.grades || {};
+    return year === pr.year && !pr.finished ? pr.taking : ALL_COURSES.filter(c => c.year === year && g[c.id] !== undefined);
   }
   // 요일·시간 격자. ghost: 담기 전에 미리 보여 줄 강의
   function gridHTML(list, ghost = null) {
@@ -130,28 +130,27 @@ export function createHantime(ctx, { esc, ago, dn, titleOf, goHome, onLeave, goP
       <div class="tg-b" style="height:${hours.length * ROW}px"><div class="tg-t">${hours.map(h => `<span>${h > 12 ? h - 12 : h}</span>`).join('')}</div>
       ${DAYS.map((_, d) => `<div class="tg-d">${list.map((c, i) => c.day === d ? block(c, i) : '').join('')}${ghost?.day === d ? block(ghost, list.length, true) : ''}</div>`).join('')}</div></div>`;
   }
-  let ttSem = 0; // 0: 지금 학기
+  let ttYear = 0; // 0: 지금 학년
   function renderTimetable() {
-    const p = pf(), pr = progress(p, ctx.settings().maxYear), cur = !ttSem || ttSem === pr.sem, sem = ttSem || pr.sem;
-    const list = [...(cur && pr.locked ? [] : semCourses(p, sem)), ...(cur ? customs(p) : [])], can = cur && !pr.locked && !pr.finished;
-    head(semLabel(sem), '시간표', cur ? act('ttAdd', 'plus', '강의 추가') : '', { drop: true });
-    $('[data-hdrop]').onclick = pickSem; if ($('#ttAdd')) $('#ttAdd').onclick = openAdd;
+    const p = pf(), pr = progress(p), cur = !ttYear || ttYear === pr.year, year = ttYear || pr.year;
+    const list = [...yearCourses(p, year), ...(cur ? customs(p) : [])], can = cur && !pr.finished;
+    head(`${year}학년`, '시간표', cur ? act('ttAdd', 'plus', '강의 추가') : '', { drop: true });
+    $('[data-hdrop]').onclick = pickYear; if ($('#ttAdd')) $('#ttAdd').onclick = openAdd;
     const box = $('#ctab-timetable');
     box.innerHTML = `${gridHTML(list)}
       ${can && !pr.taking.length ? '<button class="btn primary wide tt-add" data-add>강의 담으러 가기</button>' : ''}
-      ${pr.locked && cur ? '<p class="muted tt-msg">다음 학년은 관리자가 열면 시작돼요.</p>' : pr.finished && cur ? '<p class="muted tt-msg">8학기를 모두 마쳤어요. 위에서 지난 학기를 골라 볼 수 있어요.</p>' : ''}
+      ${pr.finished && cur ? '<p class="muted tt-msg">4학년까지 모두 마쳤어요. 위에서 지난 학년을 골라 볼 수 있어요.</p>' : ''}
       <button class="calc" data-calc><span class="calc-h"><b>학점계산기</b>${ICON.pen}</span><span class="calc-n"><span>평균 학점 <em>${pr.gpa.toFixed(2)}</em> / 4.5</span><span>취득 학점 <em>${pr.credits}</em> / ${pr.total}</span></span></button>
-      <p class="muted tt-msg">${cur ? `이번 학기 ${pr.load} / ${MAX_CREDIT}학점 · 강의와 시험은 캠퍼스 <b>${collegeOf(p)?.name || '우리 단과대'}</b>에서 해요.` : `이 학기 평균 ${semGpa(p, sem).toFixed(2)}`}</p>
+      <p class="muted tt-msg">${cur ? `이번 학년 ${pr.load} / ${MAX_CREDIT}학점 · 강의와 시험은 캠퍼스 <b>${collegeOf(p)?.name || '우리 단과대'}</b>에서 해요.` : `이 학년 평균 ${yearGpa(p, year).toFixed(2)}`}</p>
       <div class="fr-bar"><i></i><button data-fr>${ICON.search}<span>이름으로 친구를 검색하세요</span></button></div>`;
     box.querySelector('[data-calc]').onclick = openCalc; box.querySelector('[data-fr]').onclick = () => openFriends('timetable');
     const a = box.querySelector('[data-add]'); if (a) a.onclick = openAdd;
     box.querySelectorAll('[data-cus]').forEach(el => el.onclick = () => askRemove(el.dataset.cus));
   }
-  const semLabel = s => `${Math.ceil(s / 2)}학년 ${s % 2 ? 1 : 2}학기`;
-  function pickSem() {
-    const cur = progress(pf(), 4).sem;
-    const b = ctx.sheet(`<h2>학기 고르기</h2><div class="act-opts">${Array.from({ length: cur }, (_, i) => cur - i).map(s => `<button class="btn ghost" data-s="${s}">${semLabel(s)}${s === cur ? ' (지금)' : ''}</button>`).join('')}</div>`);
-    b.querySelectorAll('[data-s]').forEach(el => el.onclick = () => { ttSem = +el.dataset.s === cur ? 0 : +el.dataset.s; ctx.closeSheet(); renderTimetable(); });
+  function pickYear() {
+    const cur = progress(pf()).year;
+    const b = ctx.sheet(`<h2>학년 고르기</h2><div class="act-opts">${Array.from({ length: cur }, (_, i) => cur - i).map(s => `<button class="btn ghost" data-s="${s}">${s}학년${s === cur ? ' (지금)' : ''}</button>`).join('')}</div>`);
+    b.querySelectorAll('[data-s]').forEach(el => el.onclick = () => { ttYear = +el.dataset.s === cur ? 0 : +el.dataset.s; ctx.closeSheet(); renderTimetable(); });
   }
   function askRemove(id) {
     const x = customs(pf()).find(x => x.id === id); if (!x) return;
@@ -161,12 +160,12 @@ export function createHantime(ctx, { esc, ago, dn, titleOf, goHome, onLeave, goP
 
   /* 학점계산기 */
   function openCalc() {
-    const p = pf(), pr = progress(p, 4), g = p.grades || {}, sems = Array.from({ length: SEMS }, (_, i) => i + 1).filter(s => ALL_COURSES.some(c => c.sem === s && g[c.id] !== undefined));
-    const X = s => 30 + (s - 1) * 40, Y = v => 108 - v / 4.5 * 90, pts = sems.map(s => [X(s), Y(semGpa(p, s)), s]);
+    const p = pf(), pr = progress(p), g = p.grades || {}, years = Array.from({ length: YEARS }, (_, i) => i + 1).filter(s => ALL_COURSES.some(c => c.year === s && g[c.id] !== undefined));
+    const X = s => 40 + (s - 1) * 85, Y = v => 108 - v / 4.5 * 90, pts = years.map(s => [X(s), Y(yearGpa(p, s)), s]);
     page(`${pageHead('학점계산기')}<div class="pg-body"><div class="calc-n big"><span>평균 학점 <em>${pr.gpa.toFixed(2)}</em> / 4.5</span><span>취득 학점 <em>${pr.credits}</em> / ${pr.total}</span></div>
-      <svg class="gp" viewBox="0 0 330 130" role="img" aria-label="학기별 평균 학점">${[1, 2, 3, 4].map(v => `<path d="M20 ${Y(v)}H320" class="gl"/><text x="4" y="${Y(v) + 3}">${v}.0</text>`).join('')}${Array.from({ length: SEMS }, (_, i) => `<text x="${X(i + 1)}" y="126" text-anchor="middle">${i / 2 + 1 | 0}-${i % 2 + 1}</text>`).join('')}
-      <polyline points="${pts.map(q => q.slice(0, 2).join()).join(' ')}"/>${pts.map(([x, y, s]) => `<circle cx="${x}" cy="${y}" r="3.5"/><text class="gv" x="${x}" y="${y - 8}" text-anchor="middle">${semGpa(p, s).toFixed(2)}</text>`).join('')}</svg>
-      ${sems.reverse().map(s => `<section class="gt"><h3>${semLabel(s)} <small>평점 ${semGpa(p, s).toFixed(2)}</small></h3><div class="gt-h"><span>과목명</span><span>학점</span><span>성적</span></div>${ALL_COURSES.filter(c => c.sem === s && g[c.id] !== undefined).map(c => `<div><span>${esc(c.name)}</span><span>${c.credit}</span><b>${letter(g[c.id])}</b></div>`).join('')}</section>`).join('') || '<div class="empty">아직 받은 성적이 없어요.<br>본관에서 시험을 보면 여기에 나와요.</div>'}</div>`);
+      <svg class="gp" viewBox="0 0 330 130" role="img" aria-label="학년별 평균 학점">${[1, 2, 3, 4].map(v => `<path d="M20 ${Y(v)}H320" class="gl"/><text x="4" y="${Y(v) + 3}">${v}.0</text>`).join('')}${Array.from({ length: YEARS }, (_, i) => `<text x="${X(i + 1)}" y="126" text-anchor="middle">${i + 1}학년</text>`).join('')}
+      <polyline points="${pts.map(q => q.slice(0, 2).join()).join(' ')}"/>${pts.map(([x, y, s]) => `<circle cx="${x}" cy="${y}" r="3.5"/><text class="gv" x="${x}" y="${y - 8}" text-anchor="middle">${yearGpa(p, s).toFixed(2)}</text>`).join('')}</svg>
+      ${years.reverse().map(s => `<section class="gt"><h3>${s}학년 <small>평점 ${yearGpa(p, s).toFixed(2)}</small></h3><div class="gt-h"><span>과목명</span><span>학점</span><span>성적</span></div>${ALL_COURSES.filter(c => c.year === s && g[c.id] !== undefined).map(c => `<div><span>${esc(c.name)}</span><span>${c.credit}</span><b>${letter(g[c.id])}</b></div>`).join('')}</section>`).join('') || '<div class="empty">아직 받은 성적이 없어요.<br>단과대 e-class에서 시험을 보면 여기에 나와요.</div>'}</div>`);
   }
 
   /* 친구 찾기 → 친구 시간표 / 채팅 */
@@ -175,15 +174,15 @@ export function createHantime(ctx, { esc, ago, dn, titleOf, goHome, onLeave, goP
     const p = page(`${pageHead(mode === 'chat' ? '새 채팅' : '친구 시간표')}<div class="pg-body"><label class="srch">${ICON.search}<input id="frQ" placeholder="이름으로 친구를 검색하세요" autocomplete="off"></label><div id="frL"></div></div>`);
     const draw = () => {
       const q = p.querySelector('#frQ').value.trim().toLowerCase(), l = list.filter(u => dn(u).toLowerCase().includes(q));
-      p.querySelector('#frL').innerHTML = l.map(u => `<button class="fr" data-u="${esc(u.uid)}"><span class="mini"></span><b>${esc(dn(u))}</b><small>${collegeOf(u)?.name || '전공 미정'} ${yearLabel(progress(u, 4))}</small></button>`).join('') || `<div class="empty">${list.length ? '찾는 친구가 없어요.' : '아직 가입한 친구가 없어요.'}</div>`;
+      p.querySelector('#frL').innerHTML = l.map(u => `<button class="fr" data-u="${esc(u.uid)}"><span class="mini"></span><b>${esc(dn(u))}</b><small>${collegeOf(u)?.name || '전공 미정'} ${yearLabel(progress(u))}</small></button>`).join('') || `<div class="empty">${list.length ? '찾는 친구가 없어요.' : '아직 가입한 친구가 없어요.'}</div>`;
       p.querySelectorAll('[data-u]').forEach(el => el.onclick = () => mode === 'chat' ? openRoom(el.dataset.u) : friendTable(el.dataset.u));
     };
     p.querySelector('#frQ').oninput = draw; draw();
   }
   function friendTable(id) {
     const u = ctx.users().find(u => u.uid === id); if (!u) return;
-    const pr = progress(u, 4), list = [...(pr.finished ? [] : pr.taking), ...customs(u)];
-    const p = page(`${pageHead(`${dn(u)}의 시간표`, `<button class="hd-ic" data-dm aria-label="채팅하기">${ICON.chat}</button>`, `${collegeOf(u)?.name || ''} ${yearLabel(pr)}`)}<div class="pg-body">${gridHTML(list)}${list.length ? '' : '<p class="muted tt-msg">이번 학기에 담은 강의가 없어요.</p>'}</div>`, () => openFriends('timetable'));
+    const pr = progress(u), list = [...(pr.finished ? [] : pr.taking), ...customs(u)];
+    const p = page(`${pageHead(`${dn(u)}의 시간표`, `<button class="hd-ic" data-dm aria-label="채팅하기">${ICON.chat}</button>`, `${collegeOf(u)?.name || ''} ${yearLabel(pr)}`)}<div class="pg-body">${gridHTML(list)}${list.length ? '' : '<p class="muted tt-msg">이번 학년에 담은 강의가 없어요.</p>'}</div>`, () => openFriends('timetable'));
     p.querySelector('[data-dm]').onclick = () => openRoom(id);
   }
 
@@ -194,7 +193,7 @@ export function createHantime(ctx, { esc, ago, dn, titleOf, goHome, onLeave, goP
     q: ['검색어'],
     sort: ['정렬', [['', '기본'], ['name', '이름순'], ['star', '별점순'], ['cnt', '담은 인원순']]],
     day: ['시간', [['', '전체'], ...DAYS.map((d, i) => [String(i), `${d}요일`])]],
-    year: ['학년', [['now', '이번 학기'], ['', '전체'], ...[1, 2, 3, 4].map(y => [String(y), `${y}학년`])]],
+    year: ['학년', [['now', '이번 학년'], ['', '전체'], ...[1, 2, 3, 4].map(y => [String(y), `${y}학년`])]],
   };
   function openAdd() {
     add = { area: '', q: '', sort: '', day: '', year: 'now', sel: null };
@@ -203,7 +202,7 @@ export function createHantime(ctx, { esc, ago, dn, titleOf, goHome, onLeave, goP
     p.querySelector('[data-wiz]').onclick = wizard; p.querySelector('[data-cust]').onclick = customForm;
     paintGrid(); paintFilters(); paintList();
   }
-  const mineNow = () => { const pr = progress(pf(), ctx.settings().maxYear); return pr.locked ? [] : pr.taking; };
+  const mineNow = () => progress(pf()).taking;
   function paintGrid() {
     const g = $('#addG'), y = g.scrollTop, sel = add.sel && courseById(add.sel), mine = mineNow();
     g.innerHTML = gridHTML([...mine, ...customs(pf())], sel && !mine.includes(sel) ? sel : null);
@@ -223,19 +222,19 @@ export function createHantime(ctx, { esc, ago, dn, titleOf, goHome, onLeave, goP
   const starOf = id => { const r = reviews.filter(r => r.course === id); return r.length ? r.reduce((s, x) => s + x.star, 0) / r.length : 0; };
   const cntOf = id => ctx.users().filter(u => u.courses?.[id] === 'enrolled' || u.grades?.[id] !== undefined).length;
   // 지금 담을 수 없으면 이유, 있으면 ''
-  function whyNot(c) {
-    const p = pf(), pr = progress(p, ctx.settings().maxYear);
+  // more: 마법사가 함께 담으려고 골라 둔 강의
+  function whyNot(c, more = [], load) {
+    const p = pf(), pr = progress(p); if (more.length) { pr.taking = [...pr.taking, ...more]; pr.load = load; }
     if (p.grades?.[c.id] !== undefined) return `이미 들은 강의예요 (${letter(p.grades[c.id])})`;
     if (c.major && c.major !== p.major) return `${COLLEGES.find(x => x.id === c.major).name} 전공 학생만 들을 수 있어요`;
-    if (c.sem !== pr.sem || pr.finished) return `${semLabel(c.sem)}에 듣는 강의예요`;
-    if (pr.locked) return '다음 학년은 관리자가 열면 시작돼요';
+    if (c.year !== pr.year || pr.finished) return `${c.year}학년에 듣는 강의예요`;
     const cb = creditBlock(p, pr, c); if (cb) return cb;
     const x = customs(p).find(x => x.day === c.day && x.start < c.start + c.len && c.start < x.start + x.len);
     return x ? `같은 시간에 '${x.name}' 일정이 있어요` : '';
   }
   function paintList() {
-    const p = pf(), pr = progress(p, 4), mine = new Set(mineNow().map(c => c.id)), q = add.q.toLowerCase();
-    let l = add.year === 'now' ? coursesFor(p, pr.sem) : coursesFor(p).filter(c => !add.year || c.year === +add.year);
+    const p = pf(), pr = progress(p), mine = new Set(mineNow().map(c => c.id)), q = add.q.toLowerCase();
+    let l = add.year === 'now' ? coursesFor(p, pr.year) : coursesFor(p).filter(c => !add.year || c.year === +add.year);
     l = l.filter(c => (!add.area || (add.area === 'lib' ? !c.major : c.major)) && (!add.day || c.day === +add.day) && (!q || c.name.toLowerCase().includes(q) || courseInfo(c).prof.includes(q)));
     const stars = new Map(l.map(c => [c.id, starOf(c.id)])), cnts = new Map(l.map(c => [c.id, cntOf(c.id)]));
     l = [...l].sort({ '': (a, b) => a.sem - b.sem, name: (a, b) => a.name.localeCompare(b.name, 'ko'), star: (a, b) => stars.get(b.id) - stars.get(a.id), cnt: (a, b) => cnts.get(b.id) - cnts.get(a.id) }[add.sort]);
@@ -254,10 +253,10 @@ export function createHantime(ctx, { esc, ago, dn, titleOf, goHome, onLeave, goP
   const settle = () => new Promise(r => setTimeout(r, 30)); // 저장한 값이 내 정보에 들어온 다음 다시 그림
   // 마법사: 필수 교양부터 채우고, 남는 학점만큼 전공을 담음
   function wizard() {
-    const pr = progress(pf(), ctx.settings().maxYear);
-    if (pr.finished || pr.locked) return toast('지금은 담을 강의가 없어요');
+    const pr = progress(pf());
+    if (pr.finished) return toast('지금은 담을 강의가 없어요');
     const mine = new Set(pr.taking.map(c => c.id)), pick = []; let load = pr.load;
-    for (const c of coursesFor(pf(), pr.sem).sort((a, b) => !!b.must - !!a.must)) if (!mine.has(c.id) && load + c.credit <= MAX_CREDIT && !whyNot(c)) { pick.push(c); load += c.credit; }
+    for (const c of coursesFor(pf(), pr.year).sort((a, b) => !!b.must - !!a.must)) if (!mine.has(c.id) && load + c.credit <= MAX_CREDIT && !whyNot(c, pick, load)) { pick.push(c); load += c.credit; }
     if (!pick.length) return toast(pr.load ? '이미 시간표가 꽉 찼어요' : '직접 추가한 일정과 겹쳐서 담을 강의가 없어요');
     const b = ctx.sheet(`<h2>마법사</h2><p class="act-text">필수 교양부터 ${load}학점까지 채웠어요.</p>${pick.map(c => `<div class="wz"><b>${esc(c.name)}</b><small>${courseInfo(c).kind} · ${courseInfo(c).when} · ${c.credit}학점</small></div>`).join('')}<button class="btn primary wide" data-ok style="margin-top:14px">이대로 담기</button>`);
     b.querySelector('[data-ok]').onclick = async e => { e.target.disabled = true; if (await ctx.act({ set: Object.fromEntries(pick.map(c => [`courses.${c.id}`, 'enrolled'])) })) { ctx.closeSheet(); toast(`${pick.length}과목을 담았어요`); await settle(); if (add) { add.sel = null; paintGrid(); paintList(); } } };

@@ -4,7 +4,7 @@ import { openEclass, openCurriculum } from './eclass.js';
 import { normalize } from './avatar.js';
 import { drawSpr, fillTile } from './furniture.js';
 import { ITEMS, PAGES } from './data.js';
-import { ACHS, COLLEGES, collegeOf, dayN, today, apNow, progress, semGpa, gradChecks, THESIS_LEN } from './study.js';
+import { ACHS, COLLEGES, collegeOf, dayN, today, apNow, progress, yearGpa, gradChecks, THESIS_LEN } from './study.js';
 import { arcadeMenu } from './arcade.js';
 import { SPORTS, sportIntro, paintGear } from './gym.js';
 import { openElection, openStage, openStories, openDuels } from './social.js';
@@ -263,7 +263,7 @@ function openCareer(ctx) {
   });
 }
 function interview(ctx) {
-  const p = ctx.profile(), pr = progress(p, 4), real = pr.sem >= 7 || pr.finished;
+  const p = ctx.profile(), pr = progress(p), real = pr.year === 4;
   if (p.interview) return result(ctx, '🤝', '이미 면접에 합격했어요', '졸업 요건 하나를 채웠어요.');
   choices(ctx, '👔', real ? '실전 면접' : '모의 면접', real ? '5문제 중 4개 이상 잘 답하면 합격이에요. 졸업 요건이에요.' : '4학년이 되면 실전 면접을 봐요. 지금은 연습이에요.', ['들어가기 (행동력 2)'], async () => {
     if (!await ctx.act({ ap: -2 })) return;
@@ -282,7 +282,7 @@ function interview(ctx) {
   });
 }
 function intern(ctx) {
-  const p = ctx.profile(), pr = progress(p, 4), did = dayN(p, 'intern');
+  const p = ctx.profile(), pr = progress(p), did = dayN(p, 'intern');
   if (pr.year < 3) return result(ctx, '💼', '3학년부터 할 수 있어요', '학년을 올리고 다시 오세요.');
   choices(ctx, '💼', '인턴', '하루에 한 번 출근해요.', [did ? '오늘은 이미 다녀왔어요' : '출근하기 · +2,500코인 (행동력 4)'], async () => {
     if (did) return ctx.toast('내일 또 출근해요');
@@ -292,7 +292,7 @@ function intern(ctx) {
 const TOPICS = ['내가 가장 좋아하는 것이 사람들에게 주는 영향', '한국대학교 학생들의 하루', '기숙사 룸메이트와 잘 지내는 법', '삼각김밥으로 본 편의점의 역사', '캠퍼스 괴담은 왜 생기는가', '내 캐릭터의 인생 이야기'];
 function consult(ctx) {
   const did = dayN(ctx.profile(), 'consult');
-  choices(ctx, '📝', '논문 상담', '논문은 우리 단과대에서 쓰고 저장해요. 공백 포함 5,000자를 넘기면 7학기부터 제출할 수 있어요.', [did ? '오늘 상담은 끝났어요' : '주제 추천받기 · 지식 +1 (행동력 1)'], async () => {
+  choices(ctx, '📝', '논문 상담', '논문은 우리 단과대에서 쓰고 저장해요. 공백 포함 5,000자를 넘기면 4학년부터 제출할 수 있어요.', [did ? '오늘 상담은 끝났어요' : '주제 추천받기 · 지식 +1 (행동력 1)'], async () => {
     if (did) return ctx.toast('상담은 하루 한 번이에요');
     if (await ctx.act({ ap: -1, inc: { 'stat.know': 1 }, day: 'consult' })) result(ctx, '💡', '이런 주제는 어때요?', `<b>「${pick(TOPICS)}」</b><br>서론 1,000자, 본론 3,000자, 결론 1,000자로 나누면 쉬워요.`);
   });
@@ -457,18 +457,19 @@ function professor(ctx) {
 }
 const scholar = g => g >= 4 ? 5000 : g >= 3.5 ? 2000 : 0;
 export function scholarship(ctx) {
-  const p = ctx.profile(), done = p.semDone || 0;
-  const rows = [...Array(done)].map((_, i) => ({ s: i + 1, g: semGpa(p, i + 1) }));
-  const b = ctx.sheet(`${head('🏅', '장학금 신청', '마친 학기 평점이 4.0 이상이면 5,000, 3.5 이상이면 2,000코인')}${rows.length ? `<ul class="list">${rows.map(({ s, g }) => { const m = scholar(g); return `<li><span>${Math.ceil(s / 2)}학년 ${s % 2 ? 1 : 2}학기 <small class="muted">평점 ${g.toFixed(2)}</small></span>${p.schol?.[s] ? '<span class="tag">받음</span>' : m ? `<button class="btn primary small" data-s="${s}">${won(m)} 받기</button>` : '<small class="muted">3.5부터</small>'}</li>`; }).join('')}</ul>` : '<p class="muted">한 학기를 마치면 신청할 수 있어요.</p>'}`);
-  b.querySelectorAll('[data-s]').forEach(el => el.onclick = async () => { el.disabled = true; const m = scholar(semGpa(p, +el.dataset.s)); if (await ctx.act({ coins: m, set: { [`schol.${el.dataset.s}`]: true } })) ctx.toast(`장학금 +${won(m)}코인!`); scholarship(ctx); });
+  const p = ctx.profile(), done = progress(p).yearDone;
+  // 예전에는 학기마다 받아서 schol에 1~8로 남아 있음. 그 학년 것을 하나라도 받았으면 받은 것으로 봄
+  const rows = [...Array(done)].map((_, i) => ({ y: i + 1, g: yearGpa(p, i + 1), got: ['y' + (i + 1), i * 2 + 1, i * 2 + 2].some(k => p.schol?.[k]) }));
+  const b = ctx.sheet(`${head('🏅', '장학금 신청', '마친 학년 평점이 4.0 이상이면 5,000, 3.5 이상이면 2,000코인')}${rows.length ? `<ul class="list">${rows.map(({ y, g, got }) => { const m = scholar(g); return `<li><span>${y}학년 <small class="muted">평점 ${g.toFixed(2)}</small></span>${got ? '<span class="tag">받음</span>' : m ? `<button class="btn primary small" data-s="${y}">${won(m)} 받기</button>` : '<small class="muted">3.5부터</small>'}</li>`; }).join('')}</ul>` : '<p class="muted">한 학년을 마치면 신청할 수 있어요.</p>'}`);
+  b.querySelectorAll('[data-s]').forEach(el => el.onclick = async () => { el.disabled = true; const m = scholar(yearGpa(p, +el.dataset.s)); if (await ctx.act({ coins: m, set: { [`schol.y${el.dataset.s}`]: true } })) ctx.toast(`장학금 +${won(m)}코인!`); scholarship(ctx); });
 }
 async function thesis(ctx) {
-  const p = ctx.profile(), pr = progress(p, 4), b = ctx.openFull(), back = () => openCollege(ctx, p.major);
+  const p = ctx.profile(), pr = progress(p), b = ctx.openFull(), back = () => openCollege(ctx, p.major);
   b.innerHTML = '<p class="muted-w">불러오는 중…</p>';
   let t; try { t = await ctx.api.getThesis(ctx.me().uid); } catch (e) { ctx.toast(e.message); return back(); }
-  const can = pr.finished || pr.sem >= 7;
+  const can = pr.year === 4;
   b.innerHTML = `<div class="ghead"><span class="gtitle">졸업 논문</span><button class="icon-btn" data-x aria-label="닫기">✕</button></div>
-    <p class="muted-w">공백 포함 ${THESIS_LEN.toLocaleString()}자를 넘기면 제출할 수 있어요. 여러 날에 나눠 쓰고 저장해도 돼요.${can ? '' : ' 제출은 7학기부터예요.'}</p>
+    <p class="muted-w">공백 포함 ${THESIS_LEN.toLocaleString()}자를 넘기면 제출할 수 있어요. 여러 날에 나눠 쓰고 저장해도 돼요.${can ? '' : ' 제출은 4학년부터예요.'}</p>
     <input class="input" id="thT" maxlength="80" placeholder="논문 제목" value="${esc(t.title)}"><textarea id="thB" maxlength="30000" style="min-height:44vh;margin-top:10px" placeholder="여기에 써 주세요">${esc(t.body)}</textarea>
     <div class="bar" style="margin-top:10px"><i></i></div><p class="muted-w" id="thN" style="margin-top:6px"></p>
     <div class="row ed-actions"><button class="btn" data-save>저장하기</button><button class="btn primary" data-send>${p.thesis ? '고쳐서 다시 내기' : '제출하기'}</button></div>`;
@@ -485,5 +486,5 @@ function graduation(ctx) {
   const b = ctx.sheet(`${head('🎓', '졸업 심사', p.graduated ? '졸업을 축하해요!' : '다섯 가지를 모두 채우면 졸업이에요')}<ul class="list">${cs.map(c => `<li><span>${c.ok ? '✅' : '⬜'} ${c.t}</span><small class="muted">${c.now}</small></li>`).join('')}</ul>
     ${p.graduated ? '' : `<button class="btn primary wide" data-g style="margin-top:14px" ${all ? '' : 'disabled'}>졸업하기</button>`}`);
   const g = b.querySelector('[data-g]');
-  if (g) g.onclick = async () => { g.disabled = true; if (await ctx.act({ coins: 20000, set: { graduated: true } })) result(ctx, '🎓', '졸업을 축하해요!', `${esc(dn(p))} 학생은 8학기를 마치고<br>한국대학교를 졸업했습니다.<br><br>축하금 +20,000코인`); };
+  if (g) g.onclick = async () => { g.disabled = true; if (await ctx.act({ coins: 20000, set: { graduated: true } })) result(ctx, '🎓', '졸업을 축하해요!', `${esc(dn(p))} 학생은 4학년까지 마치고<br>한국대학교를 졸업했습니다.<br><br>축하금 +20,000코인`); };
 }

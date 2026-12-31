@@ -2,7 +2,8 @@ import './fresh.js';
 import { firebaseConfig, EMAIL_DOMAIN } from './config.js';
 import { createLocalApi } from './api-local.js';
 import { PLACES, PAGES, ITEMS, skyAt } from './data.js';
-import { mapSVG, spotStyle } from './campus-map.js';
+import { mapSVG, spotStyle, signStyle } from './campus-map.js';
+import { openSchedule } from './schedule.js';
 import { quizMenu, puzzleMenu, playQuiz } from './games.js';
 import { COLLEGES, collegeOf, progress, yearLabel, upgradePatch, COIN_SCALE, apNow, apMax, apChange, apWait, today, ACHS, achShown, achCount, levelOf } from './study.js';
 import * as campus from './campus.js';
@@ -79,7 +80,7 @@ const ctx = {
   shop: (id, tab) => { if (tab) shopTab[id] = tab; shopMode[id] = tab === 'room' ? 'upgrade' : 'catalog'; renderShop(id); },
 };
 const openField = () => openFieldScene(ctx, { onPuzzle: () => puzzleMenu(ctx), onEdit: () => openEditor() });
-let settings = { maxYear: 1 }, users = [];
+let settings = {}, users = [];
 const hantime = createHantime(ctx, { esc, ago, dn, titleOf, goHome: () => setTab('home'), onLeave: f => unsubs.push(f), goPlace: id => { setTab('home'); openPlace(PLACES.find(p => p.id === id)); } });
 
 /* ---------- 시작 ---------- */
@@ -138,7 +139,7 @@ function enterApp() {
   setTab('home');
   renderCampus();
   let asked = false, upgrading = false, granting = false;
-  unsubs.push(api.onSettings(v => { settings = { maxYear: 1, ...v }; if ($('#view-me').classList.contains('show')) renderMe(); }));
+  unsubs.push(api.onSettings(v => { settings = v || {}; if ($('#view-me').classList.contains('show')) renderMe(); }));
   unsubs.push(api.onUsers(v => { users = v; if ($('#view-dorm').classList.contains('show')) renderNeighbors(); }));
   hantime.start();
   social.start(ctx, f => unsubs.push(f));
@@ -184,7 +185,7 @@ function markGhost() {
 /* 전공 고르기 (처음 한 번) */
 function openMajor() {
   const b = openFull();
-  b.innerHTML = `<div class="ghead"><span class="gtitle">전공 고르기</span></div><p class="muted-w">전공에 맞는 강의가 학기마다 나와요. 한 번 정하면 바꿀 수 없어요.</p>
+  b.innerHTML = `<div class="ghead"><span class="gtitle">전공 고르기</span></div><p class="muted-w">전공에 맞는 강의가 학년마다 나와요. 한 번 정하면 바꿀 수 없어요.</p>
     <div class="majors">${COLLEGES.map(c => `<button data-m="${c.id}"><span>${c.icon}</span><b>${c.name}</b><small>${c.desc}</small></button>`).join('')}</div>
     <div class="row ed-actions"><button class="btn primary wide" data-ok disabled>전공을 골라 주세요</button></div>`;
   let sel = null; const ok = b.querySelector('[data-ok]');
@@ -212,9 +213,10 @@ let page = 0, dragMoved = false; // page: 보고 있는 페이지
 function renderCampus() {
   const c = $('#campus');
   c.innerHTML = PAGES.map((g, i) => `<section class="map-page" aria-label="${g.name}"><div class="map-art">${mapSVG(i, g.places)}${g.places.map(id => { const p = PLACES.find(x => x.id === id), at = spotStyle(id);
-    return `<button class="mbox" data-place="${id}" style="${at.box}" aria-label="${p.name}"><span class="pin" style="${at.pin}">${p.name}</span></button>`; }).join('')}</div></section>`).join('');
+    return `<button class="mbox" data-place="${id}" style="${at.box}" aria-label="${p.name}"><span class="pin" style="${at.pin}">${p.name}</span></button>`; }).join('')}${i === 0 ? `<button class="map-sign" style="${signStyle}" aria-label="학사일정"></button>` : ''}</div></section>`).join('');
   $('#pageTabs').innerHTML = PAGES.map((g, i) => `<button>${i === 0 ? '‹ ' : ''}${g.name}${i === PAGES.length - 1 ? ' ›' : ''}</button>`).join('');
   c.querySelectorAll('.mbox').forEach(el => el.onclick = () => { if (!dragMoved) openPlace(PLACES.find(p => p.id === el.dataset.place)); });
+  c.querySelector('.map-sign').onclick = () => { if (!dragMoved) openSchedule(ctx); };
   $$('#pageTabs button').forEach((b, i) => b.onclick = () => { page = i; goPage(i); });
   page = 0; setSky(); goPage(0, false); markPage();
 }
@@ -384,12 +386,12 @@ function renderNeighbors() {
 }
 
 /* ---------- 내 정보 탭 ---------- */
-const RANKS = [['coins', '돈', u => (u.coins || 0) * (u.v2 ? 1 : COIN_SCALE), v => v.toLocaleString()], ['gpa', '학점', u => progress(u, 4).gpa, v => v.toFixed(2)], ['ach', '발전과제', achCount, v => `${v}개`], ['give', '기증', campus.giveCount, v => `${v}점`]];
+const RANKS = [['coins', '돈', u => (u.coins || 0) * (u.v2 ? 1 : COIN_SCALE), v => v.toLocaleString()], ['gpa', '학점', u => progress(u).gpa, v => v.toFixed(2)], ['ach', '발전과제', achCount, v => `${v}개`], ['give', '기증', campus.giveCount, v => `${v}점`]];
 let rankTab = 'coins';
 function renderMe() {
   if (!profile) return;
   if ($('#nameIn') && $('#nameIn') === document.activeElement) return; // 닉네임을 쓰는 중엔 다시 그리지 않음
-  const pr = progress(profile, settings.maxYear), n = achCount(profile), wait = apWait(profile), st = profile.stat || {};
+  const pr = progress(profile), n = achCount(profile), wait = apWait(profile), st = profile.stat || {};
   const titles = (profile.owned || []).filter(id => itemById(id)?.type === 'title');
   const checked = profile.lastCheckin === today(), top = campus.topGiver(users);
   const R = RANKS.find(r => r[0] === rankTab), all = users.map(u => u.uid === me.uid ? { ...u, ...profile } : u);
@@ -403,7 +405,7 @@ function renderMe() {
       <div class="stat"><span>🏆 발전과제</span><b>${n}<small>/${ACHS.filter(a => achShown(a, profile)).length}</small></b><em>달성</em></div>
     </div>
     <div class="card"><div class="row"><h3 style="margin:0">내 학점</h3><span><b class="gpa">${pr.gpa.toFixed(2)}</b> <span class="muted">/ 4.5</span></span></div>
-      <div class="bar" style="margin:10px 0 6px"><i style="width:${pr.gpa / 4.5 * 100}%"></i></div><small class="muted">${pr.credits}학점 이수 · ${pr.semDone}/8학기 완료</small>
+      <div class="bar" style="margin:10px 0 6px"><i style="width:${pr.gpa / 4.5 * 100}%"></i></div><small class="muted">${pr.credits}학점 이수 · ${pr.yearDone}/4학년 완료</small>
       <div class="chips stat-row"><span>📖 지식 ${st.know || 0}</span><span>🤝 인맥 ${st.net || 0}</span><span>🍀 운 ${st.luck || 0}</span></div></div>
     <div class="card"><h3>발전과제</h3>${advanceSummary(profile)}</div>
     <div class="card"><div class="row"><h3 style="margin:0">오늘 출석</h3><button class="btn ${checked ? '' : 'gold'} small" id="checkin" ${checked ? 'disabled' : ''}>${checked ? '출석 완료' : '출석하고 200코인'}</button></div></div>
