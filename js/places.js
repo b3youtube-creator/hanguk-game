@@ -1,8 +1,9 @@
 // 장소 내부: 본관, 도서관, 기숙사
 import { draw as drawAvatar, normalize, H as AH } from './avatar.js';
-import { courseFacts, BOOKS, SUBJECT_NAMES, DORM, WALLS, FLOORS, BEDS, DESKS, ITEMS } from './data.js';
-import { ALL_COURSES, courseById, progress, yearLabel, letter, collegeOf, levelOf, SEMS, semGpa } from './study.js';
+import { courseFacts, SUBJECT_NAMES, DORM, WALLS, FLOORS, BEDS, DESKS, ITEMS } from './data.js';
+import { ALL_COURSES, courseById, progress, yearLabel, letter, collegeOf, levelOf, SEMS, semGpa, bookOf } from './study.js';
 import { takeExam, yearGate } from './eclass.js';
+import { shelfTabs, bindShelfTabs, openGenre } from './books.js';
 import * as campus from './campus.js';
 import { drawSpr, size, sprHTML, fillTile } from './furniture.js';
 const TILE = 2.4; // 바닥 타일 1칸(픽셀)당 크기
@@ -143,21 +144,25 @@ export function openLibrary(ctx, more = null) {
   });
 }
 
-// 서가: 수강 중인 과목의 책
-export function openShelf(ctx) {
+// 서가: 수강 중인 과목의 책(class) + 갈래별 교양 책(books.js)
+export function openShelf(ctx, tab = 'class') {
+  const go = t => openShelf(ctx, t);
+  if (tab !== 'class') return openGenre(ctx, tab, go, () => openLibrary(ctx));
   const pf = ctx.profile(), rd = pf.read || {};
   const mine = progress(pf, 4).taking;
   const b = ctx.openFull();
   b.innerHTML = `
     <div class="ghead"><span class="gtitle">서가</span><button class="icon-btn" data-x aria-label="닫기">✕</button></div>
+    ${shelfTabs('class')}
     <p style="margin:0 0 12px;opacity:.85">이번 학기 과목의 책을 빌려 읽으면 우리 단과대 e-class에서 시험을 볼 수 있어요.</p>
-    <div class="books">${mine.length ? mine.map(c => { const bk = BOOKS[c.subject]; return `<button class="book" data-c="${c.id}" style="--bc:${bk.color}"><span class="spine"></span><b>${esc(bk.title)}</b><small>${esc(c.name)} · ${rd[c.id] ? '읽음' : '안 읽음'}</small></button>`; }).join('')
+    <div class="books">${mine.length ? mine.map(c => { const bk = bookOf(c); return `<button class="book" data-c="${c.id}" style="--bc:${bk.color}"><span class="spine"></span><b>${esc(bk.title)}</b><small>${esc(c.name)} · ${rd[c.id] ? '읽음' : '안 읽음'}</small></button>`; }).join('')
       : '<p class="muted-w">수강 중인 과목이 없어요. 우리 단과대 e-class나 시간표에서 수강 신청부터 해 주세요.</p>'}</div>`;
   b.querySelector('[data-x]').onclick = () => openLibrary(ctx);
+  bindShelfTabs(b, go);
   b.querySelectorAll('[data-c]').forEach(el => el.onclick = () => readBook(ctx, courseById(el.dataset.c)));
 }
 function readBook(ctx, c) {
-  const bk = BOOKS[c.subject];
+  const bk = bookOf(c);
   const facts = courseFacts(c);
   const b = ctx.openFull();
   b.innerHTML = `
