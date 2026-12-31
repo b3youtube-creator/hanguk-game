@@ -98,7 +98,7 @@ try {
   for (const t of await page.$$eval('.tabbar button', l => l.map(e => e.dataset.tab))) {
     where = `탭 ${t}`; await home(); await tap(`.tabbar [data-tab=${t}]`);
     if (t === 'me') { const txt = await page.innerText('#meBody'); if (!txt.includes('과탑')) bad('예전에 산 칭호가 안 보임'); await tap('#bag'); }
-    if (t === 'dorm') for (const [i, a] of [[0, '꾸미기'], [1, '낮잠'], [1, '일어나기'], [2, '복도로 나가기']]) { where = `기숙사 > ${a}`; await home(); await tap('.tabbar [data-tab=dorm]'); if (!(await page.innerText(`#dormActs button:nth-child(${i + 1})`)).includes(a)) bad('버튼 이름이 다름'); await tap('#dormActs button', i); if (a === '낮잠' ? await seen() : a === '일어나기' && !(await seen()).includes('낮잠')) bad('회복 창은 일어날 때만 떠야 함'); console.log(`  ${where} → ${await seen()}`); }
+    if (t === 'dorm') for (const [i, a] of [[0, '꾸미기'], [1, '낮잠'], [0, '일어나기'], [2, '복도로 나가기']]) { where = `기숙사 > ${a}`; await home(); await tap('.tabbar [data-tab=dorm]'); if (!(await page.innerText(`#dormActs button:nth-child(${i + 1})`)).includes(a)) bad('버튼 이름이 다름'); if ((await page.$$('#dormActs button')).length !== (a === '일어나기' ? 1 : 3)) bad('자는 동안에는 일어나기만 있어야 함'); await tap('#dormActs button', i); if (a === '낮잠' ? await seen() : a === '일어나기' && !(await seen()).includes('낮잠')) bad('회복 창은 일어날 때만 떠야 함'); console.log(`  ${where} → ${await seen()}`); }
   }
   // 휴대폰: 앱이 휴대폰 안에서 열리고 닫히는지, 시험 중에는 못 나가는지
   where = '휴대폰'; const app = () => page.getAttribute('#phBody', 'data-app'), inside = () => page.evaluate(() => !!document.querySelector('.phone #full:not([hidden]) .ec'));

@@ -398,8 +398,8 @@ function openSuite(ctx, { tier, title, sub, residents, back, reopen }) {
     tick: dt => actors.forEach(a => a.step(dt)),
     paint(g, W, H, t) { R(g, 0, 0, W, H, '#4a3726'); paintSuite(g, L, tier, people, my, t); },
     spots: mine ? [
-      { label: meLying ? '일어나기' : '낮잠', x: 6, y: 91, w: 42, h: 7, go: () => campus.nap(ctx, reopen) },
-      { label: '내 방 꾸미기', x: 52, y: 91, w: 42, h: 7, go: () => decorate(ctx, reopen) },
+      { label: meLying ? '일어나기' : '낮잠', x: meLying ? 29 : 6, y: 91, w: 42, h: 7, go: () => campus.nap(ctx, reopen) },
+      ...(meLying ? [] : [{ label: '내 방 꾸미기', x: 52, y: 91, w: 42, h: 7, go: () => decorate(ctx, reopen) }]),
     ] : [],
     actors,
     back,
