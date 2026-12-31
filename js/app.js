@@ -212,35 +212,16 @@ function setSky() {
   const now = skyAt(new Date().getHours());
   if (now !== sky) $('#campus').dataset.sky = sky = now;
 }
-/* 홈 지도: 그림 한 장을 좌우로 옮겨 봄. 왼쪽 끝이 캠퍼스, 오른쪽 끝이 단과대 */
-const pageGap = () => ($('#campus').scrollWidth - $('#campus').clientWidth) / (PAGES.length - 1) || 1; // 한 페이지를 넘길 때 움직이는 거리
-const pageNow = () => Math.round($('#campus').scrollLeft / pageGap());
-function goPage(i, smooth = true) { $('#campus').scrollTo({ left: i * pageGap(), behavior: smooth ? 'smooth' : 'instant' }); }
-function markPage() { const n = pageNow(); $$('#pageTabs button').forEach((b, i) => { b.classList.toggle('on', i === n); b.setAttribute('aria-current', i === n); }); }
-let page = 0, dragMoved = false; // page: 보고 있는 페이지
+/* 홈 지도: 그림 한 장이 고정돼 있고(손으로 밀어도 안 움직임), 아래 버튼을 누르면 좌우로 미끄러짐. 자리와 속도는 css의 .map-art */
+function goPage(n) { $('#campus').dataset.page = n; $$('#pageTabs button').forEach((b, i) => { b.classList.toggle('on', i === n); b.setAttribute('aria-current', i === n); }); }
 function renderCampus() {
   const c = $('#campus');
   c.innerHTML = `<div class="map-art">${mapArt()}${PAGES.flatMap(g => g.places).map(id => { const p = PLACES.find(x => x.id === id);
     return `<button class="mbox" data-place="${id}" style="${spotStyle(id)}" aria-label="${p.name}"><span class="pin" data-t="${p.name}">${p.name}</span></button>`; }).join('')}</div>`;
   $('#pageTabs').innerHTML = PAGES.map((g, i) => `<button>${i === 0 ? '‹ ' : ''}${g.name}${i === PAGES.length - 1 ? ' ›' : ''}</button>`).join('');
-  c.querySelectorAll('.mbox').forEach(el => el.onclick = () => { if (!dragMoved) dissolve(() => openPlace(PLACES.find(p => p.id === el.dataset.place))); });
-  $$('#pageTabs button').forEach((b, i) => b.onclick = () => { if (i !== pageNow()) dissolve(() => { page = i; goPage(i, false); markPage(); }); });
-  page = 0; setSky(); goPage(0, false); markPage();
-}
-{
-  const c = $('#campus');
-  let st = null, w = 0;
-  // 화면 크기가 바뀌거나 다른 탭에 다녀와도 보던 페이지에 머묾
-  c.addEventListener('scroll', () => { if (c.clientWidth !== w) return; page = pageNow(); markPage(); });
-  new ResizeObserver(() => { if (!c.clientWidth) { w = 0; return; } if (c.clientWidth !== w) { w = c.clientWidth; goPage(page, false); markPage(); } }).observe(c);
-  // 마우스로 끌어서 넘기기 (휴대폰은 손가락으로 그냥 넘김)
-  c.addEventListener('pointerdown', e => { dragMoved = false; if (e.pointerType === 'mouse') st = { x: e.clientX, p: pageNow() }; });
-  addEventListener('pointerup', e => {
-    if (!st) return;
-    const dx = e.clientX - st.x;
-    if (Math.abs(dx) > 40) { dragMoved = true; goPage(Math.max(0, Math.min(PAGES.length - 1, st.p - Math.sign(dx)))); setTimeout(() => dragMoved = false, 0); }
-    st = null;
-  });
+  c.querySelectorAll('.mbox').forEach(el => el.onclick = () => dissolve(() => openPlace(PLACES.find(p => p.id === el.dataset.place))));
+  $$('#pageTabs button').forEach((b, i) => b.onclick = () => goPage(i));
+  setSky(); goPage(0);
 }
 
 const placeThumb = p => p.thumb ? `<div class="place-thumb" style="background-image:url(${p.thumb})"></div>` : `<div class="place-thumb">${p.icon}</div>`;

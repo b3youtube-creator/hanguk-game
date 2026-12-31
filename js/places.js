@@ -1,6 +1,6 @@
 // 장소 내부: 본관, 도서관, 기숙사
 import { draw as drawAvatar, normalize, whenReady, H as AH } from './avatar.js';
-import { dissolve } from './dissolve.js';
+import { dissolve, hold } from './dissolve.js';
 import { courseFacts, SUBJECT_NAMES, WALLS, FLOORS, BEDS, DESKS, ITEMS } from './data.js';
 import { ALL_COURSES, courseById, progress, yearLabel, letter, collegeOf, levelOf, YEARS, yearGpa, bookOf } from './study.js';
 import { takeExam, yearGate } from './eclass.js';
@@ -94,7 +94,7 @@ export function scene(ctx, { title, sub, paint, spots, actors = [], back, bg, ba
     cam.x = ww <= W ? (ww - W) / 2 : Math.max(0, Math.min(ww - W, cam.x));
     cam.y = wh <= H - 130 ? (wh - H) / 2 + 5 : Math.max(-70, Math.min(wh - H + 70, cam.y));
   };
-  if (bg) { bgImg = new Image(); bgImg.src = bg.src; }
+  if (bg) { bgImg = new Image(); bgImg.src = bg.src; hold(bgImg); }
   const layout = () => {
     if (!bg) return;
     const s = Math.max(W / bg.w, H / bg.h);
