@@ -201,12 +201,14 @@ textarea{min-height:180px;resize:vertical}
 .tag{font-size:12px;border-radius:999px;padding:3px 9px;background:#e6f6ea;color:#2c7a43;font-weight:700;white-space:nowrap}
 
 /* 시트·전체화면 */
-.sheet{position:absolute;inset:0;z-index:40;background:rgba(10,15,35,.45);display:flex;align-items:flex-end;animation:fade .15s}
+.sheet{position:absolute;inset:0;z-index:40;background:rgba(10,15,35,.45);display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);align-items:center;padding:calc(40px + var(--safe-t)) 20px calc(40px + var(--safe-b));animation:fade .15s}
 .sheet[hidden],.full[hidden]{display:none}
 .sheet.over{z-index:55}
-.sheet-card{position:relative;width:100%;max-height:86%;overflow-y:auto;background:#fff;border-radius:24px 24px 0 0;padding:22px 18px calc(22px + var(--safe-b));animation:up .22s ease-out}
-@keyframes up{from{transform:translateY(40%)}}
-.sheet-x{position:absolute;right:8px;top:8px}
+/* 창은 화면 가운데에 상하좌우 여백을 두고 뜸. 내용(#sheetBody)만 스크롤되고 ✕는 제자리 */
+.sheet-card{position:relative;display:flex;max-height:100%;overflow:hidden;background:#fff;border-radius:24px;box-shadow:0 16px 48px rgba(10,15,35,.3);animation:up .18s ease-out}
+#sheetBody{flex:1;min-width:0;overflow-y:auto;overscroll-behavior:contain;padding:22px 18px}
+@keyframes up{from{transform:scale(.94);opacity:0}}
+.sheet-x{position:absolute;z-index:5;right:8px;top:8px;background:rgba(255,255,255,.9)}
 .sheet h2{font-size:22px;margin-bottom:4px;font-weight:800;letter-spacing:-.02em;color:var(--ink)}
 .place-head{display:flex;gap:12px;align-items:center;margin-bottom:14px}
 .place-thumb{width:64px;height:64px;border-radius:14px;background-color:#e9effd;background-repeat:no-repeat;background-size:80%;background-position:center;display:grid;place-items:center;font-size:32px;flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
@@ -385,7 +387,7 @@ select option{color:#1d2433;background:#fff}
 .hud.plain .hud-me,.hud.plain .ap-chip,.hud.plain .coin-chip{box-shadow:none}
 .hud.plain~#views .me{padding-top:6px}
 .sheet-h{font-size:15px;margin:18px 0 8px}
-.act-head{display:flex;gap:12px;align-items:center;margin:0 36px 12px 0}.act-head h2{margin:0}
+.act-head{display:flex;gap:12px;align-items:center;margin:0 36px 12px 0}.act-head h2{margin:0}.act-head .muted{word-break:keep-all;text-wrap:balance}
 .act-ic{font-size:30px;width:52px;height:52px;border-radius:14px;background:var(--blue2);display:grid;place-items:center;flex:none}
 .act-text{margin:0 0 14px;line-height:1.6;font-size:16px}
 .act-opts{display:grid;gap:8px}.act-opts .btn{height:auto;padding:12px 16px;line-height:1.35}
@@ -396,7 +398,8 @@ select option{color:#1d2433;background:#fff}
 .job-grid button[style]{background:hsl(var(--h) 55% 84%)}
 .job-grid.two button{font-size:15px;height:48px}.job-grid button.on{border-color:var(--blue);background:var(--blue2)}.job-grid button:disabled{opacity:.2}.job-grid button.no{background:var(--red);color:#fff}
 .treasures{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.treasures span{background:var(--bg);border-radius:12px;padding:10px 4px;text-align:center;font-size:26px;line-height:1.2}.treasures small{display:block;font-size:11px;color:var(--sub);margin-top:4px}
-.ghost-box{background:#17121f;color:#eae4f3;margin:-22px -18px calc(-22px - var(--safe-b));padding:34px 22px calc(28px + var(--safe-b));border-radius:24px 24px 0 0}
+.ghost-box{background:#17121f;color:#eae4f3;margin:-22px -18px;padding:34px 22px 28px}
+.sheet-card:has(.ghost-box) .sheet-x{background:none;color:#eae4f3}
 .ghost-box p{font-size:18px;line-height:1.7;margin:14px 0 24px}.ghost-box small{color:#a08fbd}.ghost-box .btn{background:#2c2340;color:#fff}
 .full .input{color:var(--ink)}
 .full .list{display:grid;gap:8px}
