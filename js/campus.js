@@ -483,7 +483,7 @@ async function thesis(ctx) {
 }
 function graduation(ctx) {
   const p = ctx.profile(), cs = gradChecks(p), all = cs.every(c => c.ok);
-  const b = ctx.sheet(`${head('🎓', '졸업 심사', p.graduated ? '졸업을 축하해요!' : '다섯 가지를 모두 채우면 졸업이에요')}<ul class="list">${cs.map(c => `<li><span>${c.ok ? '✅' : '⬜'} ${c.t}</span><small class="muted">${c.now}</small></li>`).join('')}</ul>
+  const b = ctx.sheet(`${head('🎓', '졸업 심사', p.graduated ? '졸업을 축하해요!' : '여섯 가지를 모두 채우면 졸업이에요')}<ul class="list">${cs.map(c => `<li><span>${c.ok ? '✅' : '⬜'} ${c.t}</span><small class="muted">${c.now}</small></li>`).join('')}</ul>
     ${p.graduated ? '' : `<button class="btn primary wide" data-g style="margin-top:14px" ${all ? '' : 'disabled'}>졸업하기</button>`}`);
   const g = b.querySelector('[data-g]');
   if (g) g.onclick = async () => { g.disabled = true; if (await ctx.act({ coins: 20000, set: { graduated: true } })) result(ctx, '🎓', '졸업을 축하해요!', `${esc(dn(p))} 학생은 4학년까지 마치고<br>한국대학교를 졸업했습니다.<br><br>축하금 +20,000코인`); };

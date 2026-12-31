@@ -69,6 +69,7 @@ export function bookOf(c) {
   return { color, title: all[ALL_COURSES.filter(x => x.sem === c.sem && x.subject === c.subject).indexOf(c) % all.length] };
 }
 export const MAX_CREDIT = 10, MIN_CREDIT = 8, YEARS = 4; // 한 학년에 듣는 학점
+export const GRAD_CREDIT = 35; // 졸업에 필요한 이수 학점 (F는 빼고 셈)
 
 /* ---------- 학년별 시험 날짜 ---------- */
 // 관리자가 바꾼 날짜(settings.exams)가 있으면 그 날짜, 없으면 data.js의 SCHEDULE
@@ -104,11 +105,14 @@ export function progress(profile) {
   const sum = graded.reduce((s, c) => s + c.credit, 0);
   const gpa = sum ? graded.reduce((s, c) => s + c.credit * g[c.id], 0) / sum : 0;
   const yearDone = Math.floor(semDone / 2), finished = yearDone >= YEARS, year = Math.min(yearDone + 1, YEARS);
-  const taking = ALL_COURSES.filter(c => c.year === year && !finished && (st[c.id] === 'enrolled' || g[c.id] !== undefined));
+  const credits = graded.filter(c => g[c.id] > 0).reduce((s, c) => s + c.credit, 0);
+  // extra: 4학년까지 마쳤는데 졸업 학점이 모자람 → 학년에 상관없이 안 들은 수업을 더 들음
+  const extra = finished && !p.graduated && credits < GRAD_CREDIT;
+  const taking = ALL_COURSES.filter(c => finished ? extra && st[c.id] === 'enrolled' && g[c.id] === undefined : c.year === year && (st[c.id] === 'enrolled' || g[c.id] !== undefined));
   const load = taking.reduce((s, c) => s + c.credit, 0);
   return {
     year, yearDone, finished, graduated: !!p.graduated,
-    credits: graded.filter(c => g[c.id] > 0).reduce((s, c) => s + c.credit, 0), total: MAX_CREDIT * YEARS, gpa,
+    extra, credits, total: MAX_CREDIT * YEARS, gpa,
     taking, load, canFinish: !finished && load >= MIN_CREDIT && taking.every(c => g[c.id] !== undefined) && !mustLeft(p, year, taking).some(c => load + c.credit <= MAX_CREDIT),
   };
 }
@@ -116,8 +120,9 @@ export function progress(profile) {
 const mustLeft = (p, year, taking) => taking.some(c => c.old) ? [] : coursesFor(p, year).filter(c => c.must && !taking.includes(c));
 // 담을 수 없으면 이유, 담을 수 있으면 ''. 필수 교양의 학점과 시간은 남겨 둬야 함
 export function creditBlock(p, pr, c) {
+  if (pr.extra && pr.credits + pr.load >= GRAD_CREDIT) return '졸업에 필요한 학점을 다 담았어요';
   if (pr.load + c.credit > MAX_CREDIT) return `한 학년에 ${MAX_CREDIT}학점까지 담을 수 있어요`;
-  const same = pr.taking.find(x => hit(x, c)), left = c.must ? [] : mustLeft(p, pr.year, pr.taking), need = left.reduce((s, x) => s + x.credit, 0);
+  const same = pr.taking.find(x => hit(x, c)), left = c.must || pr.extra ? [] : mustLeft(p, pr.year, pr.taking), need = left.reduce((s, x) => s + x.credit, 0);
   if (same) return `같은 시간에 '${same.name}' 수업이 있어요`;
   if (left.some(x => hit(x, c))) return `필수 교양 '${left.find(x => hit(x, c)).name}'과 시간이 겹쳐요`;
   return need && pr.load + c.credit + need > MAX_CREDIT ? `필수 교양 ${need}학점을 먼저 담아 주세요` : '';
@@ -192,6 +197,7 @@ export function gradChecks(p) {
   const pr = progress(p);
   return [
     { ok: pr.finished, t: '4학년까지 마치기', now: `${pr.yearDone} / 4학년` },
+    { ok: pr.credits >= GRAD_CREDIT, t: `총 ${GRAD_CREDIT}학점 이상 이수`, now: `${pr.credits} / ${GRAD_CREDIT}학점` },
     { ok: pr.gpa >= GRAD_GPA, t: `평점 ${GRAD_GPA} 이상`, now: pr.gpa.toFixed(2) },
     { ok: !!p.thesis, t: `논문 ${THESIS_LEN.toLocaleString()}자 제출`, now: p.thesis ? '제출함' : '미제출' },
     { ok: achCount(p) >= GRAD_ACH, t: `발전과제 ${GRAD_ACH}개 이상`, now: `${achCount(p)}개` },

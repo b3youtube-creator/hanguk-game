@@ -70,7 +70,17 @@ try {
   await tap('[data-book]'); await tap('.book'); await tap('[data-done]'); await eclass(); await tap('[data-exam]');
   if (!(await page.innerText('#fullBody')).includes('시험')) bad('시험이 안 열림');
   await page.evaluate(() => { document.querySelector('#full').hidden = true; });
-  where = '학사일정 간판'; await home(); await tap('.map-sign'); if (await page.$$eval('.sch li', l => l.length) !== 4) bad('4개 학년이 안 보임');
+  // 시험을 다 보면 다음 학년으로 올라가는지, 학점이 모자란 채 4학년을 마쳐도 더 들을 수 있는지
+  const as = async (set, w) => { where = w; await page.evaluate(s => { const d = JSON.parse(localStorage['hanguk-demo-v1']); Object.assign(d.users.u1, s); localStorage['hanguk-demo-v1'] = JSON.stringify(d); }, set); await page.reload(); await page.waitForSelector('#app.show'); await page.waitForTimeout(300); await eclass(); };
+  const full = () => page.innerText('#fullBody'), old = await page.evaluate(() => { const { courses, grades, semDone } = JSON.parse(localStorage['hanguk-demo-v1']).users.u1; return { courses, grades, semDone }; });
+  await as({ semDone: 0, courses: {}, grades: { kor101: 4, one1a: 4, one1b: 4, eng1a: 4, eng1b: 4 } }, '학년 마치기');
+  if ((await page.innerText('[data-finish]')) !== '1학년 마치기') bad('학년 마치기 버튼 글자가 이상함');
+  await tap('[data-finish]'); await page.waitForTimeout(150); if (!(await full()).includes('공대 · 2학년')) bad('2학년으로 안 올라감');
+  await as({ semDone: 8, courses: {}, grades: { kor101: 4 } }, '졸업 학점 채우기');
+  if (!(await full()).includes('32학점')) bad('모자란 학점이 안 보임');
+  await tap('.ec-tabs [data-tab=enroll]'); await tap('[data-enroll]'); await tap('.ec-tabs [data-tab=my]'); if (!await page.$('[data-lec]')) bad('더 담은 수업을 못 들음');
+  await as(old, '학사일정 간판');
+  await home(); await tap('.map-sign'); if (await page.$$eval('.sch li', l => l.length) !== 4) bad('4개 학년이 안 보임');
   for (const t of await page.$$eval('.tabbar button', l => l.map(e => e.dataset.tab))) {
     where = `탭 ${t}`; await home(); await tap(`.tabbar [data-tab=${t}]`);
     if (t === 'me') { const txt = await page.innerText('#meBody'); if (!txt.includes('과탑')) bad('예전에 산 칭호가 안 보임'); await tap('#bag'); }
