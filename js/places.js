@@ -220,7 +220,7 @@ export function openDorm(ctx, floor = null) {
   // 해금했는데 아직 그 층으로 이사 안 했으면 방 고르기
   const want = owned.includes('room1') && pf.dorm?.floor !== 4 ? 4 : owned.includes('room2') && ![3, 4].includes(pf.dorm?.floor) ? 3 : 0;
   if (want) spots.push({ label: `${capOf(want)}인실 방 고르기`, x: 30, y: 68, w: 40, h: 6, go: () => pickRoom(ctx, want, () => openDorm(ctx, floor)) });
-  else if (pf.dorm && pf.dorm.floor !== floor) spots.push({ label: `내 방(${pf.dorm.floor}0${pf.dorm.room}호) 가기`, x: 30, y: 68, w: 40, h: 6, go: () => openRoom(ctx, pf.dorm.floor, pf.dorm.room) });
+  else if (pf.dorm && pf.dorm.floor !== floor) spots.push({ label: `내 방(${pf.dorm.floor}0${pf.dorm.room}호) 가기`, x: 30, y: 68, w: 40, h: 6, go: () => ctx.myRoom() });
   else if (!pf.dorm) spots.push({ label: '내 방 고르기', x: 30, y: 68, w: 40, h: 6, go: () => pickRoom(ctx, floor < 3 ? floor : 1, () => openDorm(ctx, floor)) });
   scene(ctx, {
     bar: dormBar(ctx, floor),
@@ -418,22 +418,17 @@ function suitePainter(L, tier, my) {
     beds.forEach(b => paintZ(g, b.bx, b.by, b.bw, b.bh, t));
   };
 }
-// 집 하나 그리기: tier 4·2·1, residents: 방 순서대로 사람(없으면 빈 방)
-function openSuite(ctx, { tier, title, sub, residents, back, reopen }) {
-  const L = LAYOUT[tier], pf = ctx.profile(), my = ctx.me().uid;
-  const people = residents.map(u => u && (u.uid === my ? { ...u, ...pf, uid: my } : u));
+// 다른 사람 집 하나 그리기: tier 4·2·1, residents: 방 순서대로 사람(없으면 빈 방)
+function openSuite(ctx, { tier, title, sub, residents: people, back }) {
+  const L = LAYOUT[tier], my = ctx.me().uid;
   const actors = people.map((u, i) => u && !lying(u) ? roomActor(L, u, i, my) : null).filter(Boolean);
-  const mine = people.some(u => u && u.uid === my);
-  const meLying = mine && lying(pf), house = suitePainter(L, tier, my);
+  const house = suitePainter(L, tier, my);
   scene(ctx, {
     title, sub,
     world: { w: L.w, h: L.h },
     tick: dt => actors.forEach(a => a.step(dt)),
     paint(g, W, H, t) { R(g, 0, 0, W, H, '#4a3726'); house(g, people, t); },
-    spots: mine ? [
-      { label: meLying ? '일어나기' : '낮잠', x: meLying ? 29 : 6, y: 91, w: 42, h: 7, go: () => campus.nap(ctx, reopen) },
-      ...(meLying ? [] : [{ label: '내 방 꾸미기', x: 52, y: 91, w: 42, h: 7, go: () => decorate(ctx, reopen) }]),
-    ] : [],
+    spots: [],
     actors,
     back,
   });
@@ -483,13 +478,16 @@ export function myRoomCanvas(cv, getUser, getUsers) {
   raf = requestAnimationFrame(loop);
   return () => cancelAnimationFrame(raf);
 }
-export function openRoom(ctx, floor, room) {
+// 호실에 들어가기. 내가 사는 방이면 하단 '기숙사' 탭 화면으로 감
+function openRoom(ctx, floor, room) {
+  const d = ctx.profile().dorm;
+  if (d && d.floor === floor && d.room === room) return ctx.myRoom();
   const cap = capOf(floor);
   const users = ctx.users().filter(u => u.dorm && u.dorm.floor === floor && u.dorm.room === room);
   openSuite(ctx, {
     tier: cap, title: `${floor}0${room}호`, sub: `${cap}인실 · ${users.length}명 · 두 손가락으로 확대`,
     residents: Array.from({ length: cap }, (_, i) => users.find(u => u.dorm.bed === i)),
-    back: () => openDorm(ctx, floor), reopen: () => openRoom(ctx, floor, room),
+    back: () => openDorm(ctx, floor),
   });
 }
 // 들어갈 방 고르기: 방이 없으면 4인실(1·2층), 해금했으면 2인실(3층)·1인실(4층). 꽉 찬 방은 못 고르고, 누가 있으면 한 번 물어봄
@@ -499,7 +497,7 @@ export function pickRoom(ctx, floor, back) {
   const move = async r => {
     const used = new Set(inRoom(r).map(u => u.dorm.bed)), bed = [...Array(cap).keys()].find(i => !used.has(i));
     if (bed === undefined) return ctx.toast('방이 꽉 찼어요');
-    try { await ctx.api.updateProfile(my, { dorm: { floor, room: r, bed } }); ctx.toast(`${floor}0${r}호에 입실했어요!`); openRoom(ctx, floor, r); } catch (e) { ctx.toast(e.message); }
+    try { await ctx.api.updateProfile(my, { dorm: { floor, room: r, bed } }); ctx.toast(`${floor}0${r}호에 입실했어요!`); ctx.myRoom(); } catch (e) { ctx.toast(e.message); }
   };
   const render = (ask = 0) => {
     b.innerHTML = `
