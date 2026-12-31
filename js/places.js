@@ -15,6 +15,7 @@ const itemById = id => ITEMS.find(i => i.id === id);
 /* ---------- 장면 공통 ---------- */
 export function scene(ctx, { title, sub, paint, spots, actors = [], back, bg, bar, world, tick }) {
   // world: 손가락으로 끌어서 둘러보는 넓은 그림 {w, h, focus:{x,y}}. paint·actors 좌표는 world 단위
+  // spots의 who: 이름표 위에 적을 사람 이름들 (기숙사 복도)
   // bar: 아래 한 줄 버튼 [{label, on, go}]
   // bg: 배경 그림 {src, w, h}. 화면을 꽉 채우고, 이때 spots·actors 좌표는 그림 기준 %
   const b = ctx.openFull();
@@ -22,7 +23,7 @@ export function scene(ctx, { title, sub, paint, spots, actors = [], back, bg, ba
   b.innerHTML = `
     <div class="scene-top"><button class="icon-btn" data-back aria-label="뒤로">←</button><div>${title ? `<b>${esc(title)}</b>` : ''}${sub ? `<small>${esc(sub)}</small>` : ''}</div></div>
     <canvas class="scene-cv"></canvas>
-    <div class="scene-spots">${spots.map((s, i) => `<button class="spot scene-spot${s.cls ? ` ${s.cls}` : ''}" data-i="${i}" style="left:${s.x}%;top:${s.y}%;width:${s.w}%;height:${s.h}%"><span class="pin">${esc(s.label)}</span></button>`).join('')}</div>
+    <div class="scene-spots">${spots.map((s, i) => `<button class="spot scene-spot${s.cls ? ` ${s.cls}` : ''}" data-i="${i}" style="left:${s.x}%;top:${s.y}%;width:${s.w}%;height:${s.h}%">${s.who?.length ? `<span class="who">${s.who.map(n => `<i>${esc(n)}</i>`).join('')}</span>` : ''}<span class="pin">${esc(s.label)}</span></button>`).join('')}</div>
     ${bar ? `<div class="scene-bar">${bar.map((x, i) => `<button data-bar="${i}" class="${x.on ? 'on' : ''}" ${x.on ? 'disabled' : ''}>${esc(x.label)}</button>`).join('')}</div>` : ''}`;
   const cv = b.querySelector('canvas'), g = cv.getContext('2d');
   let W = 0, H = 0, raf = 0, t0 = performance.now();
@@ -191,7 +192,7 @@ export function openDorm(ctx, floor = null) {
   const spots = [];
   // 문 위치 (복도 그림 기준 %): 왼쪽 앞, 왼쪽 안, 오른쪽 안, 오른쪽 앞
   const DOORS = [[15, 20, 10, 43], [27, 28, 6, 26], [67, 28, 6, 26], [75, 20, 10, 43]];
-  DOORS.forEach(([x, y, w, h], i) => { const r = i + 1; spots.push({ label: `${floor}0${r}호 ${inRoom(floor, r).length}/${cap}`, x, y, w, h, go: () => openRoom(ctx, floor, r) }); });
+  DOORS.forEach(([x, y, w, h], i) => { const r = i + 1, who = inRoom(floor, r).map(dn); spots.push({ label: `${floor}0${r}호`, who, cls: ['d-l', 'd-l d-in', 'd-r d-in', 'd-r'][i], x, y, w, h, go: () => who.length ? openRoom(ctx, floor, r) : ctx.toast(`${floor}0${r}호에는 아무도 살지 않아요`) }); });
   // 해금했는데 아직 그 층으로 이사 안 했으면 방 고르기
   const want = owned.includes('room1') && pf.dorm?.floor !== 4 ? 4 : owned.includes('room2') && ![3, 4].includes(pf.dorm?.floor) ? 3 : 0;
   if (want) spots.push({ label: `${capOf(want)}인실 방 고르기`, x: 30, y: 68, w: 40, h: 6, go: () => pickRoom(ctx, want, () => openDorm(ctx, floor)) });
@@ -199,7 +200,7 @@ export function openDorm(ctx, floor = null) {
   if (admin) spots.push({ label: '방 배정 (관리자)', x: 30, y: 78, w: 40, h: 6, go: () => assignRooms(ctx, floor) });
   scene(ctx, {
     bar: dormBar(ctx, floor),
-    title: '', sub: `${floor}층 · ${cap}인실` + (pf.dorm ? ` · 내 방 ${pf.dorm.floor}0${pf.dorm.room}호` : ' · 아직 방이 없어요'),
+    title: '', sub: `${floor}층 · ${cap}인실` + (pf.dorm ? '' : ' · 아직 방이 없어요'),
     bg: { src: `assets/dorm${floor}.jpg`, w: 941, h: 1672 },
     spots,
     actors: [{ av: normalize(pf.avatar), x: 50, y: 70, me: true }],
@@ -424,13 +425,13 @@ export function myRoomCanvas(cv, getUser) {
   raf = requestAnimationFrame(loop);
   return () => cancelAnimationFrame(raf);
 }
-export function openRoom(ctx, floor, room, home = null) {
+export function openRoom(ctx, floor, room) {
   const cap = capOf(floor);
   const users = ctx.users().filter(u => u.dorm && u.dorm.floor === floor && u.dorm.room === room);
   openSuite(ctx, {
     tier: cap, title: `${floor}0${room}호`, sub: `${cap}인실 · ${users.length}명 · 두 손가락으로 확대`,
     residents: Array.from({ length: cap }, (_, i) => users.find(u => u.dorm.bed === i)),
-    back: home || (() => openDorm(ctx, floor)), reopen: () => openRoom(ctx, floor, room, home),
+    back: () => openDorm(ctx, floor), reopen: () => openRoom(ctx, floor, room),
   });
 }
 // 2인실(3층)·1인실(4층) 해금 후 들어갈 방 고르기. 꽉 찬 방은 못 고르고, 누가 있으면 한 번 물어봄
