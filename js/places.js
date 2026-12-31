@@ -62,7 +62,7 @@ export function scene(ctx, { title, sub, paint, spots, actors = [], back, bg, ba
         if (a.label) {
           g.font = '700 12px Pretendard Variable, sans-serif'; g.textAlign = 'center';
           const tw = g.measureText(a.label).width + 12, ty = y - (AH - 12) * sc;
-          g.fillStyle = a.me ? '#3a6ee8' : 'rgba(20,25,43,.72)'; g.beginPath(); g.roundRect(x - tw / 2, ty - 15, tw, 19, 9); g.fill();
+          g.fillStyle = a.me ? '#1f3a8a' : 'rgba(20,25,43,.72)'; g.beginPath(); g.roundRect(x - tw / 2, ty - 15, tw, 19, 9); g.fill();
           g.fillStyle = '#fff'; g.fillText(a.label, x, ty - 1);
         }
       }
@@ -287,7 +287,7 @@ function paintZone(g, zx, zy, zw, zh, u, t, o = {}) {
       g.font = '700 13px Pretendard Variable, sans-serif'; g.textAlign = 'left'; g.fillStyle = '#5a6aa8'; g.fillText('z', bcx + bw * .32, yy - 6 - Math.sin(t * 2) * 3); g.font = '700 10px Pretendard Variable, sans-serif'; g.fillText('z', bcx + bw * .5, yy - 18 - Math.sin(t * 2 + 1) * 3);
       g.font = '700 12px Pretendard Variable, sans-serif'; g.textAlign = 'center';
       const lb = o.lying.label, tw = g.measureText(lb).width + 12, ly = bby - bh - 4;
-      g.fillStyle = o.lying.me ? '#3a6ee8' : 'rgba(20,25,43,.72)'; g.beginPath(); g.roundRect(bcx - tw / 2, ly - 15, tw, 19, 9); g.fill(); g.fillStyle = '#fff'; g.fillText(lb, bcx, ly - 1);
+      g.fillStyle = o.lying.me ? '#1f3a8a' : 'rgba(20,25,43,.72)'; g.beginPath(); g.roundRect(bcx - tw / 2, ly - 15, tw, 19, 9); g.fill(); g.fillStyle = '#fff'; g.fillText(lb, bcx, ly - 1);
     }
   } });
   const floorSlots = [[zx + zw * .5, fy + zh * .1], [zx + zw * .85, zy + zh * .99], [zx + zw * .63, zy + zh * .97], [zx + zw * .45, zy + zh * .8], [zx + zw * .74, zy + zh * .76], [zx + zw * .36, zy + zh * .99], [zx + zw * .6, fy + zh * .12]];
@@ -411,7 +411,7 @@ export function myRoomCanvas(cv, getUser) {
     const d = Math.min(2, devicePixelRatio || 1); if (cv.width !== Math.round(W * d) || cv.height !== Math.round(H * d)) { cv.width = Math.round(W * d); cv.height = Math.round(H * d); }
     const u = getUser(), tier = tierOf(u), [, , zw, zh] = LAYOUT[tier].rooms[0], t = now / 1000, z = Math.min(W / zw, H / zh), me = { av: normalize(u.avatar), label: dn(u), me: true };
     const dt = Math.min(.05, (now - last) / 1000); last = now;
-    g.setTransform(d, 0, 0, d, 0, 0); g.imageSmoothingEnabled = false; g.fillStyle = '#f3f5f9'; g.fillRect(0, 0, W, H);
+    g.setTransform(d, 0, 0, d, 0, 0); g.imageSmoothingEnabled = false; g.fillStyle = '#e2ebfd'; g.fillRect(0, 0, W, H);
     g.translate((W - zw * z) / 2, (H - zh * z) / 2); g.scale(z, z);
     paintZone(g, 0, 0, zw, zh, u, t, { k: 1.25, tier, lying: u.rest ? me : null });
     if (u.rest) { a = null; return; }
@@ -528,7 +528,7 @@ function arrange(ctx, b, pf, st, back) {
       for (let x = 0; x <= zw; x += G) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, zh); g.stroke(); }
       for (let y = FY; y <= zh; y += G) { g.beginPath(); g.moveTo(0, y); g.lineTo(zw, y); g.stroke(); }
       for (let y = FY; y >= 0; y -= G) { g.beginPath(); g.moveTo(0, y); g.lineTo(zw, y); g.stroke(); }
-      const h = drag.r; g.strokeStyle = drag.bad ? '#e5484d' : '#3a6ee8'; g.lineWidth = 2; g.setLineDash([5, 4]); g.strokeRect(h.x - 2, h.y - 2, h.w + 4, h.h + 4); g.setLineDash([]);
+      const h = drag.r; g.strokeStyle = drag.bad ? '#e5484d' : '#1f3a8a'; g.lineWidth = 2; g.setLineDash([5, 4]); g.strokeRect(h.x - 2, h.y - 2, h.w + 4, h.h + 4); g.setLineDash([]);
     }
   };
   // 규칙: 가구는 칸(G)에 맞춰 붙고, 벽 가구(액자·창문 등)는 벽에만, 바닥 가구는 바닥에만. 같은 층(벽/바닥)끼리 겹치면 안 놓임
