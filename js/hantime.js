@@ -241,7 +241,7 @@ export function createHantime(ctx, { esc, ago, dn, titleOf, goHome, onLeave, goP
     l = [...l].sort({ '': (a, b) => a.sem - b.sem, name: (a, b) => a.name.localeCompare(b.name, 'ko'), star: (a, b) => stars.get(b.id) - stars.get(a.id), cnt: (a, b) => cnts.get(b.id) - cnts.get(a.id) }[add.sort]);
     const box = $('#addL');
     box.innerHTML = l.map(c => {
-      const f = courseInfo(c), on = mine.has(c.id), sel = add.sel === c.id, why = sel && !on ? whyNot(c) : '', begun = p.hw?.[c.id] || p.att?.[c.id] || p.grades?.[c.id] !== undefined;
+      const f = courseInfo(c), on = mine.has(c.id), sel = add.sel === c.id, why = sel && !on ? whyNot(c) : '', begun = p.att?.[c.id] || p.grades?.[c.id] !== undefined;
       return `<article class="lec ${sel ? 'sel' : ''}"><button data-c="${c.id}" aria-expanded="${sel}"><span class="lec-l"><b>${esc(c.name)}${on ? '<i>담음</i>' : ''}</b><span class="pf">${f.prof}</span><span>${f.when} / ${f.room}</span><span class="kd">${[`${c.year}학년`, f.kind, `${c.credit}학점`, f.code].map(t => `<span>${t}</span>`).join('')}</span></span>
         <span class="lec-r">${starBar(stars.get(c.id))}<span>담은 <b>${cnts.get(c.id)}</b></span><span>정원 <b>${COURSE_CAP}</b></span><i class="dot"></i></span></button>
         ${sel ? `<div class="lec-a">${on ? (begun ? '<span class="muted">수업을 시작해서 뺄 수 없어요</span>' : `<button class="o-pill" data-drop="${c.id}">시간표에서 빼기</button>`) : why ? `<span class="muted">${esc(why)}</span>` : `<button class="o-pill red" data-enroll="${c.id}">시간표에 추가</button>`}<button class="o-pill" data-rv="${c.id}">강의평</button></div>` : ''}</article>`;
@@ -450,7 +450,7 @@ export function createHantime(ctx, { esc, ago, dn, titleOf, goHome, onLeave, goP
   let eclassDone = '';
   function renderEclass() {
     head(COMMUNITY_NAME, '이클래스');
-    const box = $('#ctab-eclass'), did = dayN(pf(), 'eclass'), pool = Object.keys(QUIZ).filter(k => k !== 'code').flatMap(k => QUIZ[k]);
+    const box = $('#ctab-eclass'), did = dayN(pf(), 'eclass'), pool = Object.values(QUIZ).flat();
     let h = 0; for (const c of today()) h = (h * 31 + c.charCodeAt(0)) >>> 0;
     const [q, opts, a] = pool[h % pool.length];
     box.innerHTML = `<div class="eclass"><small>${today()} · 오늘의 퀴즈</small><h3>Q. ${esc(q)}</h3>${opts.map((o, i) => `<button class="btn ghost wide ${did && i === a ? 'ans' : ''}" data-i="${i}" ${did ? 'disabled' : ''}>${i + 1}. ${esc(o)}</button>`).join('')}

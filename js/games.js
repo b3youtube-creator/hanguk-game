@@ -19,10 +19,10 @@ export function quizMenu(ctx, back = ctx.closeFull) {
 }
 
 // 행동력 1을 쓰고 퀴즈 시작
-export async function startQuiz(ctx, o) { if (await ctx.act({ ap: -1 })) playQuiz(ctx, o); }
+async function startQuiz(ctx, o) { if (await ctx.act({ ap: -1 })) playQuiz(ctx, o); }
 // 퀴즈 진행. exam: 강의 시험 (facts 안에서 문제를 내고, onDone(맞힌 수)이 성적을 정함)
-export function playQuiz(ctx, { subject, exam = null, title: name = '', back = ctx.closeFull, facts = null, onDone = null }) {
-  const pool = facts || subject === 'all' ? ALL_SUBJECTS.flatMap(s => QUIZ[s]) : QUIZ[subject];
+export function playQuiz(ctx, { subject, exam = null, back = ctx.closeFull, facts = null, onDone = null }) {
+  const pool = facts || (subject === 'all' ? ALL_SUBJECTS.flatMap(s => QUIZ[s]) : QUIZ[subject]);
   const qs = shuffle(pool).slice(0, 5).map(([q, opts, a]) => {
     const order = shuffle(opts.map((t, i) => i));
     return { q, opts: order.map(i => opts[i]), a: order.indexOf(a) };
@@ -30,7 +30,7 @@ export function playQuiz(ctx, { subject, exam = null, title: name = '', back = c
   const b = ctx.openFull();
   let i = 0, score = 0, timer = null, left = 0, total = 15, doubled = false, locked = false;
   const inv = () => (ctx.profile().inventory || {});
-  const title = name || exam ? (name || `${exam.name} 시험`) : `퀴즈 · ${subject === 'all' ? '전체' : SUBJECT_NAMES[subject]}`;
+  const title = exam ? `${exam.name} 시험` : `퀴즈 · ${subject === 'all' ? '전체' : SUBJECT_NAMES[subject]}`;
 
   function stop() { clearInterval(timer); timer = null; }
   function show() {
@@ -104,7 +104,7 @@ export function playQuiz(ctx, { subject, exam = null, title: name = '', back = c
         </div>
       </div>`;
     b.querySelector('[data-x]').onclick = back;
-    if (!exam) b.querySelector('[data-again]').onclick = () => startQuiz(ctx, { subject, title: name, back });
+    if (!exam) b.querySelector('[data-again]').onclick = () => startQuiz(ctx, { subject, back });
   }
   show();
 }

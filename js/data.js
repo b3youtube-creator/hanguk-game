@@ -1,6 +1,6 @@
 // 게임 데이터: 앱 이름, 장소, 퀴즈, 상점, 강의
 import { CATALOG } from './catalog.js';
-import { MAJOR_QUIZ, CODE_QUIZ } from './quiz-major.js';
+import { MAJOR_QUIZ } from './quiz-major.js';
 export const APP_NAME = '한국대학교';
 export const COMMUNITY_NAME = '한대타임'; // 커뮤니티 앱 이름 (바꾸려면 여기만 고치면 됨)
 
@@ -14,14 +14,14 @@ export const PAGES = [
 ];
 export const PLACES = [
   // 단과대 (id는 study.js의 COLLEGES와 같음)
-  { id: 'hum',     name: '인문대',   icon: '📚', desc: '인문대 강의실과 과제실' },
-  { id: 'eng',     name: '공대',     icon: '⚙️', desc: '공대 강의실과 과제실, 실험, 코딩, 캡스톤' },
-  { id: 'pe',      name: '체대',     icon: '🏅', desc: '체대 강의실과 과제실' },
-  { id: 'art',     name: '미대',     icon: '🎨', desc: '미대 강의실과 과제실' },
-  { id: 'mus',     name: '음대',     icon: '🎼', desc: '음대 강의실과 과제실' },
-  { id: 'main',    name: '본관',     icon: '🏛️', desc: '학사 사무실, 교수 면담, 장학금, 논문, 졸업 심사' },
+  { id: 'hum',     name: '인문대',   icon: '📚', desc: 'e-class, 커리큘럼, 교수 면담, 논문, 졸업 심사' },
+  { id: 'eng',     name: '공대',     icon: '⚙️', desc: 'e-class, 커리큘럼, 교수 면담, 논문, 졸업 심사' },
+  { id: 'pe',      name: '체대',     icon: '🏅', desc: 'e-class, 커리큘럼, 교수 면담, 논문, 졸업 심사' },
+  { id: 'art',     name: '미대',     icon: '🎨', desc: 'e-class, 커리큘럼, 교수 면담, 논문, 졸업 심사' },
+  { id: 'mus',     name: '음대',     icon: '🎼', desc: 'e-class, 커리큘럼, 교수 면담, 논문, 졸업 심사' },
+  { id: 'main',    name: '본관',     icon: '🏛️', desc: '학사 사무실, 장학금' },
   { id: 'union',   name: '학생회관', icon: '🎪', desc: '1층 동아리방·오락실, 2층 취업센터' },
-  { id: 'aud',     name: '대강당',   icon: '🎤', desc: '특강, 캠퍼스 이야기' },
+  { id: 'aud',     name: '대강당',   icon: '🎤', desc: '캠퍼스 이야기(조별과제, MT)' },
   { id: 'museum',  name: '박물관',   icon: '🏺', desc: '모금으로 여는 곳. 유물과 트로피를 기증해요' },
   { id: 'ground',  name: '운동장',   icon: '⚽', desc: '게임, 운동장 돌기, 공연' },
   { id: 'store',   name: '편의점',   icon: '🏪', desc: '음식 구매, 알바와 야간 알바', shop: 'store' },
@@ -49,7 +49,7 @@ export const ITEMS = [
     effect: { wall: '내 방 벽지', floor: '내 방 바닥', bed: '내 침대를 바꿔요', desk: '내 책상을 바꿔요' }[c.kind] || { wall: '벽에 걸어요', floor: '바닥에 놓아요', rug: '바닥에 깔아요', top: '벽 위쪽에 걸어요' }[c.slot] })),
 ];
 
-// 강의: 학년별 4과목. 도서관에서 책 읽기 → 우리 단과대 과제실에서 과제 제출 → 강의실에서 시험(5문제 중 4개) 통과하면 이수
+// 강의: 학년별 4과목. e-class에서 강의 듣기 → 도서관에서 책 읽기 → e-class에서 시험
 export const COURSES = [
   { id: 'kor101', year: 1, name: '대학국어',      credit: 3, day: 0, start: 9,  len: 2, subject: 'korean',  color: '#ffd166' },
   { id: 'his101', year: 1, name: '한국사의 이해',  credit: 3, day: 1, start: 11, len: 2, subject: 'history', color: '#ef8354' },
@@ -158,8 +158,8 @@ export const QUIZ = {
   ],
 };
 export const ALL_SUBJECTS = Object.keys(QUIZ); // 도서관 퀴즈에서 고르는 과목
-Object.assign(QUIZ, MAJOR_QUIZ, { code: CODE_QUIZ });
-export const SUBJECT_NAMES = { korean: '국어', history: '역사', science: '과학', general: '상식', campus: '캠퍼스', hum: '인문', eng: '공학', pe: '체육', art: '미술', mus: '음악', code: '코딩' };
+Object.assign(QUIZ, MAJOR_QUIZ);
+export const SUBJECT_NAMES = { korean: '국어', history: '역사', science: '과학', general: '상식', campus: '캠퍼스', hum: '인문', eng: '공학', pe: '체육', art: '미술', mus: '음악' };
 // 책에 나오는 문제 = 그 과목 시험에 나오는 문제 (강의마다 8개씩 다르게)
 export function courseFacts(c) {
   const seed = [...c.id].reduce((s, ch) => s * 31 + ch.charCodeAt(0), 7);

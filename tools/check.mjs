@@ -61,6 +61,15 @@ try {
       console.log(`  ${spots[i]} → ${await seen()}`);
     }
   }
+  // e-class: 신청 → 강의 → 교재 → 시험 버튼까지 이어지는지
+  where = 'e-class 수업'; const eclass = async () => { await home(); await tap('.mbox[data-place=eng]'); await tap('.scene-spot.ec-open'); };
+  await eclass(); await tap('[data-tab=enroll]'); await tap('[data-enroll]'); await tap('[data-tab=my]'); await tap('[data-lec]');
+  for (let i = 0; i < 4; i++) await tap('[data-next]');
+  if (!(await page.innerText('#fullBody')).includes('강의 1/2')) bad('강의를 들어도 출석이 안 오름');
+  if (await page.$('[data-exam]')) bad('교재를 안 읽었는데 시험 버튼이 있음');
+  await tap('[data-book]'); await tap('.book'); await tap('[data-done]'); await eclass(); await tap('[data-exam]');
+  if (!(await page.innerText('#fullBody')).includes('시험')) bad('시험이 안 열림');
+  await page.evaluate(() => { document.querySelector('#full').hidden = true; });
   for (const t of await page.$$eval('.tabbar button', l => l.map(e => e.dataset.tab))) {
     where = `탭 ${t}`; await home(); await tap(`.tabbar [data-tab=${t}]`);
     if (t === 'me') { const txt = await page.innerText('#meBody'); if (!txt.includes('과탑')) bad('예전에 산 칭호가 안 보임'); await tap('#bag'); }
