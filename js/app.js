@@ -14,7 +14,7 @@ import { openBank, bankLine } from './bank.js';
 import * as social from './social.js';
 import { advanceSummary, openAdvance } from './advance.js';
 import { OPTIONS, LABELS, PICK, normalize, randomAvatar, canvasFor, draw as drawAvatar, W as AW, H as AH } from './avatar.js';
-import { openMainHall, openLibrary, openDorm, openOffice, openShelf, readBook, openNotebook, pickRoom, capOf, decorate, openRoom, myRoomCanvas } from './places.js';
+import { openMainHall, openLibrary, openDorm, openOffice, openShelf, readBook, openNotebook, pickRoom, capOf, decorate, myRoomCanvas } from './places.js';
 import { sprHTML } from './furniture.js';
 import { ico, icoOr } from './icons.js';
 
@@ -82,7 +82,7 @@ const ctx = {
   notices: cb => hantime.notices(cb), openNotice: id => openHantime(() => hantime.info(id)),
   chatWith: id => openHantime(() => hantime.chat(id)),
   exam: (c, o) => playQuiz(ctx, { subject: c.subject, exam: c, ...o }),
-  phoneHome: () => phone.home(),
+  phoneHome: () => phone.home(), myRoom: () => homeDorm(),
   shop: (id, tab) => { if (tab) shopTab[id] = tab; shopMode[id] = tab === 'room' ? 'upgrade' : 'catalog'; renderShop(id); },
 };
 let settings = {}, users = [];
