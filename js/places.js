@@ -408,6 +408,7 @@ function openSuite(ctx, { tier, title, sub, residents, back, reopen }) {
 }
 // 하단 '기숙사' 탭 그림. 4인실·2인실은 내 방이 크게 보이고 룸메이트 방이 옆에 걸쳐 보이며, 끌어서 둘러봄. 1인실·방 배정 전에는 내 방만.
 // getUser: 나, getUsers: 모두. 멈추는 함수를 돌려줌
+const PEEK = 52; // 내 방 위아래로 살짝 보이는 높이(px)
 export function myRoomCanvas(cv, getUser, getUsers) {
   const g = cv.getContext('2d'); let raf = 0, last = performance.now(), key = '', cam = null, drag = null, size0 = '';
   const actors = new Map(); // uid → 걸어 다니는 사람
@@ -423,22 +424,28 @@ export function myRoomCanvas(cv, getUser, getUsers) {
     const dt = Math.min(.05, (now - last) / 1000), t = now / 1000; last = now;
     const u = getUser(), my = u.uid, tier = tierOf(u), L = LAYOUT[tier], share = !!u.dorm && tier > 1, mine = share && L.rooms[u.dorm.bed] ? u.dorm.bed : 0;
     const people = L.rooms.map((_, i) => i === mine ? u : share ? getUsers().find(x => x.uid !== my && x.dorm && x.dorm.floor === u.dorm.floor && x.dorm.room === u.dorm.room && x.dorm.bed === i) : null);
-    const [rx, ry, zw, zh] = L.rooms[mine], z = share ? Math.min(W * .84 / zw, H * .9 / zh) : Math.min(W / zw, H / zh);
+    const [rx, ry, zw, zh] = L.rooms[mine], z = share ? Math.min(W * .78 / zw, (H - 2 * PEEK) / zh) : Math.min(W / zw, H / zh);
     const k = `${tier}-${mine}-${share}`; if (k !== key) { key = k; actors.clear(); cam = null; }
     if (size0 !== `${W}x${H}`) { size0 = `${W}x${H}`; cam = null; }
     if (!cam) { cam = { x: (rx + zw / 2) * z - W / 2, y: (ry + zh / 2) * z - H / 2 }; drag = null; } // 처음엔 내 방이 가운데
-    if (share) { // 집 밖은 안 보이게 (집이 화면보다 작으면 가운데)
-      const fit = (c, size, view) => size <= view ? (size - view) / 2 : Math.max(0, Math.min(size - view, c));
-      cam.x = fit(cam.x, L.w * z, W); cam.y = fit(cam.y, L.h * z, H);
+    if (share) { // 끌 수 있는 범위: 방(과 거실)이 가운데 올 때까지. 집 바깥은 빈 여백
+      const c = [...L.rooms, L.living].map(([x, y, w, h]) => [x + w / 2, y + h / 2]), fit = (v, i, half) => Math.max(Math.min(...c.map(p => p[i])) * z - half, Math.min(Math.max(...c.map(p => p[i])) * z - half, v));
+      cam.x = fit(cam.x, 0, W / 2); cam.y = fit(cam.y, 1, H / 2);
     }
     people.forEach((p, i) => { if (!p || lying(p)) return; const a = actors.get(p.uid); if (!a || a.home !== i) { const n = roomActor(L, p, i, my); n.stay = i === mine; if (!share) n.label = ''; actors.set(p.uid, n); } else { a.av = normalize(p.avatar); if (share) a.label = dn(p); } });
     for (const id of actors.keys()) if (!people.some(p => p && p.uid === id && !lying(p))) actors.delete(id);
     g.setTransform(d, 0, 0, d, 0, 0); g.imageSmoothingEnabled = false; g.fillStyle = '#e2ebfd'; g.fillRect(0, 0, W, H);
+    const vh = Math.round(zh * z) + 2 * PEEK, vy = Math.round((H - vh) / 2); // 내 방 높이만큼만 보여 주고 위아래는 살짝만
+    if (share) { g.beginPath(); g.rect(0, vy, W, vh); g.clip(); }
     g.translate(-Math.round(cam.x), -Math.round(cam.y)); g.scale(z, z);
     if (share) paintSuite(g, L, tier, people, my, t);
     else paintZone(g, rx, ry, zw, zh, u, t, { k: 1.25, tier, lying: lying(u) ? { av: normalize(u.avatar), label: dn(u), me: true } : null });
     const list = [...actors.values()]; list.forEach(a => a.step(dt));
     list.sort((a, b) => a.y - b.y).forEach(a => drawActor(g, a, a.x, a.y, a.sc));
+    if (share) { // 위아래 끝은 배경색으로 흐려짐
+      g.setTransform(d, 0, 0, d, 0, 0);
+      for (const [y0, y1] of [[vy, vy + PEEK], [vy + vh, vy + vh - PEEK]]) { const f = g.createLinearGradient(0, y0, 0, y1); f.addColorStop(0, '#e2ebfd'); f.addColorStop(1, '#e2ebfd00'); g.fillStyle = f; g.fillRect(0, Math.min(y0, y1) - 1, W, PEEK + 2); }
+    }
   };
   raf = requestAnimationFrame(loop);
   return () => cancelAnimationFrame(raf);
