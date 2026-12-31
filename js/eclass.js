@@ -1,13 +1,13 @@
-// e-class: 휴대폰 앱으로 여는 온라인 강의실. 강의 듣기, 과제, 시험, 수강 신청, 우리학과 커리큘럼
+// e-class: 휴대폰 앱으로 여는 온라인 강의실. 강의 듣기, 과제, 시험, 수강 신청, 졸업요건 (단과대에서 여는 커리큘럼도 여기)
 import { courseFacts, DAYS, SCHEDULE } from './data.js';
-import { courseById, courseInfo, coursesFor, progress, yearLabel, letter, gradeOf, examPoints, collegeOf, bookOf, creditBlock, yearGpa, examDay, examOpen, dayText, apNow, MAX_CREDIT, MIN_CREDIT, GRAD_CREDIT, YEARS } from './study.js';
+import { courseById, courseInfo, coursesFor, progress, yearLabel, letter, gradeOf, examPoints, collegeOf, bookOf, creditBlock, yearGpa, examDay, examOpen, dayText, apNow, MAX_CREDIT, MIN_CREDIT, GRAD_CREDIT, YEARS, TUITION, gradChecks } from './study.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const LECTURES = 2; // 과목마다 강의 수 (한 번에 출석 10점)
 
 export function yearGate(pr) {
   if (pr.graduated) return '<div class="card-w">🎓 한국대학교를 졸업했어요. 축하해요!</div>';
-  if (pr.finished && !pr.extra) return '<div class="card-w">4학년까지 모두 마쳤어요! 우리 단과대의 <b>졸업 심사</b>에서 남은 요건을 확인해 보세요.</div>';
+  if (pr.finished && !pr.extra) return '<div class="card-w">4학년까지 모두 마쳤어요! 우리 단과대의 <b>졸업 심사</b>를 받으세요. 남은 요건은 e-class <b>졸업요건</b>에 있어요.</div>';
   return '';
 }
 // 졸업 학점이 얼마나 찼는지. 학점이 모자란 채 4학년을 마쳤으면 채우는 방법도 알려 줌
@@ -15,7 +15,7 @@ const creditNote = pr => pr.extra
   ? `<div class="card-w">4학년까지 마쳤지만 졸업하려면 <b>${GRAD_CREDIT - pr.credits}학점</b>이 더 필요해요. 안 들은 수업을 학년에 상관없이 더 듣거나, 본관 학사 사무실에서 F 과목을 재수강하세요.</div>`
   : `<p class="ec-note">졸업하려면 4년 동안 모두 ${GRAD_CREDIT}학점이 필요해요. 지금까지 ${pr.credits}학점을 이수했어요.</p>`;
 // e-class 화면 틀. tab이 있으면 로고와 메뉴가 있는 첫 화면들, 없으면 제목만 있는 안쪽 화면
-const MENU = [['home', '홈'], ['my', '내 강의실'], ['enroll', '수강 신청'], ['cur', '커리큘럼']];
+const MENU = [['home', '홈'], ['my', '내 강의실'], ['enroll', '수강 신청'], ['grad', '졸업요건']];
 const LOGO = '<img src="assets/emblem.png" width="640" height="640" alt="">', CLOSE = '<button class="icon-btn" data-x aria-label="닫기">✕</button>';
 function frame(ctx, { tab, title }, back, html) {
   const b = ctx.openFull(), full = document.querySelector('#full'), stay = tab && b.querySelector(`.ec-menu [data-tab=${tab}][aria-selected=true]`), top = full.scrollTop;
@@ -27,13 +27,13 @@ function frame(ctx, { tab, title }, back, html) {
   return b;
 }
 
-/* ---------- 첫 화면: 홈 · 내 강의실 · 수강 신청 · 커리큘럼 ---------- */
+/* ---------- 첫 화면: 홈 · 내 강의실 · 수강 신청 · 졸업요건 ---------- */
 export function openEclass(ctx, tab = 'home') {
   const pf = ctx.profile(), pr = progress(pf), gate = yearGate(pr), set = ctx.settings(), full = document.querySelector('#full'), again = () => { if (!full.hidden) openEclass(ctx, tab); }, // 저장하는 사이에 휴대폰 홈으로 나갔으면 다시 열지 않음
      extra = pr.extra ? creditNote(pr) : '';
   const enroll = () => `<h2 class="ec-t">수강 신청 <small>${pr.load} / ${pr.extra ? GRAD_CREDIT - pr.credits : MAX_CREDIT}학점</small></h2>
     ${pr.extra ? '' : `<p class="ec-note">한 학년에 ${MIN_CREDIT}~${MAX_CREDIT}학점을 들어요. 필수 교양은 꼭 담아 주세요.</p>${creditNote(pr)}`}${enrollHTML(pf, pr)}`;
-  const b = frame(ctx, { tab }, ctx.closeFull, tab === 'home' ? homeHTML(pf, pr, set, gate, extra) : tab === 'cur' ? curriculumHTML(pf, pr, set)
+  const b = frame(ctx, { tab }, ctx.closeFull, tab === 'home' ? homeHTML(pf, pr, set, gate, extra) : tab === 'grad' ? gradHTML(pf)
     : gate || extra + (tab === 'my' ? myHTML(pf, pr, set) : enroll()));
   b.querySelectorAll('[data-tab]').forEach(el => el.onclick = () => openEclass(ctx, el.dataset.tab));
   const save = (attr, v, msg) => b.querySelectorAll(`[data-${attr}]`).forEach(el => el.onclick = async () => { el.disabled = true; if (await ctx.act({ set: { [`courses.${el.dataset[attr]}`]: v } })) ctx.toast(msg); again(); });
@@ -44,6 +44,7 @@ export function openEclass(ctx, tab = 'home') {
   b.querySelectorAll('[data-exam]').forEach(el => el.onclick = () => takeExam(ctx, courseById(el.dataset.exam), again));
   const fin = b.querySelector('[data-finish]');
   if (fin) fin.onclick = async () => { fin.disabled = true; const gpa = yearGpa(pf, pr.year); if (await ctx.act({ coins: 2000, set: { semDone: pr.year * 2 } })) ctx.toast(`${pr.year}학년을 마쳤어요! 평점 ${gpa.toFixed(2)} · +2,000코인`); again(); };
+  const pay = b.querySelector('[data-pay]'); if (pay) pay.onclick = () => payTuition(ctx, again);
   // 공지사항: 한대타임 정보게시판의 최근 글
   const box = b.querySelector('[data-notices]');
   if (box) ctx.notices(list => {
@@ -78,11 +79,11 @@ const ICON = {
   book: 'M11 6.5C9.2 5.2 6.5 4.5 3 4.5v13.5c3.5 0 6.2.7 8 2zM13 6.5c1.8-1.3 4.5-2 8-2v13.5c-3.5 0-6.2.7-8 2z',
   pen: 'M4 16.5V20h3.5L17.8 9.7l-3.5-3.5zM20.7 6.8a1 1 0 0 0 0-1.4l-2.1-2.1a1 1 0 0 0-1.4 0l-1.7 1.7 3.5 3.5z',
 };
+// 체크리스트 한 줄: 끝난 일은 빨간 체크와 함께 연하게 줄을 그음
+const checkRow = (ok, t, go, note = '') => `<li class="${ok ? 'on' : ''}"><i role="img" aria-label="${ok ? '끝남' : '아직'}"></i><span>${t}</span>${note}${ok ? '' : go}</li>`;
 function myHTML(pf, pr, settings) {
   const open = examOpen(settings, pr.year), day = dayText(examDay(settings, pr.year));
   if (!pr.taking.length) return '<div class="ec-empty"><p>지금 신청한 과목이 없어요.</p><button class="btn primary" data-tab="enroll">수강 신청하기</button></div>';
-  // 체크리스트 한 줄: 끝난 일은 빨간 체크와 함께 연하게 줄을 그음
-  const item = (ok, t, go, note = '') => `<li class="${ok ? 'on' : ''}"><i role="img" aria-label="${ok ? '끝남' : '아직'}"></i><span>${t}</span>${note}${ok ? '' : go}</li>`;
   // 줄 오른쪽 동그란 버튼
   const go = (attr, label, icon, wait) => `<button class="ec-go${wait ? ' wait' : ''}" ${attr} aria-label="${label}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icon}"/></svg></button>`;
   return `<div class="ec-exam${open ? ' on' : ''}"><b>${pr.extra ? '추가 수강' : `${pr.year}학년`} 시험</b><span>${open ? '지금 볼 수 있어요' : `${day}부터`}</span></div>
@@ -91,9 +92,9 @@ function myHTML(pf, pr, settings) {
       const { g, att, read, hw, done } = stateOf(pf, c), f = courseInfo(c), id = c.id, name = esc(c.name);
       return `<article class="ec-card" style="--c:${c.color}"><div class="ec-h"><h3>${name}</h3><small>${f.prof} 교수 · ${c.credit}학점</small></div>
         ${done ? `<div class="ec-done">수강 완료 <b>${letter(g)}</b></div>` : `<ul class="ec-check">
-          ${item(att >= LECTURES, '강의', go(`data-lec="${id}"`, `${name} ${att + 1}강 듣기 (행동력 1)`, ICON.play), `<small>${att}/${LECTURES}</small>`)}
-          ${item(read, '교재', go(`data-book="${id}"`, `${name} 교재 읽으러 가기`, ICON.book))}
-          ${item(hw, '과제', go(`data-hw="${id}"`, `${name} 과제 제출하기`, ICON.pen, !read))}</ul>
+          ${checkRow(att >= LECTURES, '강의', go(`data-lec="${id}"`, `${name} ${att + 1}강 듣기 (행동력 1)`, ICON.play), `<small>${att}/${LECTURES}</small>`)}
+          ${checkRow(read, '교재', go(`data-book="${id}"`, `${name} 교재 읽으러 가기`, ICON.book))}
+          ${checkRow(hw, '과제', go(`data-hw="${id}"`, `${name} 과제 제출하기`, ICON.pen, !read))}</ul>
         ${hw ? `<div class="ec-btns"><button class="btn primary small" ${open ? `data-exam="${id}">시험 보기 ⚡1` : `disabled>시험은 ${day}부터`}</button></div>` : ''}`}</article>`;
     }).join('')}
     ${finishBtn(pr)}`;
@@ -158,6 +159,25 @@ export async function takeExam(ctx, c, back, retake = false) {
     const saved = await ctx.act({ coins: pay, set: { [`grades.${c.id}`]: best, [`courses.${c.id}`]: 'passed' } });
     return { saved, big: letter(g), msg: retake ? (g > (old || 0) ? `${letter(old)}에서 ${letter(g)}(으)로 올랐어요!` : `이번엔 ${letter(g)}. 더 좋은 성적 ${letter(best)}이(가) 남아요.`) : `${pts}점 · ${c.credit}학점 ${g ? '이수' : '미이수'}`, pay };
   } });
+}
+
+/* ---------- 졸업요건: 단과대 졸업 심사와 같은 목록. 학자금은 여기서 한 번 냄 ---------- */
+function gradHTML(pf) {
+  const cs = gradChecks(pf), n = cs.filter(c => c.ok).length;
+  return `<h2 class="ec-t">졸업요건 <small>${cs.length}가지 중 ${n}가지 완료</small></h2>
+    <section class="ec-box"><ul class="ec-check ec-grad">${cs.map(c => checkRow(c.ok, c.t, c.id === 'tuition' ? '<button class="btn primary small" data-pay>내기</button>' : `<small>${c.now}</small>`)).join('')}</ul></section>
+    <p class="ec-note">${pf.graduated ? '한국대학교를 졸업했어요. 축하해요!' : n === cs.length ? '모두 채웠어요! 우리 단과대의 <b>졸업 심사</b>에서 졸업하세요.' : '모두 채우면 우리 단과대의 <b>졸업 심사</b>에서 졸업할 수 있어요.'}</p>`;
+}
+function payTuition(ctx, done) {
+  const have = ctx.profile().coins || 0, short = have < TUITION;
+  const b = ctx.sheet(`<h2>학자금 내기</h2><p class="muted">학자금은 ${TUITION.toLocaleString()}코인이고 한 번만 내면 돼요.<br>지금 ${have.toLocaleString()}코인이 있어요.</p>
+    <button class="btn primary wide" data-ok style="margin-top:14px" ${short ? 'disabled' : ''}>${short ? '코인이 모자라요' : `${TUITION.toLocaleString()}코인 내기`}</button>`);
+  const ok = b.querySelector('[data-ok]');
+  ok.onclick = async () => {
+    ok.disabled = true;
+    if (ctx.profile().tuition || !await ctx.act({ coins: -TUITION, set: { tuition: true } })) { ok.disabled = false; return; }
+    ctx.closeSheet(); ctx.toast('학자금을 냈어요!'); done();
+  };
 }
 
 /* ---------- 우리학과 커리큘럼: 1~4학년 수업과 들을 수 있는 조건 ---------- */

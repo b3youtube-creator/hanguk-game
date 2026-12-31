@@ -610,6 +610,7 @@ select option{color:#1d2433;background:#fff}
 .ec-check i{position:relative;flex:none;width:22px;height:22px;border:2px solid #aab1c4;border-radius:4px}.ec-check .on i::after{content:"";position:absolute;left:6px;top:-5px;width:8px;height:18px;border:solid var(--red);border-width:0 3.5px 3.5px 0;transform:rotate(40deg)}
 .ec-check .on span{color:#8a91a3;text-decoration:line-through}.ec-check small{font-size:13px;font-weight:400;color:var(--sub)}
 .ec-go{display:grid;place-items:center;width:40px;height:40px;margin-left:auto;border-radius:50%;background:var(--brand)}.ec-go.wait{opacity:.35}.ec-go svg{width:22px;height:22px;fill:#fff}
+.ec-grad{padding:0 14px 6px}.ec-grad li:first-child{border-top:0}.ec-grad li{font-size:15px}.ec-grad li>:last-child:not(span){flex:none;margin-left:auto}
 .ec-task{margin:0;padding:12px 14px;line-height:1.6}
 .ec-btns{display:flex;gap:8px;padding:10px 14px 14px}.ec-btns .btn{flex:1;min-height:42px;padding:0 6px}
 .ec-done{display:flex;justify-content:space-between;align-items:center;padding:0 14px 12px;font-size:14px;color:var(--sub)}.ec-done b{font-size:20px;color:var(--blue)}
