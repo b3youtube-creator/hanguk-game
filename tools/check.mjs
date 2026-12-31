@@ -62,8 +62,8 @@ try {
     }
   }
   // e-class: 신청 → 강의 → 교재 → 시험 버튼까지 이어지는지
-  where = 'e-class 수업'; const eclass = async () => { await home(); await tap('.mbox[data-place=eng]'); await tap('.scene-spot.ec-open'); };
-  await eclass(); await tap('[data-tab=enroll]'); await tap('[data-enroll]'); await tap('[data-tab=my]'); await tap('[data-lec]');
+  where = 'e-class 수업'; const eclass = async () => { await home(); await tap('.mbox[data-place=eng]'); await tap('.scene-spot.ec-open'); await tap('.ec-menu [data-tab=my]'); };
+  await eclass(); for (const t of ['home', 'cur', 'enroll']) await tap(`.ec-menu [data-tab=${t}]`); await tap('[data-enroll]'); await tap('.ec-menu [data-tab=my]'); await tap('[data-lec]');
   for (let i = 0; i < 4; i++) await tap('[data-next]');
   if (!(await page.innerText('#fullBody')).includes('강의 1/2')) bad('강의를 들어도 출석이 안 오름');
   if (await page.$('[data-exam]')) bad('교재를 안 읽었는데 시험 버튼이 있음');
@@ -75,10 +75,10 @@ try {
   const full = () => page.innerText('#fullBody'), old = await page.evaluate(() => { const { courses, grades, semDone } = JSON.parse(localStorage['hanguk-demo-v1']).users.u1; return { courses, grades, semDone }; });
   await as({ semDone: 0, courses: {}, grades: { kor101: 4, one1a: 4, one1b: 4, eng1a: 4, eng1b: 4 } }, '학년 마치기');
   if ((await page.innerText('[data-finish]')) !== '1학년 마치기') bad('학년 마치기 버튼 글자가 이상함');
-  await tap('[data-finish]'); await page.waitForTimeout(150); if (!(await full()).includes('공대 · 2학년')) bad('2학년으로 안 올라감');
+  await tap('[data-finish]'); await page.waitForTimeout(150); await tap('.ec-menu [data-tab=home]'); if (!(await full()).includes('공대 · 2학년')) bad('2학년으로 안 올라감');
   await as({ semDone: 8, courses: {}, grades: { kor101: 4 } }, '졸업 학점 채우기');
   if (!(await full()).includes('32학점')) bad('모자란 학점이 안 보임');
-  await tap('.ec-tabs [data-tab=enroll]'); await tap('[data-enroll]'); await tap('.ec-tabs [data-tab=my]'); if (!await page.$('[data-lec]')) bad('더 담은 수업을 못 들음');
+  await tap('.ec-menu [data-tab=enroll]'); await tap('[data-enroll]'); await tap('.ec-menu [data-tab=my]'); if (!await page.$('[data-lec]')) bad('더 담은 수업을 못 들음');
   await as(old, '학사일정 간판');
   await home(); await tap('.map-sign'); const cal = () => page.innerText('.cal-paper');
   if (!(await cal()).includes('1월 학사일정표') || !(await cal()).includes('졸업 심사')) bad('1월 달력이 이상함');
