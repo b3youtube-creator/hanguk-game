@@ -79,7 +79,6 @@ const ctx = {
   settings: () => settings, users: () => users,
   openOffice: () => openOffice(ctx),
   openShelf: () => openShelf(ctx), readBook: (c, back) => readBook(ctx, c, back), quiz: () => quizMenu(ctx, () => openLibrary(ctx)), openNotebook: () => openNotebook(ctx),
-  missions: () => { closeSheet(); renderMission(); },
   notices: cb => hantime.notices(cb), openNotice: id => openHantime(() => hantime.info(id)),
   chatWith: id => openHantime(() => hantime.chat(id)),
   exam: (c, o) => playQuiz(ctx, { subject: c.subject, exam: c, ...o }),
@@ -287,14 +286,6 @@ function renderShop(shop, place = shop === 'welfare' ? WELFARE : PLACES.find(p =
   });
   const obs = new MutationObserver(() => { if ($('#sheet').hidden) { openShop = null; obs.disconnect(); } });
   obs.observe($('#sheet'), { attributes: true });
-}
-
-/* 오늘의 미션 */
-function renderMission() {
-  const b = openSheet(`
-    <div class="place-head">${placeThumb({ thumb: 'assets/notice.svg' })}<div><h2>오늘의 미션</h2><div class="muted">매일 바뀌어요. 마치면 500코인씩 받아요.</div></div></div>
-    <div data-mis>${campus.missionHTML(profile)}</div>`);
-  campus.bindMission(ctx, b, () => { if (!$('#sheet').hidden && b.querySelector('[data-mis]')) renderMission(); });
 }
 
 /* ---------- 캐릭터 꾸미기 ---------- */

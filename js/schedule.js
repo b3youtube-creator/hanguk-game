@@ -1,4 +1,4 @@
-// 학사일정 달력 (지도에서 간판을 잠시 빼서 지금은 여는 곳이 없음. 다시 쓰려면 openSchedule(ctx)를 부르는 버튼을 달면 됨). 일정은 study.js의 schoolEvents
+// 학사일정 달력. 한대타임 홈의 첫 번째 아이콘이 엶 (지도 간판은 사용자가 뺌). 일정은 study.js의 schoolEvents
 import { SCHEDULE } from './data.js';
 import { progress, schoolEvents, dayText, today, GRAD_CREDIT, GRAD_GPA, GRAD_ACH, TUITION } from './study.js';
 
