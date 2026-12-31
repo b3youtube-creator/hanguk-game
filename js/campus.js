@@ -9,6 +9,7 @@ import { ACHS, COLLEGES, collegeOf, dayN, today, apNow, progress, yearGpa, gradC
 import { icoOr, achIcon } from './icons.js';
 import { arcadeMenu } from './arcade.js';
 import { SPORTS, sportIntro, openRecords } from './gym.js';
+import { playStock, playShelf, STOCK_HOW, SHELF_HOW } from './store-jobs.js';
 import { openStories, openDuels } from './social.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -52,22 +53,33 @@ const sp = (label, x, y, w, h, go, keep = true) => ({ label, x, y, w, h, go, kee
 
 /* ---------- 알바 ---------- */
 export const isNight = (h = new Date().getHours()) => h >= 22 || h < 6;
+// pay: 알바비 [가장 적을 때, 가장 많을 때]. 야간은 1.5배, 인맥이 높으면 조금 더
 const JOBS = {
-  library: { icon: '📚', name: '도서관 근로', text: '책을 번호 순서대로 꽂아 주세요. 1번부터 차례로 누르면 돼요.' },
-  store: { icon: '🏪', name: '편의점 알바', text: '손님이 고른 물건 값을 더해 주세요.' },
+  library: { icon: '📚', name: '도서관 근로', pay: [300, 900], games: [{ how: '책을 번호 순서대로 꽂아 주세요. 1번부터 차례로 누르면 돼요.', play: jobBooks }] },
+  store: { icon: '🏪', name: '편의점 알바', pay: [200, 300], games: [
+    { icon: '📦', name: '물류 채우기', how: STOCK_HOW, play: playStock, full: true },
+    { icon: '🛒', name: '빈 매대 채우기', how: SHELF_HOW, play: playShelf, full: true },
+    { icon: '🧾', name: '계산하기', how: '손님이 고른 물건 값을 더해 주세요. 모두 3명이에요.', play: jobSum },
+  ] },
 };
-export function partTime(ctx, place, night = false) {
-  const J = JOBS[place], b = ctx.sheet(`${head(night ? '🌃' : J.icon, night ? '야간 알바' : J.name, night ? '밤 10시~아침 6시 · 1.5배' : '잘할수록 많이 받아요')}
-    <p class="act-text">${J.text}</p><p class="muted">300~900코인 · 인맥이 높으면 조금 더 받아요</p><button class="btn primary wide" data-go>시작하기 ${cost(2)}</button>`);
-  b.querySelector('[data-go]').onclick = async () => {
-    if (!await ctx.act({ ap: -2 })) return;
+// leave: 화면을 다 쓰는 게임을 열기 전에 건물 화면 정리하기, back: 그 게임이 끝나고 건물로 돌아가기
+export function partTime(ctx, place, night = false, leave, back) {
+  const J = JOBS[place], up = night ? 1.5 : 1, [lo, hi] = J.pay.map(v => v * up), btn = i => `<button class="btn primary wide" data-g="${i}">시작하기 ${cost(2)}</button>`;
+  const b = ctx.sheet(`${head(night ? '🌃' : J.icon, night ? '야간 알바' : J.name, night ? '밤 10시~아침 6시 · 1.5배' : '잘할수록 많이 받아요')}
+    ${J.games.length > 1 ? '' : `<p class="act-text">${J.games[0].how}</p>`}<p class="muted">${lo}~${hi}코인 · 인맥이 높으면 조금 더 받아요</p>
+    ${J.games.length > 1 ? J.games.map((x, i) => `<section class="cls-pick"><h3>${x.icon} ${x.name}</h3><p>${x.how}</p>${btn(i)}</section>`).join('') : btn(0)}`);
+  b.querySelectorAll('[data-g]').forEach(el => el.onclick = async () => {
+    const G = J.games[el.dataset.g]; el.disabled = true;
+    if (!await ctx.act({ ap: -2 })) { el.disabled = false; return; }
     const done = async q => { // q: 0~1 솜씨
-      const p = ctx.profile(), pay = Math.round((300 + q * 600) * (night ? 1.5 : 1) * netUp(p) / 10) * 10;
-      await ctx.act({ coins: pay, memo: night ? '야간 알바' : J.name, inc: { 'cnt.work': 1, ...(night ? { 'cnt.night': 1 } : {}) }, day: 'work' });
-      result(ctx, '💰', `알바비 +${won(pay)}코인`, q > .9 ? '사장님이 엄지를 들어 보였어요!' : q > .4 ? '수고했어요. 무난하게 잘했어요.' : '실수가 조금 있었지만 괜찮아요.', () => partTime(ctx, place, night));
+      q = Math.min(1, q); const p = ctx.profile(), pay = Math.round((lo + q * (hi - lo)) * netUp(p) / 10) * 10;
+      const ok = await ctx.act({ coins: pay, memo: night ? '야간 알바' : J.name, inc: { 'cnt.work': 1, ...(night ? { 'cnt.night': 1 } : {}) }, day: 'work' });
+      if (G.full) ({ leave, back } = back()); // 새로 연 건물 화면의 것으로 바꿈
+      if (!ok) return;
+      result(ctx, '💰', `알바비 +${won(pay)}코인`, q > .9 ? '사장님이 엄지를 들어 보였어요!' : q > .4 ? '수고했어요. 무난하게 잘했어요.' : '실수가 조금 있었지만 괜찮아요.', () => partTime(ctx, place, night, leave, back));
     };
-    ({ library: jobBooks, store: jobSum })[place](ctx, done);
-  };
+    if (G.full) { leave(); G.play(ctx, back, done); } else G.play(ctx, done);
+  });
 }
 function jobBooks(ctx, done) {
   const N = 12, nums = shuffle([...Array(N)].map((_, i) => i + 1)); let next = 1, miss = 0; const t0 = Date.now();
@@ -123,16 +135,18 @@ export function openLibraryPlace(ctx) {
   ]);
 }
 export function openStore(ctx) {
-  scene(ctx, {
+  const back = () => openStore(ctx), leave = () => view.close(), work = night => partTime(ctx, 'store', night, leave, back);
+  const view = scene(ctx, {
     title: '편의점', sub: '24시간 열려 있어요',
     bg: { src: 'assets/store.jpg', w: 1212, h: 1298 },
     spots: [ // 세로로 긴 휴대폰에서는 그림의 가운데 절반(25~75%)만 보임
       sp('음식 사기', 30, 40, 26, 13, () => ctx.shop('store')),
-      sp('알바', 61, 32, 13, 16, () => partTime(ctx, 'store')),
-      sp(isNight() ? '야간 알바' : '야간 알바 (밤 10시~)', 54, 53, 20, 13, () => isNight() ? partTime(ctx, 'store', true) : ctx.toast('야간 알바는 밤 10시부터 아침 6시까지예요')),
+      sp('알바', 61, 32, 13, 16, () => work(false)),
+      sp(isNight() ? '야간 알바' : '야간 알바 (밤 10시~)', 54, 53, 20, 13, () => isNight() ? work(true) : ctx.toast('야간 알바는 밤 10시부터 아침 6시까지예요')),
     ],
     actors: [{ av: normalize(ctx.profile().avatar), x: 47, y: 82, me: true }],
   });
+  return { leave, back };
 }
 
 /* ---------- 단과대: 수업 듣기 · 커리큘럼 · 교수 면담 · 논문 · 졸업 심사 ---------- */
