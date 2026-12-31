@@ -80,9 +80,8 @@ h1,h2,h3{margin:0;line-height:1.15}
 .campus[data-sky=night] .map-shade{opacity:.62;background:#0c1a4a}.campus[data-sky=night] .map-sky{opacity:.9;background:linear-gradient(#081338,#27407c)}.campus[data-sky=night] .map-lit{opacity:1}
 .mbox{position:absolute;z-index:2;border-radius:18px;user-select:none;-webkit-user-select:none}
 .mbox:active{background:rgba(255,255,255,.28)}
-/* 건물 이름표: 다른 버튼(흰 알약)과 달리 기둥 달린 나무 팻말 */
-.mbox .pin{--wood:#a8683a;--edge:#6b3d1e;position:absolute;left:50%;top:100%;transform:translate(-50%,-62%);padding:4px 11px 5px;border:2px solid var(--edge);border-radius:6px;background:repeating-linear-gradient(#0000 0 8px,#0000001c 8px 9px),var(--wood);color:#fff6df;font-size:14px;font-weight:800;white-space:nowrap;text-shadow:0 1px 2px #3a1d0a;box-shadow:inset 0 1px 0 #ffffff55,0 3px 6px #0000004d}
-.mbox .pin::after{content:"";position:absolute;z-index:-1;top:100%;left:calc(50% - 4px);width:8px;height:9px;background:var(--edge);border-radius:0 0 2px 2px}
+/* 건물 이름표: 다른 버튼(흰 알약)과 달리 모서리만 살짝 둥근 네이비 박스 */
+.mbox .pin{position:absolute;left:50%;top:100%;transform:translate(-50%,-50%);padding:4px 9px;border:1px solid #ffffff59;border-radius:6px;background:#1d2f6f;color:#fff;font-size:12px;line-height:1.3;font-weight:700;white-space:nowrap;box-shadow:0 2px 6px #0000004d}
 .sheet-card:has(.cal){background:#1d2f6f}.sheet-card:has(.cal) .sheet-x{background:none;color:#fff}
 .cal{color:#fff;margin:-6px -6px 0}.cal-now{padding:0 40px 0 4px;font-size:14px}.cal-now b{font-weight:800}.cal-now span{display:inline-block;margin-left:8px;padding:2px 9px;border-radius:999px;background:var(--gold);color:#1d2f6f;font-size:12px;font-weight:800}
 .cal-paper{position:relative;margin-top:26px;padding:20px 6px 12px;border-radius:18px;background:#fff;color:var(--ink)}
@@ -100,9 +99,9 @@ h1,h2,h3{margin:0;line-height:1.15}
 .cal-logo{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:14px;font-weight:800;font-size:16px;line-height:1.1}.cal-logo img{width:34px;height:34px;filter:brightness(0) invert(1)}.cal-logo small{display:block;font-size:8px;letter-spacing:.06em;margin-top:3px}
 .exam-days{display:grid;gap:8px;margin-bottom:12px}.exam-days label{display:flex;align-items:center;justify-content:space-between;gap:12px}.exam-days .input{width:180px;color:var(--ink);background:#fff}
 .ec-exam{display:flex;justify-content:space-between;padding:12px 14px;border-radius:12px;background:#fff;font-size:15px}.ec-exam span{color:var(--sub);font-weight:700}.ec-exam.on span{color:var(--blue)}
-.mbox.locked .pin{--wood:#7d7a80;--edge:#504d55;color:#f1eff3}
+.mbox.locked .pin{background:#68718f;color:#eef1fa}
 .mbox.locked .pin::before{content:"🔒 "}
-.mbox.haunted .pin{--wood:#3a2358;--edge:#170c26;color:#fff}
+.mbox.haunted .pin{background:#5b2a86}
 .mbox.haunted .pin::before{content:"👁️ "}
 .page-tabs{border:1.5px solid var(--line);position:absolute;z-index:4;left:50%;transform:translateX(-50%);bottom:12px;display:flex;gap:4px;padding:4px;border-radius:999px;background:rgba(255,255,255,.95);box-shadow:0 2px 8px rgba(0,0,0,.15)}
 .page-tabs button{height:36px;padding:0 18px;border-radius:999px;color:var(--ink);font-weight:700;font-size:14px;white-space:nowrap}
