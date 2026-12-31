@@ -150,6 +150,11 @@ try {
   const names = await page.$$eval('.comment .writer', l => l.map(x => x.innerText.trim()));
   if (!/^익명1,익명2,익명1,익명\(글쓴이\).*,tester/.test(names.join())) bad(`댓글 이름이 이상함: ${names}`);
   if (!await page.evaluate(() => { const y = q => document.querySelector(q).getBoundingClientRect(), m = y('.detail .writer .mini'), v = y('.detail .vote'), c = y('.detail .cm'), h = y('.detail h2'); return m.width > 20 && m.bottom <= h.top && v.top === c.top && v.right < c.left && getComputedStyle(document.querySelector('.detail .vote')).backgroundColor === 'rgba(0, 0, 0, 0)'; })) bad('글쓴이 칸이 안 보이거나 공감·댓글 수가 한 줄이 아님');
+  // 편의점 알바(행동력 6을 씀): 새 게임 2개가 열리고 닫으면 편의점으로 돌아오는지, 계산하기 알바비가 200~300(인맥 0)인지
+  where = '편의점 알바'; await as({ ap: null }, '행동력 채우기'); await home(); await tap('.mbox[data-place=store]');
+  for (const [i, q] of [[0, '.gym-play canvas'], [1, '.shj-rack']]) { await tap('.scene-spot', 1); await tap('[data-g]', i); if (!await page.$(q)) bad('알바 게임이 안 열림'); await tap('[data-x]'); if (!await page.$('.scene-spot')) bad('편의점으로 안 돌아감'); }
+  const c0 = (await me()).coins; await tap('.scene-spot', 1); await tap('[data-g]', 2); for (let i = 0; i < 3; i++) await tap('[data-o]'); await page.waitForTimeout(100);
+  const wage = (await me()).coins - c0; if (wage < 200 || wage > 300) bad(`알바비가 ${wage}코인`); await tap('[data-ok]');
   where = '복지동'; await home(); await tap('.tabbar [data-tab=dorm]'); await tap('#dormActs button', 2); if ((await page.$$eval('.who i', l => l.length)) !== 2) bad('복도에 사는 사람 이름이 안 보임'); await tap('.scene-spot', 1); if (!(await page.innerText('.toast')).includes('아무도 살지 않아요')) bad('빈방 문구가 안 나옴'); await tap('[data-bar]', 0); await tap('.scene-spot', 1);
   const tabs = await page.$$eval('[data-stab]', l => l.length); if (tabs < 8) bad(`가구 칸이 ${tabs}개뿐`);
   await tap('[data-buy]'); await page.waitForTimeout(100); if (!(await page.innerText('#sheet')).includes('보유')) bad('가구를 사도 보유로 안 바뀜');
