@@ -342,6 +342,7 @@ textarea{min-height:180px;resize:vertical}
 .yr-row{padding:10px 2px;border-bottom:1px solid var(--line)}
 .yr-row .muted-w{margin:0}
 /* 꾸미기 창 맨 위: 내려도 제목과 '가구 위치 옮기기'가 늘 보임 */
+.deco-tip{margin:12px 0 0}
 .deco-top{position:sticky;top:0;z-index:3;margin:calc(-16px - var(--safe-t)) -18px 0;padding:calc(16px + var(--safe-t)) 18px 12px;background:#cddcfb;box-shadow:0 6px 14px rgba(31,58,138,.12)}
 .ed-h{font-size:15px;margin:18px 0 8px}
 .shelf-tabs{margin-bottom:14px}
