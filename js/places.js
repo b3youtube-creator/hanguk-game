@@ -236,24 +236,12 @@ export function openWelfare(ctx) {
   scene(ctx, {
     bar: dormBar(ctx, 0),
     title: '복지동', sub: `기숙사 지하 1층 · 지금 ${tier}인실`,
-    paint(g, W, H) {
-      const fy = Math.round(H * .4), k = Math.min(W / 390, 1.6);
-      R(g, 0, 0, W, H, '#e9e1d4'); fillTile(g, 'wall29', 0, 0, W, fy, fy / 48); fillTile(g, 'floor3', 0, fy, W, H - fy, TILE * k * .8);
-      R(g, 0, fy - 1, W, 4, '#00000022');
-      drawSpr(g, 'lamp3', W / 2, H * .09 + 20 * k, k * 1.4);
-      drawSpr(g, 'shelf1', W * .14, fy + 4, k * .9); drawSpr(g, 'shelf6', W * .86, fy + 4, k * .9);
-      drawSpr(g, 'frame5', W * .5, fy - 70 * k, k);
-      // 방 업그레이드 진열: 침대들
-      [['bed2', .27], ['bed7', .5], ['bed4', .73]].forEach(([b, x]) => drawSpr(g, b, W * x, H * .55, k * .75));
-      drawSpr(g, 'rug7', W * .5, H * .88, k * .6);
-      drawSpr(g, 'shelf8', W * .5, H * .78, k);
-      drawSpr(g, 'prop28', W * .12, H * .88, k * .9); drawSpr(g, 'lamp2', W * .88, H * .86, k * .9);
-    },
+    bg: { src: 'assets/welfare.jpg', w: 941, h: 1671 },
     spots: [
-      { label: '방 업그레이드', x: 22, y: 34, w: 56, h: 18, keep: true, go: () => ctx.shop('welfare', 'room') },
-      { label: '가구 카탈로그', x: 28, y: 64, w: 44, h: 14, keep: true, go: () => ctx.shop('welfare', 'chair') },
+      { label: '방 업그레이드', x: 37, y: 42, w: 32, h: 11, keep: true, go: () => ctx.shop('welfare', 'room') },
+      { label: '가구 카탈로그', x: 6, y: 54, w: 46, h: 22, keep: true, go: () => ctx.shop('welfare', 'chair') },
     ],
-    actors: [{ av: normalize(ctx.profile().avatar), x: 50, y: 92, me: true, sc: 1.1 }],
+    actors: [{ av: normalize(ctx.profile().avatar), x: 66, y: 84, me: true }],
     back: () => openDorm(ctx),
   });
 }
