@@ -80,7 +80,9 @@ try {
   if (!(await full()).includes('32학점')) bad('모자란 학점이 안 보임');
   await tap('.ec-menu [data-tab=enroll]'); await tap('[data-enroll]'); await tap('.ec-menu [data-tab=my]'); if (!await page.$('[data-lec]')) bad('더 담은 수업을 못 들음');
   await as(old, '학사일정 간판');
-  await home(); await tap('.map-sign'); if (await page.$$eval('.sch li', l => l.length) !== 4) bad('4개 학년이 안 보임');
+  await home(); await tap('.map-sign'); const cal = () => page.innerText('.cal-paper');
+  if (!(await cal()).includes('1월 학사일정표') || !(await cal()).includes('졸업 심사')) bad('1월 달력이 이상함');
+  await tap('[data-go="1"]'); if (!(await cal()).includes('졸업식') || !await page.$('[data-go="1"][disabled]')) bad('2월 달력이 이상함');
   for (const t of await page.$$eval('.tabbar button', l => l.map(e => e.dataset.tab))) {
     where = `탭 ${t}`; await home(); await tap(`.tabbar [data-tab=${t}]`);
     if (t === 'me') { const txt = await page.innerText('#meBody'); if (!txt.includes('과탑')) bad('예전에 산 칭호가 안 보임'); await tap('#bag'); }

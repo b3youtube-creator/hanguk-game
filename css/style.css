@@ -82,13 +82,21 @@ h1,h2,h3{margin:0;line-height:1.15}
 .mbox:active{background:rgba(255,255,255,.28)}
 .mbox .pin{position:absolute;left:50%;transform:translate(-50%,-50%);padding:4px 13px;border:2px solid var(--blue);border-radius:999px;background:#fff;color:var(--ink);font-size:14px;font-weight:800;white-space:nowrap;box-shadow:0 3px 8px rgba(0,0,0,.18)}
 .map-sign{position:absolute;z-index:2;border-radius:10px}.map-sign:active{background:rgba(255,255,255,.28)}
-.sch-how{margin:0 0 16px;padding:12px 14px;border-radius:12px;background:var(--blue2);font-size:14px;line-height:1.6}.sch-how b{display:block}
-.sch{list-style:none;margin:0;padding:0}.sch li{position:relative;padding:0 0 20px 48px}.sch li:last-child{padding-bottom:4px}
-.sch li:not(:last-child)::before{content:"";position:absolute;left:16px;top:34px;bottom:0;width:2px;background:var(--line)}
-.sch .no{position:absolute;left:0;top:0;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--bg);color:var(--sub);font-weight:800}
-.sch .done .no{background:var(--blue2);color:var(--blue)}.sch .now .no{background:var(--blue);color:#fff}
-.sch h3{margin:0;font-size:18px;line-height:34px}.sch h3 em{margin-left:8px;padding:3px 9px;border-radius:999px;background:var(--blue);color:#fff;font-style:normal;font-size:12px;vertical-align:2px}
-.sch p{margin:2px 0 0;font-size:14px;line-height:1.5}.sch p b{color:var(--blue)}
+.sheet-card:has(.cal){background:#1d2f6f}.sheet-card:has(.cal) .sheet-x{background:none;color:#fff}
+.cal{color:#fff;margin:-6px -6px 0}.cal-now{padding:0 40px 0 4px;font-size:14px}.cal-now b{font-weight:800}.cal-now span{display:inline-block;margin-left:8px;padding:2px 9px;border-radius:999px;background:var(--gold);color:#1d2f6f;font-size:12px;font-weight:800}
+.cal-paper{position:relative;margin-top:26px;padding:20px 6px 12px;border-radius:18px;background:#fff;color:var(--ink)}
+.cal-rings{position:absolute;left:18px;right:18px;top:-11px;display:flex;justify-content:space-between}.cal-rings i{width:13px;height:22px;border:3px solid #c3cbe0;border-radius:8px}
+.cal-h{display:flex;align-items:center;justify-content:space-between;padding:0 2px 8px}.sheet .cal-h h2{margin:0;font-size:24px}
+.cal-h button{width:44px;height:44px;border-radius:50%;background:var(--blue2);color:#1d2f6f;font-size:26px;font-weight:700;line-height:1}.cal-h button:disabled{opacity:.25}
+.cal-w{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center}.cal-wd{padding-bottom:7px;margin-bottom:6px;border-bottom:3px dotted var(--line);font-size:14px;font-weight:700}
+.cal .sun{color:var(--red)}.cal .sat{color:var(--blue)}
+.cal-w:not(.cal-wd){align-items:start;margin-bottom:8px}.cal-d{grid-row:1;justify-self:center;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;font-size:15px;font-weight:600}
+.cal .cal-today{background:#1d2f6f;color:#fff}.cal-n{font-size:11px;line-height:1.2;font-weight:700;word-break:keep-all;padding-top:1px}
+.cal-d.exam{box-shadow:0 0 0 2.5px var(--red) inset}.cal-n.exam,.cal-n.holiday{color:var(--red)}.cal-d.party{box-shadow:0 0 0 2.5px #2c7a43 inset}.cal-n.party{color:#2c7a43}
+.cal-bar{height:17px;margin-top:3px;font-size:11px;line-height:17px;font-weight:700;white-space:nowrap;overflow:hidden;color:var(--ink)}
+.cal-bar.class{background:#dbe6fd}.cal-bar.review{background:#dcebc8}.cal-bar.holiday{background:#fbd5d6}
+.cal-tip{margin:14px 4px 0;font-size:13px;line-height:1.5}.cal-tip p{margin:0 0 5px;display:flex;gap:8px}.cal-tip b{flex:none;color:var(--gold)}
+.cal-logo{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:14px;font-weight:800;font-size:16px;line-height:1.1}.cal-logo img{width:34px;height:34px;filter:brightness(0) invert(1)}.cal-logo small{display:block;font-size:8px;letter-spacing:.06em;margin-top:3px}
 .exam-days{display:grid;gap:8px;margin-bottom:12px}.exam-days label{display:flex;align-items:center;justify-content:space-between;gap:12px}.exam-days .input{width:180px;color:var(--ink);background:#fff}
 .ec-exam{display:flex;justify-content:space-between;padding:12px 14px;border-radius:12px;background:#fff;font-size:15px}.ec-exam span{color:var(--sub);font-weight:700}.ec-exam.on span{color:var(--blue)}
 .mbox.locked .pin{border-color:#9aa1b5;color:#6b7285}
