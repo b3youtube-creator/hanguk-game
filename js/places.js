@@ -1,7 +1,7 @@
 // 장소 내부: 본관, 도서관, 기숙사
 import { draw as drawAvatar, normalize, H as AH } from './avatar.js';
 import { courseFacts, SUBJECT_NAMES, DORM, WALLS, FLOORS, BEDS, DESKS, ITEMS } from './data.js';
-import { ALL_COURSES, courseById, progress, yearLabel, letter, collegeOf, levelOf, SEMS, semGpa, bookOf } from './study.js';
+import { ALL_COURSES, courseById, progress, yearLabel, letter, collegeOf, levelOf, YEARS, yearGpa, examDay, bookOf } from './study.js';
 import { takeExam, yearGate } from './eclass.js';
 import { shelfTabs, bindShelfTabs, openGenre } from './books.js';
 import * as campus from './campus.js';
@@ -115,7 +115,7 @@ const R = (g, x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Mat
 /* ---------- 본관 ---------- */
 export function openMainHall(ctx) {
   const pf = ctx.profile();
-  const pr = progress(pf, ctx.settings().maxYear);
+  const pr = progress(pf);
   scene(ctx, {
     title: '본관', sub: `${collegeOf(pf)?.name || ''} ${yearLabel(pr)}`,
     bg: { src: 'assets/hall.jpg', w: 852, h: 1846 },
@@ -149,12 +149,12 @@ export function openShelf(ctx, tab = 'class') {
   const go = t => openShelf(ctx, t);
   if (tab !== 'class') return openGenre(ctx, tab, go, () => openLibrary(ctx));
   const pf = ctx.profile(), rd = pf.read || {};
-  const mine = progress(pf, 4).taking;
+  const mine = progress(pf).taking;
   const b = ctx.openFull();
   b.innerHTML = `
     <div class="ghead"><span class="gtitle">서가</span><button class="icon-btn" data-x aria-label="닫기">✕</button></div>
     ${shelfTabs('class')}
-    <p style="margin:0 0 12px;opacity:.85">이번 학기 과목의 책을 빌려 읽으면 우리 단과대 e-class에서 시험을 볼 수 있어요.</p>
+    <p style="margin:0 0 12px;opacity:.85">이번 학년 과목의 책을 빌려 읽으면 시험 날부터 우리 단과대 e-class에서 시험을 볼 수 있어요.</p>
     <div class="books">${mine.length ? mine.map(c => { const bk = bookOf(c); return `<button class="book" data-c="${c.id}" style="--bc:${bk.color}"><span class="spine"></span><b>${esc(bk.title)}</b><small>${esc(c.name)} · ${rd[c.id] ? '읽음' : '안 읽음'}</small></button>`; }).join('')
       : '<p class="muted-w">수강 중인 과목이 없어요. 우리 단과대 e-class나 시간표에서 수강 신청부터 해 주세요.</p>'}</div>`;
   b.querySelector('[data-x]').onclick = () => openLibrary(ctx);
@@ -173,7 +173,7 @@ function readBook(ctx, c) {
     <button class="btn primary wide" data-done style="margin-top:14px">다 읽었어요</button>`;
   b.querySelector('[data-x]').onclick = () => openShelf(ctx);
   b.querySelector('[data-done]').onclick = async () => {
-    try { await ctx.api.updateProfile(ctx.me().uid, { [`read.${c.id}`]: true }); ctx.toast('책을 다 읽었어요. 이제 e-class에서 시험을 볼 수 있어요'); } catch (e) { ctx.toast(e.message); }
+    try { await ctx.api.updateProfile(ctx.me().uid, { [`read.${c.id}`]: true }); ctx.toast('책을 다 읽었어요. 시험은 시험 날부터 e-class에서 봐요'); } catch (e) { ctx.toast(e.message); }
     openShelf(ctx);
   };
 }
@@ -599,26 +599,29 @@ function listPage(ctx, title, back, html) {
 }
 export function openOffice(ctx) {
   const pf = ctx.profile(), g = pf.grades || {};
-  const maxYear = ctx.settings().maxYear;
-  const pr = progress(pf, maxYear);
+  const pr = progress(pf);
   const admin = pf.role === 'admin';
   const users = ctx.users();
   const b = listPage(ctx, '학사 사무실', () => openMainHall(ctx), `
     <div class="card-w"><b>${esc(dn(pf))}</b> · ${collegeOf(pf)?.name || '전공 미정'} ${yearLabel(pr)} · Lv.${levelOf(pf)}<br>평점 <b>${pr.gpa.toFixed(2)}</b> / 4.5 · 이수 ${pr.credits}학점
-      <div class="bar" style="margin-top:8px"><i style="width:${pr.semDone / SEMS * 100}%"></i></div></div>
-    ${yearGate(pr, maxYear)}
+      <div class="bar" style="margin-top:8px"><i style="width:${pr.yearDone / YEARS * 100}%"></i></div></div>
+    ${yearGate(pr)}
     <h3 class="ed-h">성적표</h3>
-    ${[...Array(SEMS)].map((_, i) => i + 1).map(s => { const cs = ALL_COURSES.filter(c => c.sem === s && g[c.id] !== undefined); if (!cs.length) return '';
-      return `<div class="yr-row"><div class="row"><span>${Math.ceil(s / 2)}학년 ${s % 2 ? 1 : 2}학기</span><span class="muted-w">평점 ${semGpa(pf, s).toFixed(2)}</span></div>${cs.map(c => `<div class="row gr-row"><span>${esc(c.name)} <small>${c.credit}학점</small></span><span class="row" style="gap:8px"><b>${letter(g[c.id])}</b>${g[c.id] < 3.5 && !pr.graduated ? `<button class="btn small" data-re="${c.id}">재수강 ⚡2</button>` : ''}</span></div>`).join('')}</div>`; }).join('') || '<p class="muted-w">아직 받은 성적이 없어요.</p>'}
-    ${admin ? `<h3 class="ed-h">관리자 · 학년 열기</h3>
-      <p class="muted-w">게임 기간에 맞춰 다음 학년을 열어 주세요. 열린 학년까지만 진행할 수 있어요.</p>
-      <div class="ed-choices">${[1, 2, 3, 4].map(y => `<button class="opt-chip ${maxYear === y ? 'on' : ''}" data-y="${y}">${y}학년까지</button>`).join('')}</div>
+    ${[...Array(YEARS)].map((_, i) => i + 1).map(y => { const cs = ALL_COURSES.filter(c => c.year === y && g[c.id] !== undefined); if (!cs.length) return '';
+      return `<div class="yr-row"><div class="row"><span>${y}학년</span><span class="muted-w">평점 ${yearGpa(pf, y).toFixed(2)}</span></div>${cs.map(c => `<div class="row gr-row"><span>${esc(c.name)} <small>${c.credit}학점</small></span><span class="row" style="gap:8px"><b>${letter(g[c.id])}</b>${g[c.id] < 3.5 && !pr.graduated ? `<button class="btn small" data-re="${c.id}">재수강 ⚡2</button>` : ''}</span></div>`).join('')}</div>`; }).join('') || '<p class="muted-w">아직 받은 성적이 없어요.</p>'}
+    ${admin ? `<h3 class="ed-h">관리자 · 시험 날짜</h3>
+      <p class="muted-w">그날 0시부터 그 학년 시험을 볼 수 있어요. 학사일정 간판의 날짜도 같이 바뀌어요.</p>
+      <div class="exam-days">${[1, 2, 3, 4].map(y => `<label>${y}학년 시험<input class="input" type="date" data-y="${y}" value="${esc(examDay(ctx.settings(), y))}"></label>`).join('')}</div>
+      <button class="btn primary wide" data-days>날짜 저장하기</button>
       <h3 class="ed-h">친구들 학년</h3>
-      <div class="assign">${users.map(u => { const p = progress(u, maxYear); return `<div class="assign-row"><span>${esc(dn(u))}</span><span class="muted-w">${collegeOf(u)?.name || '전공 미정'} · ${yearLabel(p)} · ${p.gpa.toFixed(2)}</span></div>`; }).join('')}</div>` : ''}`);
+      <div class="assign">${users.map(u => { const p = progress(u); return `<div class="assign-row"><span>${esc(dn(u))}</span><span class="muted-w">${collegeOf(u)?.name || '전공 미정'} · ${yearLabel(p)} · ${p.gpa.toFixed(2)}</span></div>`; }).join('')}</div>` : ''}`);
   b.querySelectorAll('[data-re]').forEach(el => el.onclick = () => takeExam(ctx, courseById(el.dataset.re), () => openOffice(ctx), true));
-  b.querySelectorAll('[data-y]').forEach(el => el.onclick = async () => {
-    try { await ctx.api.setSettings({ maxYear: +el.dataset.y }); ctx.toast(`${el.dataset.y}학년까지 열었어요`); setTimeout(() => openOffice(ctx), 200); } catch (e) { ctx.toast(e.message); }
-  });
+  const save = b.querySelector('[data-days]');
+  if (save) save.onclick = async () => {
+    const days = [...b.querySelectorAll('[data-y]')].map(el => el.value);
+    if (days.some((d, i) => !d || d < days[i - 1])) return ctx.toast('날짜를 모두 적고, 학년 순서대로 넣어 주세요');
+    try { await ctx.api.setSettings({ exams: Object.fromEntries(days.map((d, i) => [i + 1, d])) }); ctx.toast('시험 날짜를 저장했어요'); setTimeout(() => openOffice(ctx), 200); } catch (e) { ctx.toast(e.message); }
+  };
 }
 
 /* ---------- 도서관 낙서 노트 ---------- */

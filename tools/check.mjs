@@ -20,7 +20,7 @@ const url = `http://localhost:${server.address().port}/`;
 
 // 시험용 학생(관리자): 공대생, 옆방 친구 한 명, 예전에 산 칭호, 괴담은 안 나오게
 const base = { coins: 99999, v2: true, semDone: 0, grades: {}, courses: {}, title: 't_ace', avatar: { skin: 1 }, ghost: { next: 9e15 } };
-const demo = { accounts: {}, posts: [], notices: [], session: 'u1', users: {
+const demo = { accounts: {}, posts: [], notices: [], session: 'u1', settings: { exams: { 1: '2020-01-01' } }, users: {
   u1: { ...base, id: 'tester', role: 'admin', major: 'eng', inventory: { hint: 2, double: 1 }, owned: ['t_ace', 'room2'], dorm: { floor: 1, room: 1, bed: 0 } },
   u2: { ...base, id: 'friend', major: 'art', inventory: {}, owned: [], dorm: { floor: 1, room: 1, bed: 1 } } } };
 
@@ -70,6 +70,7 @@ try {
   await tap('[data-book]'); await tap('.book'); await tap('[data-done]'); await eclass(); await tap('[data-exam]');
   if (!(await page.innerText('#fullBody')).includes('시험')) bad('시험이 안 열림');
   await page.evaluate(() => { document.querySelector('#full').hidden = true; });
+  where = '학사일정 간판'; await home(); await tap('.map-sign'); if (await page.$$eval('.sch li', l => l.length) !== 4) bad('4개 학년이 안 보임');
   for (const t of await page.$$eval('.tabbar button', l => l.map(e => e.dataset.tab))) {
     where = `탭 ${t}`; await home(); await tap(`.tabbar [data-tab=${t}]`);
     if (t === 'me') { const txt = await page.innerText('#meBody'); if (!txt.includes('과탑')) bad('예전에 산 칭호가 안 보임'); await tap('#bag'); }

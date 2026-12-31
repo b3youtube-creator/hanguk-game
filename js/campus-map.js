@@ -71,15 +71,21 @@ const fountain = (x, y) => `<ellipse cx="${x}" cy="${y}" rx="31" ry="17" fill="#
 // 걸어 다니는 사람. dx·dy만큼 갔다가 돌아옴
 const person = ([x, y, c, dx, dy, t], i) => `<g class="walker" style="--dx:${dx}px;--dy:${dy}px;animation-duration:${t}s;animation-delay:-${i * 5}s"><ellipse cx="${x}" cy="${y}" rx="6" ry="2.2" fill="#00000022"/><path d="M${x - 2} ${y - 7}v6.5M${x + 2} ${y - 7}v6.5" stroke="#2a2f3d" stroke-width="2.6"/><rect x="${x - 5}" y="${y - 18}" width="10" height="12" rx="3.5" fill="${c}"/><circle cx="${x}" cy="${y - 23}" r="5.2" fill="#efc9a4"/><path d="M${x - 5.2} ${y - 23}a5.2 5.2 0 0 1 10.4 0q-5-3-10.4 0z" fill="#4a352a"/></g>`;
 
+// 학사일정 간판 (단과대 페이지 가운데 길). x: 가운데, y: 기둥 아래
+const SIGN = { x: 195, y: 396, w: 92, h: 34 };
+const signboard = ({ x, y, w, h }) => `<ellipse cx="${x}" cy="${y}" rx="${w / 2}" ry="5" fill="#00000020"/><path d="M${x - 32} ${y}v-24M${x + 32} ${y}v-24" stroke="#7a5a42" stroke-width="5"/>
+  <rect x="${x - w / 2}" y="${y - 18 - h}" width="${w}" height="${h}" rx="5" fill="#2f5d4a" stroke="#9a7350" stroke-width="4"/><text x="${x}" y="${y - 12 - h / 2}" text-anchor="middle" font-size="17" font-weight="800" fill="#fff">학사일정</text>`;
+export const signStyle = `left:${(SIGN.x - SIGN.w / 2 - 4) / MAP_W * 100}%;width:${(SIGN.w + 8) / MAP_W * 100}%;top:${(SIGN.y - SIGN.h - 24 - MAP_Y) / MAP_H * 100}%;height:${(SIGN.h + 28) / MAP_H * 100}%`;
+
 const PATH = '#efe6d6';
 // 세로로 긴 화면에서만 보이는 아래쪽 나무
 const BELOW = [[40, 724], [100, 740], [290, 740], [350, 724], [66, 782, 1.1], [324, 782, 1.1]];
 const SCENES = [
   { // 단과대
     paths: `<path d="M160 290h70v1200h-70z" fill="${PATH}"/><path d="M0 318h390v24H0z" fill="${PATH}"/><path d="M60 456h270v20H60zM60 608h270v20H60z" fill="${PATH}"/>`,
-    fountain: [195, 470], trees: [[24, 300], [66, 288, .9], [104, 306], [288, 306], [326, 288, .9], [368, 300], [148, 398], [242, 398], [12, 492], [378, 492], [148, 548], [242, 548], [20, 664, 1.1], [66, 676], [112, 666, .9], [280, 666, .9], [326, 676], [372, 664, 1.1], ...BELOW],
+    sign: SIGN, fountain: [195, 470], trees: [[24, 300], [66, 288, .9], [104, 306], [288, 306], [326, 288, .9], [368, 300], [148, 398], [242, 398], [12, 492], [378, 492], [148, 548], [242, 548], [20, 664, 1.1], [66, 676], [112, 666, .9], [280, 666, .9], [326, 676], [372, 664, 1.1], ...BELOW],
     lamps: [[154, 372], [236, 372], [154, 520], [236, 520], [154, 660], [236, 660]], bushes: [[126, 352, '#e58fb0'], [248, 352, '#e58fb0']],
-    people: [[178, 380, '#3a6ee8', 0, 60, 16], [212, 640, '#d9634c', 0, -90, 20], [70, 334, '#7a58b8', 90, 0, 18], [320, 334, '#3f9a72', -70, 0, 17], [184, 560, '#e6a840', 0, 80, 19]],
+    people: [[178, 510, '#3a6ee8', 0, 50, 16], [212, 640, '#d9634c', 0, -90, 20], [70, 334, '#7a58b8', 90, 0, 18], [320, 334, '#3f9a72', -70, 0, 17], [184, 560, '#e6a840', 0, 80, 19]],
   },
   { // 캠퍼스
     paths: `<path d="M160 286h70v310h-70z" fill="${PATH}"/><path d="M0 306h390v22H0z" fill="${PATH}"/><path d="M60 428h270v18H60zM60 558h270v18H60z" fill="${PATH}"/>`,
@@ -93,7 +99,7 @@ const SCENES = [
 export function mapSVG(page, ids) {
   const s = SCENES[page], list = ids.map(id => BUILDINGS[id]).sort((a, b) => a.y - b.y), made = list.map(b => b.h ? building(b) : [field(b), '']);
   // 뒤에 있는 것부터 그려야 앞의 것이 가림
-  const things = [...list.map((b, i) => [b.h ? b.y - b.hw / 4 : b.y - 80, made[i][0]]), ...s.trees.map(t => [t[1], tree(t)]), ...s.lamps.map(l => [l[1], lamp(l)]), [s.fountain[1] + 10, fountain(...s.fountain)]].sort((a, b) => a[0] - b[0]);
+  const things = [...list.map((b, i) => [b.h ? b.y - b.hw / 4 : b.y - 80, made[i][0]]), ...s.trees.map(t => [t[1], tree(t)]), ...s.lamps.map(l => [l[1], lamp(l)]), [s.fountain[1] + 10, fountain(...s.fountain)], ...(s.sign ? [[s.sign.y, signboard(s.sign)]] : [])].sort((a, b) => a[0] - b[0]);
   return `<svg class="map-svg" viewBox="0 ${MAP_Y} ${MAP_W} ${MAP_H}" preserveAspectRatio="xMidYMin meet" aria-hidden="true">
     <g class="clouds" fill="#fff" opacity=".75" transform="translate(0 46)"><path d="M40 92a11 11 0 0 1 20-7 14 14 0 0 1 26 4 9 9 0 0 1 2 18H44a8 8 0 0 1-4-15z"/><path d="M296 128a9 9 0 0 1 17-5 11 11 0 0 1 21 4 7 7 0 0 1 1 14h-36a7 7 0 0 1-3-13z"/></g>
     <path d="M0 210Q60 128 140 180T290 160T390 196V260H0z" fill="#8fbf9a"/><path d="M0 226Q90 176 200 214T390 206V270H0z" fill="#a5cf97"/>
