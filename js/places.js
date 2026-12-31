@@ -23,6 +23,39 @@ function drawActor(g, a, x, y, sc) {
   g.fillStyle = a.me ? '#1f3a8a' : 'rgba(20,25,43,.72)'; g.beginPath(); g.roundRect(x - tw / 2, ty - 15, tw, 19, 9); g.fill();
   g.fillStyle = '#fff'; g.fillText(a.label, x, ty - 1);
 }
+// 한 손가락: 끌어서 이동, 두 손가락: 벌리고 오므려서 확대·축소 (마우스 휠도). cam: {x, y, z, min, max}. 손을 대고 있는지 알려 주는 함수를 돌려줌
+function panZoom(cv, cam, clamp) {
+  cv.style.touchAction = 'none';
+  const pts = new Map();
+  let drag = null, pinch = null;
+  const zoomAt = (z, sx, sy) => {
+    z = Math.min(cam.max, Math.max(cam.min, z));
+    const wx = (cam.x + sx) / cam.z, wy = (cam.y + sy) / cam.z;
+    cam.z = z; cam.x = wx * z - sx; cam.y = wy * z - sy; clamp();
+  };
+  const local = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  cv.addEventListener('pointerdown', e => {
+    cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, local(e));
+    if (pts.size === 1) { const [x, y] = local(e); drag = { x, y, cx: cam.x, cy: cam.y }; pinch = null; }
+    else if (pts.size === 2) { const [a, b2] = [...pts.values()]; pinch = { d: Math.hypot(a[0] - b2[0], a[1] - b2[1]), z: cam.z }; drag = null; }
+  });
+  cv.addEventListener('pointermove', e => {
+    if (!pts.has(e.pointerId)) return;
+    pts.set(e.pointerId, local(e));
+    if (pinch && pts.size >= 2) {
+      const [a, b2] = [...pts.values()], d = Math.hypot(a[0] - b2[0], a[1] - b2[1]);
+      zoomAt(pinch.z * d / Math.max(1, pinch.d), (a[0] + b2[0]) / 2, (a[1] + b2[1]) / 2);
+    } else if (drag) { const [x, y] = local(e); cam.x = drag.cx - (x - drag.x); cam.y = drag.cy - (y - drag.y); clamp(); }
+  });
+  const up = e => {
+    pts.delete(e.pointerId);
+    if (pts.size === 1) { const [x, y] = [...pts.values()][0]; drag = { x, y, cx: cam.x, cy: cam.y }; pinch = null; }
+    if (!pts.size) { drag = null; pinch = null; }
+  };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  cv.addEventListener('wheel', e => { e.preventDefault(); const [x, y] = local(e); zoomAt(cam.z * Math.exp(-e.deltaY * .0015), x, y); }, { passive: false });
+  return () => pts.size > 0;
+}
 export function scene(ctx, { title, sub, paint, spots, actors = [], back, bg, bar, world, tick }) {
   // world: 손가락으로 끌어서 둘러보는 넓은 그림 {w, h, focus:{x,y}}. paint·actors 좌표는 world 단위
   // spots의 who: 이름표 위에 적을 사람 이름들 (기숙사 복도)
@@ -75,38 +108,7 @@ export function scene(ctx, { title, sub, paint, spots, actors = [], back, bg, ba
     raf = requestAnimationFrame(loop);
   };
   raf = requestAnimationFrame(loop);
-  if (world) {
-    // 한 손가락: 끌어서 이동, 두 손가락: 벌리고 오므려서 확대·축소 (마우스 휠도)
-    cv.style.touchAction = 'none';
-    const pts = new Map();
-    let drag = null, pinch = null;
-    const zoomAt = (z, sx, sy) => {
-      z = Math.min(cam.max, Math.max(cam.min, z));
-      const wx = (cam.x + sx) / cam.z, wy = (cam.y + sy) / cam.z;
-      cam.z = z; cam.x = wx * z - sx; cam.y = wy * z - sy; clampCam();
-    };
-    const local = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
-    cv.addEventListener('pointerdown', e => {
-      cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, local(e));
-      if (pts.size === 1) { const [x, y] = local(e); drag = { x, y, cx: cam.x, cy: cam.y }; pinch = null; }
-      else if (pts.size === 2) { const [a, b2] = [...pts.values()]; pinch = { d: Math.hypot(a[0] - b2[0], a[1] - b2[1]), z: cam.z }; drag = null; }
-    });
-    cv.addEventListener('pointermove', e => {
-      if (!pts.has(e.pointerId)) return;
-      pts.set(e.pointerId, local(e));
-      if (pinch && pts.size >= 2) {
-        const [a, b2] = [...pts.values()], d = Math.hypot(a[0] - b2[0], a[1] - b2[1]);
-        zoomAt(pinch.z * d / Math.max(1, pinch.d), (a[0] + b2[0]) / 2, (a[1] + b2[1]) / 2);
-      } else if (drag) { const [x, y] = local(e); cam.x = drag.cx - (x - drag.x); cam.y = drag.cy - (y - drag.y); clampCam(); }
-    });
-    const up = e => {
-      pts.delete(e.pointerId);
-      if (pts.size === 1) { const [x, y] = [...pts.values()][0]; drag = { x, y, cx: cam.x, cy: cam.y }; pinch = null; }
-      if (!pts.size) { drag = null; pinch = null; }
-    };
-    cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
-    cv.addEventListener('wheel', e => { e.preventDefault(); const [x, y] = local(e); zoomAt(cam.z * Math.exp(-e.deltaY * .0015), x, y); }, { passive: false });
-  }
+  if (world) panZoom(cv, cam, clampCam);
   const close = () => { cancelAnimationFrame(raf); ro.disconnect(); b.classList.remove('scene-wrap'); };
   b.querySelector('[data-back]').onclick = () => { close(); back ? back() : ctx.closeFull(); };
   b.querySelectorAll('[data-bar]').forEach(el => el.onclick = () => { close(); bar[+el.dataset.bar].go(); });
@@ -304,8 +306,8 @@ function paintZone(g, zx, zy, zw, zh, u, t, o = {}) {
 // 기숙사 구조. rooms: 개인 방 [x, y, w, h, 문 위치('bottom' 아래 벽 / 'wall' 방 안쪽 벽)], living: 거실
 const DOOR = [.42, .6];
 const LAYOUT = {
-  4: { w: 720, h: 980, living: [0, 320, 720, 340], rooms: [[0, 0, 360, 320, 'bottom'], [360, 0, 360, 320, 'bottom'], [0, 660, 360, 320, 'wall'], [360, 660, 360, 320, 'wall']] },
-  2: { w: 840, h: 700, living: [0, 380, 840, 320], rooms: [[0, 0, 420, 380, 'bottom'], [420, 0, 420, 380, 'bottom']] },
+  4: { w: 720, h: 820, living: [0, 320, 720, 180], rooms: [[0, 0, 360, 320, 'bottom'], [360, 0, 360, 320, 'bottom'], [0, 500, 360, 320, 'wall'], [360, 500, 360, 320, 'wall']] },
+  2: { w: 840, h: 570, living: [0, 380, 840, 190], rooms: [[0, 0, 420, 380, 'bottom'], [420, 0, 420, 380, 'bottom']] },
   1: { w: 760, h: 720, living: [0, 420, 760, 300], rooms: [[0, 0, 760, 420, 'bottom']] },
 };
 function paintLiving(g, L) {
@@ -313,7 +315,7 @@ function paintLiving(g, L) {
   const cx = x0 + w / 2, cy = y0 + lh * .62, K = 1.25;
   if (L !== LAYOUT[1]) { // 4인실·2인실 거실: 바닥 2번 + 소파 1번만 (단순하게)
     R(g, x0, y0, w, lh, '#c79f74'); fillTile(g, 'floor2', x0, y0, w, lh, TILE);
-    drawSpr(g, 'sofa1', cx, cy, K);
+    drawSpr(g, 'sofa1', cx, y0 + lh * .75, K);
   } else {
     R(g, x0, y0, w, lh, '#c79f74'); fillTile(g, 'floor3', x0, y0, w, lh, TILE);
     drawSpr(g, 'rug7', cx, cy + 85, K * .8);
@@ -405,16 +407,12 @@ function openSuite(ctx, { tier, title, sub, residents, back, reopen }) {
     back,
   });
 }
-// 하단 '기숙사' 탭 그림. 4인실·2인실은 내 방이 크게 보이고 룸메이트 방이 옆에 걸쳐 보이며, 끌어서 둘러봄. 1인실·방 배정 전에는 내 방만.
+// 하단 '기숙사' 탭 그림. 4인실·2인실은 내 방이 가운데 크게 보이고 나머지는 연하게 보이다가, 끌거나 확대·축소하면 또렷해짐. 1인실·방 배정 전에는 내 방만.
 // getUser: 나, getUsers: 모두. 멈추는 함수를 돌려줌
-const PEEK = 52; // 내 방 위아래로 살짝 보이는 높이(px)
 export function myRoomCanvas(cv, getUser, getUsers) {
-  const g = cv.getContext('2d'); let raf = 0, last = performance.now(), key = '', cam = null, drag = null, size0 = '';
+  const g = cv.getContext('2d'); let raf = 0, last = performance.now(), key = '', dim = 1, clamp = () => {}, touching = null;
   const actors = new Map(); // uid → 걸어 다니는 사람
-  cv.style.touchAction = 'none';
-  cv.onpointerdown = e => { if (cam && !drag && key.endsWith('true')) { cv.setPointerCapture(e.pointerId); drag = { id: e.pointerId, x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y }; } };
-  cv.onpointermove = e => { if (drag?.id === e.pointerId) { cam.x = drag.cx - (e.clientX - drag.x); cam.y = drag.cy - (e.clientY - drag.y); } };
-  cv.onpointerup = cv.onpointercancel = e => { if (drag?.id === e.pointerId) drag = null; };
+  const cam = { x: 0, y: 0, z: 1, min: 1, max: 1 }, home = { x: 0, y: 0, z: 1 };
   const loop = now => {
     if (!cv.isConnected) return;
     raf = requestAnimationFrame(loop);
@@ -423,29 +421,33 @@ export function myRoomCanvas(cv, getUser, getUsers) {
     const dt = Math.min(.05, (now - last) / 1000), t = now / 1000; last = now;
     const u = getUser(), my = u.uid, tier = tierOf(u), L = LAYOUT[tier], share = !!u.dorm && tier > 1, mine = share && L.rooms[u.dorm.bed] ? u.dorm.bed : 0;
     const people = L.rooms.map((_, i) => i === mine ? u : share ? getUsers().find(x => x.uid !== my && x.dorm && x.dorm.floor === u.dorm.floor && x.dorm.room === u.dorm.room && x.dorm.bed === i) : null);
-    const [rx, ry, zw, zh] = L.rooms[mine], z = share ? Math.min(W * .78 / zw, (H - 2 * PEEK) / zh) : Math.min(W / zw, H / zh);
-    const k = `${tier}-${mine}-${share}`; if (k !== key) { key = k; actors.clear(); cam = null; }
-    if (size0 !== `${W}x${H}`) { size0 = `${W}x${H}`; cam = null; }
-    if (!cam) { cam = { x: (rx + zw / 2) * z - W / 2, y: (ry + zh / 2) * z - H / 2 }; drag = null; } // 처음엔 내 방이 가운데
-    if (share) { // 끌 수 있는 범위: 방(과 거실)이 가운데 올 때까지. 집 바깥은 빈 여백
-      const c = [...L.rooms, L.living].map(([x, y, w, h]) => [x + w / 2, y + h / 2]), fit = (v, i, half) => Math.max(Math.min(...c.map(p => p[i])) * z - half, Math.min(Math.max(...c.map(p => p[i])) * z - half, v));
-      cam.x = fit(cam.x, 0, W / 2); cam.y = fit(cam.y, 1, H / 2);
+    const [rx, ry, zw, zh] = L.rooms[mine];
+    const k = `${tier}-${mine}-${share}-${W}x${H}`;
+    if (k !== key) { // 처음엔 내 방이 가운데
+      key = k; actors.clear(); dim = 1;
+      const z = Math.min(W * (share ? .9 : 1) / zw, H / zh);
+      Object.assign(home, { x: (rx + zw / 2) * z - W / 2, y: (ry + zh / 2) * z - H / 2, z });
+      Object.assign(cam, home, { min: share ? Math.min(z, W / L.w, H / L.h) : z, max: share ? z * 1.8 : z });
+      // 끌 수 있는 범위: 방(과 거실)이 가운데 올 때까지. 축소할수록 좁아져서 다 줄이면 집 전체가 가운데
+      const c = [...L.rooms, L.living].map(([x, y, w, h]) => [x + w / 2, y + h / 2]), mid = [L.w / 2, L.h / 2];
+      const fit = (v, i, half) => { const f = Math.min(1, (cam.z - cam.min) / (home.z - cam.min || 1)), at = p => (mid[i] + (p - mid[i]) * f) * cam.z - half; return Math.max(at(Math.min(...c.map(p => p[i]))), Math.min(at(Math.max(...c.map(p => p[i]))), v)); };
+      clamp = share ? () => { cam.x = fit(cam.x, 0, W / 2); cam.y = fit(cam.y, 1, H / 2); } : () => Object.assign(cam, home);
     }
     people.forEach((p, i) => { if (!p || lying(p)) return; const a = actors.get(p.uid); if (!a || a.home !== i) { const n = roomActor(L, p, i, my); n.stay = i === mine; if (!share) n.label = ''; actors.set(p.uid, n); } else { a.av = normalize(p.avatar); if (share) a.label = dn(p); } });
     for (const id of actors.keys()) if (!people.some(p => p && p.uid === id && !lying(p))) actors.delete(id);
     g.setTransform(d, 0, 0, d, 0, 0); g.imageSmoothingEnabled = false; g.fillStyle = '#e2ebfd'; g.fillRect(0, 0, W, H);
-    const vh = Math.round(zh * z) + 2 * PEEK, vy = Math.round((H - vh) / 2); // 내 방 높이만큼만 보여 주고 위아래는 살짝만
-    if (share) { g.beginPath(); g.rect(0, vy, W, vh); g.clip(); }
-    g.translate(-Math.round(cam.x), -Math.round(cam.y)); g.scale(z, z);
+    g.translate(-Math.round(cam.x), -Math.round(cam.y)); g.scale(cam.z, cam.z);
     if (share) paintSuite(g, L, tier, people, my, t);
     else paintZone(g, rx, ry, zw, zh, u, t, { k: 1.25, tier, lying: lying(u) ? { av: normalize(u.avatar), label: dn(u), me: true } : null });
     const list = [...actors.values()]; list.forEach(a => a.step(dt));
     list.sort((a, b) => a.y - b.y).forEach(a => drawActor(g, a, a.x, a.y, a.sc));
-    if (share) { // 위아래 끝은 배경색으로 흐려짐
-      g.setTransform(d, 0, 0, d, 0, 0);
-      for (const [y0, y1] of [[vy, vy + PEEK], [vy + vh, vy + vh - PEEK]]) { const f = g.createLinearGradient(0, y0, 0, y1); f.addColorStop(0, '#e2ebfd'); f.addColorStop(1, '#e2ebfd00'); g.fillStyle = f; g.fillRect(0, Math.min(y0, y1) - 1, W, PEEK + 2); }
-    }
+    if (!share) return;
+    // 가만히 내 방을 보고 있으면 내 방 바깥을 연하게
+    const atHome = !touching() && Math.hypot(cam.x - home.x, cam.y - home.y) < 30 && Math.abs(cam.z / home.z - 1) < .06;
+    dim += ((atHome ? 1 : 0) - dim) * Math.min(1, dt * 8);
+    if (dim > .01) { g.fillStyle = `rgba(226,235,253,${.62 * dim})`; g.beginPath(); g.rect(-20, -20, L.w + 40, L.h + 40); g.rect(rx - 4, ry - 4, zw + 8, zh + 8); g.fill('evenodd'); }
   };
+  touching = panZoom(cv, cam, () => clamp());
   raf = requestAnimationFrame(loop);
   return () => cancelAnimationFrame(raf);
 }
@@ -495,14 +497,14 @@ export function decorate(ctx, reopen) {
   const render = () => {
     b.innerHTML = `
       <div class="deco-top"><div class="ghead"><span class="gtitle">내 방 꾸미기</span><button class="icon-btn" data-x aria-label="닫기">✕</button></div>
-        <button class="btn primary wide" data-move>🖐️ 가구 위치 옮기기</button></div>
+        <button class="btn primary wide" data-move>가구 위치 옮기기</button></div>
+      <p class="muted-w deco-tip">새 벽지·바닥·가구는 기숙사 지하 1층 복지동에서 살 수 있어요.</p>
       <h3 class="ed-h">벽지</h3><div class="deco-grid">${walls.map(x => pic(x, 'wall')).join('')}</div>
       <h3 class="ed-h">바닥</h3><div class="deco-grid">${floors.map(x => pic(x, 'floor')).join('')}</div>
       <h3 class="ed-h">침대</h3><div class="deco-grid">${beds.map(x => pic(x, 'bed')).join('')}</div>
       <h3 class="ed-h">책상</h3><div class="deco-grid">${desks.map(x => pic(x, 'desk')).join('')}</div>
       <h3 class="ed-h">소품 <small class="muted-w">벽 ${slotMax(tierOf(pf)).wall}개 · 바닥 ${slotMax(tierOf(pf)).floor}개 · 러그 1개 · 전구 1개</small></h3>
       ${decor.length ? `<div class="deco-grid">${decor.map(it => `<button class="${st.items.includes(it.id) ? 'on' : ''}" data-d="${it.id}">${sprHTML(it.sp, 44)}<span>${esc(it.name)}</span></button>`).join('')}</div>` : '<p class="muted-w">아직 소품이 없어요. 기숙사 복지동에서 사 보세요.</p>'}
-      <p class="muted-w">새 벽지·바닥·가구는 기숙사 지하 1층 복지동에서 살 수 있어요.</p>
       <div class="row ed-actions"><button class="btn primary wide" data-save>저장하기</button></div>`;
     b.querySelector('[data-x]').onclick = () => reopen();
     b.querySelectorAll('[data-k]').forEach(el => el.onclick = () => { st[el.dataset.k] = el.dataset.v; render(); });
