@@ -92,7 +92,7 @@ export const dayText = d => `${+d.slice(5, 7)}월 ${+d.slice(8)}일`;
 /* ---------- 성적 ---------- */
 const GRADES = [[95, 'A+', 4.5], [90, 'A0', 4], [85, 'B+', 3.5], [80, 'B0', 3], [75, 'C+', 2.5], [70, 'C0', 2], [65, 'D+', 1.5], [60, 'D0', 1], [0, 'F', 0]];
 export const letter = g => (GRADES.find(x => x[2] === g) || GRADES[8])[1];
-// 시험 5문제(문제당 14점) + 교재 10점(읽어야 시험을 볼 수 있음) + 출석 2번(10점씩) = 100점
+// 시험 5문제(문제당 14점) + 과제 10점(내야 시험을 볼 수 있음) + 출석 2번(10점씩) = 100점
 export const examPoints = (right, att = 0) => right * 14 + 10 + Math.min(2, att) * 10;
 export const gradeOf = pts => GRADES.find(x => pts >= x[0])[2];
 

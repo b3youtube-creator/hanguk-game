@@ -61,13 +61,15 @@ try {
       console.log(`  ${spots[i]} → ${await seen()}`);
     }
   }
-  // e-class: 신청 → 강의 → 교재 → 시험 버튼까지 이어지는지
+  // e-class: 신청 → 강의 → 교재 → 과제 → 시험 버튼까지 이어지는지
   where = 'e-class 수업'; const eclass = async () => { await home(); await tap('.mbox[data-place=eng]'); await tap('.scene-spot.ec-open'); await tap('.ec-menu [data-tab=my]'); };
   await eclass(); for (const t of ['home', 'cur', 'enroll']) await tap(`.ec-menu [data-tab=${t}]`); await tap('[data-enroll]'); await tap('.ec-menu [data-tab=my]'); await tap('[data-lec]');
   for (let i = 0; i < 4; i++) await tap('[data-next]');
-  if (!(await page.innerText('#fullBody')).includes('강의 1/2')) bad('강의를 들어도 출석이 안 오름');
-  if (await page.$('[data-exam]')) bad('교재를 안 읽었는데 시험 버튼이 있음');
-  await tap('[data-book]'); await tap('.book'); await tap('[data-done]'); await eclass(); await tap('[data-exam]');
+  if (!(await page.innerText('#fullBody')).includes('1/2')) bad('강의를 들어도 출석이 안 오름');
+  if (await page.$('[data-exam]')) bad('교재도 안 읽었는데 시험 버튼이 있음');
+  await tap('[data-hw]'); if (await page.$('#fullBody textarea')) bad('교재를 안 읽었는데 과제가 열림');
+  await tap('[data-book]'); await tap('[data-done]'); if (await page.$('[data-exam]')) bad('과제를 안 냈는데 시험 버튼이 있음');
+  await tap('[data-hw]'); await page.fill('#fullBody textarea', '기억에 남는 내용이 많았다.'); await tap('[data-send]'); await tap('[data-exam]');
   if (!(await page.innerText('#fullBody')).includes('시험')) bad('시험이 안 열림');
   await page.evaluate(() => { document.querySelector('#full').hidden = true; });
   // 시험을 다 보면 다음 학년으로 올라가는지, 학점이 모자란 채 4학년을 마쳐도 더 들을 수 있는지

@@ -12,7 +12,7 @@ import * as social from './social.js';
 import { advanceSummary, openAdvance } from './advance.js';
 import { OPTIONS, LABELS, PICK, normalize, randomAvatar, canvasFor, draw as drawAvatar, W as AW, H as AH } from './avatar.js';
 import { openFieldScene } from './field.js';
-import { openMainHall, openLibrary, openDorm, openOffice, openShelf, openNotebook, pickRoom, capOf, decorate, openRoom, myRoomCanvas } from './places.js';
+import { openMainHall, openLibrary, openDorm, openOffice, openShelf, readBook, openNotebook, pickRoom, capOf, decorate, openRoom, myRoomCanvas } from './places.js';
 import { sprHTML } from './furniture.js';
 import { ico, icoOr } from './icons.js';
 
@@ -74,7 +74,7 @@ const ctx = {
   openFull, closeFull, toast, act, giveTitle, sheet: openSheet, closeSheet, onSheetClose: f => { afterSheet = f; },
   settings: () => settings, users: () => users,
   openOffice: () => openOffice(ctx),
-  openShelf: () => openShelf(ctx), quiz: () => quizMenu(ctx, () => openLibrary(ctx)), openNotebook: () => openNotebook(ctx),
+  openShelf: () => openShelf(ctx), readBook: (c, back) => readBook(ctx, c, back), quiz: () => quizMenu(ctx, () => openLibrary(ctx)), openNotebook: () => openNotebook(ctx),
   field: () => openField(),
   missions: () => { closeSheet(); renderMission(); },
   notices: cb => hantime.notices(cb), openNotice: id => { closeFull(); setTab('community'); hantime.info(id); },

@@ -161,7 +161,8 @@ export function openShelf(ctx, tab = 'class') {
   bindShelfTabs(b, go);
   b.querySelectorAll('[data-c]').forEach(el => el.onclick = () => readBook(ctx, courseById(el.dataset.c)));
 }
-function readBook(ctx, c) {
+// back: 책을 덮으면 갈 곳 (서가에서는 서가, e-class에서는 e-class)
+export function readBook(ctx, c, back = () => openShelf(ctx)) {
   const bk = bookOf(c);
   const facts = courseFacts(c);
   const b = ctx.openFull();
@@ -171,10 +172,10 @@ function readBook(ctx, c) {
       ${facts.map(([q, o, a], i) => `<p><b>${i + 1}.</b> ${esc(q.replace(/\?$/, ''))} → <b>${esc(o[a])}</b></p>`).join('')}
       <p class="muted">시험은 여기 나온 내용에서만 나와요. 잘 기억해 두세요!</p></div>
     <button class="btn primary wide" data-done style="margin-top:14px">다 읽었어요</button>`;
-  b.querySelector('[data-x]').onclick = () => openShelf(ctx);
+  b.querySelector('[data-x]').onclick = back;
   b.querySelector('[data-done]').onclick = async () => {
-    try { await ctx.api.updateProfile(ctx.me().uid, { [`read.${c.id}`]: true }); ctx.toast('책을 다 읽었어요. 시험은 시험 날부터 e-class에서 봐요'); } catch (e) { ctx.toast(e.message); }
-    openShelf(ctx);
+    try { await ctx.api.updateProfile(ctx.me().uid, { [`read.${c.id}`]: true }); ctx.toast('책을 다 읽었어요. 이제 e-class에서 과제를 낼 수 있어요'); } catch (e) { ctx.toast(e.message); }
+    back();
   };
 }
 
