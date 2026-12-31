@@ -9,8 +9,8 @@ export const skyAt = h => h >= 19 || h < 4 ? 'night' : h < 7 || h >= 17 ? 'dusk'
 // 홈 지도: 좌우로 넘기는 페이지. 건물 모양과 자리는 campus-map.js
 // 기숙사는 아래 탭, 잔디밭은 운동장 안에서 감
 export const PAGES = [
-  { name: '단과대', places: ['hum', 'eng', 'pe', 'art', 'mus'] },
   { name: '캠퍼스', places: ['main', 'library', 'union', 'aud', 'museum', 'ground', 'gym', 'store'] },
+  { name: '단과대', places: ['hum', 'eng', 'pe', 'art', 'mus'], sign: true }, // sign: 학사일정 간판이 있는 페이지
 ];
 // 학사일정: 처음 날짜. 관리자가 본관 학사 사무실에서 바꾸면 그 날짜가 먼저 (study.js의 examDay, gradDays)
 // day: 그 학년 시험이 열리는 날, todo: 그 학년에 할 일(달력)
@@ -25,11 +25,11 @@ export const GRAD_DAYS = { from: '2027-01-25', to: '2027-01-31', party: '2027-02
 export const HOLIDAYS = [{ name: '신정', from: '2027-01-01', to: '2027-01-01' }, { name: '설 연휴', from: '2027-02-06', to: '2027-02-09' }];
 export const PLACES = [
   // 단과대 (id는 study.js의 COLLEGES와 같음)
-  { id: 'hum',     name: '인문대',   icon: '📚', desc: 'e-class, 커리큘럼, 교수 면담, 논문, 졸업 심사' },
-  { id: 'eng',     name: '공대',     icon: '⚙️', desc: 'e-class, 커리큘럼, 교수 면담, 논문, 졸업 심사' },
-  { id: 'pe',      name: '체대',     icon: '🏅', desc: 'e-class, 커리큘럼, 교수 면담, 논문, 졸업 심사' },
-  { id: 'art',     name: '미대',     icon: '🎨', desc: 'e-class, 커리큘럼, 교수 면담, 논문, 졸업 심사' },
-  { id: 'mus',     name: '음대',     icon: '🎼', desc: 'e-class, 커리큘럼, 교수 면담, 논문, 졸업 심사' },
+  { id: 'hum',     name: '인문대',   icon: '📚', desc: '수업 듣기, 커리큘럼, 교수 면담, 논문, 졸업 심사' },
+  { id: 'eng',     name: '공대',     icon: '⚙️', desc: '수업 듣기, 커리큘럼, 교수 면담, 논문, 졸업 심사' },
+  { id: 'pe',      name: '체대',     icon: '🏅', desc: '수업 듣기, 커리큘럼, 교수 면담, 논문, 졸업 심사' },
+  { id: 'art',     name: '미대',     icon: '🎨', desc: '수업 듣기, 커리큘럼, 교수 면담, 논문, 졸업 심사' },
+  { id: 'mus',     name: '음대',     icon: '🎼', desc: '수업 듣기, 커리큘럼, 교수 면담, 논문, 졸업 심사' },
   { id: 'main',    name: '본관',     icon: '🏛️', desc: '학사 사무실, 장학금' },
   { id: 'union',   name: '학생회관', icon: '🎪', desc: '1층 동아리방·오락실, 2층 취업센터' },
   { id: 'aud',     name: '대강당',   icon: '🎤', desc: '캠퍼스 이야기(조별과제, MT)' },

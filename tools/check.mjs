@@ -62,7 +62,17 @@ try {
     }
   }
   // e-class: 신청 → 강의 → 교재 → 과제 → 시험 버튼까지 이어지는지
-  where = 'e-class 수업'; const eclass = async () => { await home(); await tap('.mbox[data-place=eng]'); await tap('.scene-spot.ec-open'); await tap('.ec-menu [data-tab=my]'); };
+  // 수업 듣기: 받아쓰기를 끝까지 하면 보상을 받는지, 과자 먹기가 열리는지, 단과대에 e-class 메뉴가 없는지
+  where = '수업 듣기'; const me = () => page.evaluate(() => JSON.parse(localStorage['hanguk-demo-v1']).users.u1), before = await me();
+  const lesson = async i => { await home(); await tap('.mbox[data-place=eng]'); await tap('.scene-spot.spot-main'); await tap('[data-g]', i); };
+  await lesson(1);
+  for (let i = 0; i < 3; i++) await page.evaluate(async () => { const el = document.querySelector('.cls-in'), t = document.querySelector('[data-line]').innerText; for (let k = 1; k <= t.length; k++) { el.value = t.slice(0, k); el.dispatchEvent(new Event('input')); await new Promise(r => setTimeout(r, 30)); } });
+  await page.waitForTimeout(150); const after = await me();
+  if (!await page.$('.result') || after.coins !== before.coins + 300 || !(after.best?.cls_type > 200)) bad('받아쓰기를 끝내도 보상이나 기록이 없음');
+  await lesson(0); if (!await page.$('.gym-play canvas')) bad('과자 먹기가 안 열림'); await tap('[data-x]');
+  await tap('.scene-spot.spot-sub'); if (await page.$('.ec-menu') || !(await page.innerText('#fullBody')).includes('4학년')) bad('커리큘럼만 보여야 함'); await tap('[data-x]');
+  if (!await page.$('.scene-spot.spot-main')) bad('커리큘럼을 닫아도 단과대로 안 돌아감');
+  where = 'e-class 수업'; const eclass = async () => { await home(); await tap('.tabbar [data-tab=phone]'); await tap('.ph-apps [data-app=eclass]'); await tap('.ec-menu [data-tab=my]'); };
   await eclass(); for (const t of ['home', 'cur', 'enroll']) await tap(`.ec-menu [data-tab=${t}]`); await tap('[data-enroll]'); await tap('.ec-menu [data-tab=my]'); await tap('[data-lec]');
   for (let i = 0; i < 4; i++) await tap('[data-next]');
   if (!(await page.innerText('#fullBody')).includes('1/2')) bad('강의를 들어도 출석이 안 오름');
