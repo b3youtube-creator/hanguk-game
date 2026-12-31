@@ -1,6 +1,7 @@
 // 새 기획의 건물·활동: 알바, 스터디, 동아리, 괴담, 박물관, 취업센터 등
 import { scene, openLibrary } from './places.js';
-import { openEclass } from './eclass.js';
+import { openCurriculum } from './eclass.js';
+import { classMenu } from './class-games.js';
 import { normalize } from './avatar.js';
 import { drawSpr, fillTile } from './furniture.js';
 import { ITEMS, PAGES } from './data.js';
@@ -134,7 +135,7 @@ export function openStore(ctx) {
   });
 }
 
-/* ---------- 단과대: e-class · 커리큘럼 · 교수 면담 · 논문 · 졸업 심사 ---------- */
+/* ---------- 단과대: 수업 듣기 · 커리큘럼 · 교수 면담 · 논문 · 졸업 심사 ---------- */
 const COLLEGE_ROOM = { // 벽, 바닥
   hum: ['wall3', 'floor3'], eng: ['wall12', 'floor5'], pe: ['wall5', 'floor5'], art: ['wall8', 'floor3'], mus: ['wall10', 'floor3'],
 };
@@ -143,12 +144,13 @@ export const collegeLocked = (p, id) => COLLEGES.some(c => c.id === id) && p?.ma
 export function openCollege(ctx, id) {
   const col = COLLEGES.find(c => c.id === id), [wall, floor] = COLLEGE_ROOM[id];
   if (collegeLocked(ctx.profile(), id)) return ctx.toast(`${col.name} 학생만 들어갈 수 있어요.`);
-  room(ctx, {
+  const back = () => openCollege(ctx, id);
+  const view = room(ctx, {
     title: col.name, sub: '우리 단과대예요', wall, floor,
     props: [['shelf12', 14, 42, 1.1], ['shelf13', 34, 42, 1.1], ['desk1', 66, 46, 1.3], ['desk2', 86, 46, 1.3], ['table17', 32, 68, 1.1], ['desk11', 76, 74, 1.1], ['prop28', 92, 88, .9]],
     spots: [
-      { ...sp('e-class', 14, 20, 72, 12, () => openEclass(ctx), false), cls: 'ec-open' },
-      { ...sp('우리학과 커리큘럼', 26, 33, 48, 8, () => openEclass(ctx, 'cur'), false), cls: 'ec-small' },
+      { ...sp('수업 듣기', 14, 20, 72, 12, () => classMenu(ctx, back, () => view.close())), cls: 'spot-main' },
+      { ...sp('우리학과 커리큘럼', 26, 33, 48, 8, () => openCurriculum(ctx, back), false), cls: 'spot-sub' },
       sp('교수 면담', 6, 52, 40, 12, () => professor(ctx)),
       sp('논문 쓰기', 54, 52, 40, 12, () => thesis(ctx), false),
       sp('졸업 심사', 28, 72, 44, 10, () => graduation(ctx)),

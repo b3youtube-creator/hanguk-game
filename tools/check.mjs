@@ -62,7 +62,17 @@ try {
     }
   }
   // e-class: 신청 → 강의 → 교재 → 과제 → 시험 버튼까지 이어지는지
-  where = 'e-class 수업'; const eclass = async () => { await home(); await tap('.mbox[data-place=eng]'); await tap('.scene-spot.ec-open'); await tap('.ec-menu [data-tab=my]'); };
+  // 수업 듣기: 받아쓰기를 끝까지 하면 보상을 받는지, 과자 먹기가 열리는지, 단과대에 e-class 메뉴가 없는지
+  where = '수업 듣기'; const me = () => page.evaluate(() => JSON.parse(localStorage['hanguk-demo-v1']).users.u1), before = await me();
+  const lesson = async i => { await home(); await tap('.mbox[data-place=eng]'); await tap('.scene-spot.spot-main'); await tap('[data-g]', i); };
+  await lesson(1);
+  for (let i = 0; i < 3; i++) await page.evaluate(async () => { const el = document.querySelector('.cls-in'), t = document.querySelector('[data-line]').innerText; for (let k = 1; k <= t.length; k++) { el.value = t.slice(0, k); el.dispatchEvent(new Event('input')); await new Promise(r => setTimeout(r, 30)); } });
+  await page.waitForTimeout(150); const after = await me();
+  if (!await page.$('.result') || after.coins !== before.coins + 300 || !(after.best?.cls_type > 200)) bad('받아쓰기를 끝내도 보상이나 기록이 없음');
+  await lesson(0); if (!await page.$('.gym-play canvas')) bad('과자 먹기가 안 열림'); await tap('[data-x]');
+  await tap('.scene-spot.spot-sub'); if (await page.$('.ec-menu') || !(await page.innerText('#fullBody')).includes('4학년')) bad('커리큘럼만 보여야 함'); await tap('[data-x]');
+  if (!await page.$('.scene-spot.spot-main')) bad('커리큘럼을 닫아도 단과대로 안 돌아감');
+  where = 'e-class 수업'; const eclass = async () => { await home(); await tap('.tabbar [data-tab=phone]'); await tap('.ph-apps [data-app=eclass]'); await tap('.ec-menu [data-tab=my]'); };
   await eclass(); for (const t of ['home', 'cur', 'enroll']) await tap(`.ec-menu [data-tab=${t}]`); await tap('[data-enroll]'); await tap('.ec-menu [data-tab=my]'); await tap('[data-lec]');
   for (let i = 0; i < 4; i++) await tap('[data-next]');
   if (!(await page.innerText('#fullBody')).includes('1/2')) bad('강의를 들어도 출석이 안 오름');
@@ -100,6 +110,14 @@ try {
   await tap('.tabbar [data-tab=phone]'); await tap('.ph-apps [data-app=eclass]'); await tap('.ec-menu [data-tab=my]'); await tap('[data-exam]'); await tap('#phBar'); await tap('.tabbar [data-tab=home]');
   if (await app() !== 'eclass' || !await page.$('.phone .timer')) bad('시험 중에 휴대폰에서 나가짐');
   await page.reload(); await page.waitForSelector('#app.show'); await page.waitForTimeout(300);
+  // 설정: 기본 배경과 앨범 사진으로 바꾸면 새로고침해도 남는지
+  where = '휴대폰 설정'; const wall = () => page.evaluate(() => document.querySelector('#phBody').style.getPropertyValue('--wall')), set = async () => { await tap('.tabbar [data-tab=phone]'); await tap('.ph-apps [data-app=set]'); };
+  await set(); await tap('[data-w=sunset]'); if (!(await wall()).includes('#c9608b')) bad('기본 배경이 안 바뀜');
+  await page.setInputFiles('#phSet input', join(root, 'assets/emblem.png')); await page.waitForSelector('[data-w=photo].on', { timeout: 5000 });
+  await page.reload(); await page.waitForSelector('#app.show'); await page.waitForTimeout(300); await set(); if (!(await wall()).includes('data:image/jpeg')) bad('앨범 사진 배경이 안 남음');
+  await tap('[data-del]'); if ((await wall()).includes('data:image/jpeg') || await page.$('[data-w=photo]')) bad('사진이 안 지워짐');
+  where = '한대타임 글쓰기'; await tap('.tabbar [data-tab=phone]'); await tap('.ph-apps [data-app=hantime]'); await tap('[data-ctab=board]'); await tap('.bd[data-b=free]'); await tap('#writeBtn');
+  if (!await page.evaluate(() => { const a = document.querySelector('.write-head').getBoundingClientRect(), b = document.querySelector('.comm-body').getBoundingClientRect(); return Math.abs(a.bottom - b.bottom) < 3; })) bad('익명·완료 줄이 맨 아래에 없음');
   where = '복지동'; await home(); await tap('.tabbar [data-tab=dorm]'); await tap('#dormActs button', 3); if ((await page.$$eval('.who i', l => l.length)) !== 2) bad('복도에 사는 사람 이름이 안 보임'); await tap('.scene-spot', 1); if (!(await page.innerText('.toast')).includes('아무도 살지 않아요')) bad('빈방 문구가 안 나옴'); await tap('[data-bar]', 0); await tap('.scene-spot', 1);
   const tabs = await page.$$eval('[data-stab]', l => l.length); if (tabs < 8) bad(`가구 칸이 ${tabs}개뿐`);
   await tap('[data-buy]'); await page.waitForTimeout(100); if (!(await page.innerText('#sheet')).includes('보유')) bad('가구를 사도 보유로 안 바뀜');
