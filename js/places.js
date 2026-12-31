@@ -392,15 +392,14 @@ function openSuite(ctx, { tier, title, sub, residents, back, reopen }) {
   const actors = people.map((u, i) => u && !lying(u) ? roomActor(L, u, i, my) : null).filter(Boolean);
   const mine = people.some(u => u && u.uid === my);
   const meLying = mine && lying(pf);
-  const setRest = rest => async () => { try { await ctx.api.updateProfile(my, { rest }); } catch (e) { ctx.toast(e.message); } reopen(); };
   scene(ctx, {
     title, sub,
     world: { w: L.w, h: L.h },
     tick: dt => actors.forEach(a => a.step(dt)),
     paint(g, W, H, t) { R(g, 0, 0, W, H, '#4a3726'); paintSuite(g, L, tier, people, my, t); },
     spots: mine ? [
-      { label: meLying ? '일어나기' : '침대에 눕기', x: 6, y: 91, w: 42, h: 7, go: setRest(!meLying) },
-      { label: '내 방 꾸미기', x: 52, y: 91, w: 42, h: 7, go: () => decorate(ctx, reopen) },
+      { label: meLying ? '일어나기' : '낮잠', x: meLying ? 29 : 6, y: 91, w: 42, h: 7, go: () => campus.nap(ctx, reopen) },
+      ...(meLying ? [] : [{ label: '내 방 꾸미기', x: 52, y: 91, w: 42, h: 7, go: () => decorate(ctx, reopen) }]),
     ] : [],
     actors,
     back,
@@ -495,7 +494,8 @@ export function decorate(ctx, reopen) {
   const pic = (x, key) => `<button class="${st[key] === x.id ? 'on' : ''}" data-k="${key}" data-v="${x.id}">${sprHTML(x.thumb || x.sp, 44)}<span>${esc(x.name)}</span></button>`;
   const render = () => {
     b.innerHTML = `
-      <div class="ghead"><span class="gtitle">내 방 꾸미기</span><button class="icon-btn" data-x aria-label="닫기">✕</button></div>
+      <div class="deco-top"><div class="ghead"><span class="gtitle">내 방 꾸미기</span><button class="icon-btn" data-x aria-label="닫기">✕</button></div>
+        <button class="btn primary wide" data-move>🖐️ 가구 위치 옮기기</button></div>
       <h3 class="ed-h">벽지</h3><div class="deco-grid">${walls.map(x => pic(x, 'wall')).join('')}</div>
       <h3 class="ed-h">바닥</h3><div class="deco-grid">${floors.map(x => pic(x, 'floor')).join('')}</div>
       <h3 class="ed-h">침대</h3><div class="deco-grid">${beds.map(x => pic(x, 'bed')).join('')}</div>
@@ -503,7 +503,7 @@ export function decorate(ctx, reopen) {
       <h3 class="ed-h">소품 <small class="muted-w">벽 ${slotMax(tierOf(pf)).wall}개 · 바닥 ${slotMax(tierOf(pf)).floor}개 · 러그 1개 · 전구 1개</small></h3>
       ${decor.length ? `<div class="deco-grid">${decor.map(it => `<button class="${st.items.includes(it.id) ? 'on' : ''}" data-d="${it.id}">${sprHTML(it.sp, 44)}<span>${esc(it.name)}</span></button>`).join('')}</div>` : '<p class="muted-w">아직 소품이 없어요. 기숙사 복지동에서 사 보세요.</p>'}
       <p class="muted-w">새 벽지·바닥·가구는 기숙사 지하 1층 복지동에서 살 수 있어요.</p>
-      <div class="row ed-actions"><button class="btn" data-move>위치 옮기기</button><button class="btn primary" data-save>저장하기</button></div>`;
+      <div class="row ed-actions"><button class="btn primary wide" data-save>저장하기</button></div>`;
     b.querySelector('[data-x]').onclick = () => reopen();
     b.querySelectorAll('[data-k]').forEach(el => el.onclick = () => { st[el.dataset.k] = el.dataset.v; render(); });
     b.querySelectorAll('[data-d]').forEach(el => el.onclick = () => {

@@ -237,7 +237,12 @@ function restAct(ctx, key, hours, ap, icon, title, text) {
     if (await ctx.act({ ap, set: { [key]: Date.now() } })) result(ctx, icon, `행동력 +${ap}`, '몸이 가벼워졌어요.');
   });
 }
-export const nap = ctx => restAct(ctx, 'napAt', 4, 4, '😴', '낮잠', '내 침대에서 잠깐 눈을 붙여요. 4시간마다 한 번 잘 수 있어요.');
+// 낮잠: 누르면 침대에 눕고(rest), 누워 있을 때 누르면 일어나면서 회복 창이 뜸. redraw: 창을 띄우기 전에 화면을 다시 그림
+export async function nap(ctx, redraw) {
+  const up = !!ctx.profile().rest, ok = await ctx.act({ set: { rest: !up } });
+  redraw?.();
+  if (ok && up) restAct(ctx, 'napAt', 4, 4, '😴', '낮잠', '잘 자고 일어났어요. 행동력은 4시간마다 한 번 회복할 수 있어요.');
+}
 
 /* ---------- 취업센터 (학생회관 2층) ---------- */
 const INTERVIEW = [
