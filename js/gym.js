@@ -3,20 +3,24 @@ import { draw as drawAvatar, normalize } from './avatar.js';
 
 const GYM_MAX = 25; // 여기까지 5번마다 최대 행동력 +1 (study.js의 apMax와 같은 기준)
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const SQUATS = 8, RUN_SEC = 20, ROPE_MAX = 30;
+const SQUATS = 8, RUN_SEC = 15, ROPE_MAX = 30;
+const KMH = 2.4; // 1초에 한 걸음 = 시속 2.4km
+const runText = v => `${Math.floor(v / 1000)}초 · 시속 ${(v % 1000 / 10).toFixed(1)}km`; // 러닝머신 점수 = 버틴 초 × 1000 + 평균 시속 × 10
 import { icoOr } from './icons.js';
+// key: 최고 기록을 저장하는 이름. 규칙이 바뀌어 예전 기록과 견줄 수 없으면 새 이름을 씀 (예전 기록 gym_squat·gym_run은 그대로 남아 있음)
 export const SPORTS = [
-  { id: 'squat', icon: '🏋️', name: '스쿼트', unit: '번', pass: 4, how: `버튼을 누르고 있으면 내려가요. 초록 칸에서 손을 떼면 성공! 모두 ${SQUATS}번 해요.`, goal: '4번 이상 성공하면 운동 완료', play: playSquat },
-  { id: 'run', icon: '🏃', name: '러닝머신', unit: '초', pass: 10, how: `왼발과 오른발을 번갈아 눌러 달려요. 점점 빨라지는 벨트에서 ${RUN_SEC}초를 버텨 보세요.`, goal: '10초 이상 버티면 운동 완료', play: playRun },
-  { id: 'rope', icon: '🤸', name: '줄넘기', unit: '개', pass: 10, how: '줄이 발밑에 올 때 화면을 눌러 뛰어요. 3번 걸리면 끝나요.', goal: '10개 이상 넘으면 운동 완료', play: playRope },
+  { id: 'squat', key: 'gym_squat2', icon: '🏋️', name: '스쿼트', unit: '번', pass: 4, how: `버튼을 누르고 있으면 내려가요. 초록 칸에서 손을 떼면 성공! 모두 ${SQUATS}번 하는데, 갈수록 초록 칸이 줄어들고 움직여요.`, goal: '4번 이상 성공하면 운동 완료', play: playSquat },
+  { id: 'run', key: 'gym_run2', icon: '🏃', name: '러닝머신', unit: '초', show: runText, pass: 8000, how: `왼발과 오른발을 번갈아 눌러 달려요. 빨리 누를수록 시속이 올라가요. 점점 빨라지는 벨트에서 ${RUN_SEC}초를 버텨 보세요.`, goal: '8초 이상 버티면 운동 완료', play: playRun },
+  { id: 'rope', key: 'gym_rope', icon: '🤸', name: '줄넘기', unit: '개', pass: 10, how: '줄이 발밑에 올 때 화면을 눌러 뛰어요. 3번 걸리면 끝나요.', goal: '10개 이상 넘으면 운동 완료', play: playRope },
 ];
-const bestOf = (p, s) => p.best?.[`gym_${s.id}`] || 0;
+const bestOf = (p, s) => p.best?.[s.key] || 0;
+const scoreText = (s, v) => v && s.show ? s.show(v) : v + s.unit;
 
 /* ---------- 고르고 시작하고 끝내기 ---------- */
 // back: 체육관으로 돌아가기, leave: 게임을 열기 전에 체육관 화면 정리하기
 export function sportIntro(ctx, id, back, leave = () => {}) {
   const s = SPORTS.find(x => x.id === id), p = ctx.profile(), n = p.cnt?.gym || 0;
-  const b = ctx.sheet(`<div class="act-head"><span class="act-ic">${icoOr(s.id, s.icon)}</span><div><h2>${s.name}</h2><div class="muted">내 최고 기록 ${bestOf(p, s)}${s.unit}</div></div></div>
+  const b = ctx.sheet(`<div class="act-head"><span class="act-ic">${icoOr(s.id, s.icon)}</span><div><h2>${s.name}</h2><div class="muted">내 최고 기록 ${scoreText(s, bestOf(p, s))}</div></div></div>
     <p class="act-text">${s.how}</p><p class="muted">${s.goal} · 지금까지 운동 ${n}번<br>${n >= GYM_MAX ? '더 늘어날 행동력이 없을 만큼 튼튼해요.' : `${5 - n % 5}번 더 하면 최대 행동력이 1 늘어요.`}</p>
     <button class="btn primary wide" data-go>시작하기 <span class="ap-cost">⚡1</span></button>`);
   const go = b.querySelector('[data-go]');
@@ -28,9 +32,9 @@ async function start(ctx, s, back, leave = () => {}) {
 }
 async function finish(ctx, s, back, score) {
   const p = ctx.profile(), n = p.cnt?.gym || 0, ok = score >= s.pass, rec = score > bestOf(p, s);
-  if (ok || rec) await ctx.act({ inc: ok ? { 'cnt.gym': 1 } : {}, set: rec ? { [`best.gym_${s.id}`]: score } : {}, day: ok ? 'gym' : null });
+  if (ok || rec) await ctx.act({ inc: ok ? { 'cnt.gym': 1 } : {}, set: rec ? { [`best.${s.key}`]: score } : {}, day: ok ? 'gym' : null });
   const up = ok && n < GYM_MAX && (n + 1) % 5 === 0, b = ctx.openFull();
-  b.innerHTML = `<div class="result"><div class="qnum">${s.name}</div><div class="big">${score}${s.unit}</div>
+  b.innerHTML = `<div class="result"><div class="qnum">${s.name}</div><div class="big">${s.show ? Math.floor(score / 1000) : score}${s.unit}</div>${s.show ? `<p>평균 <b>시속 ${(score % 1000 / 10).toFixed(1)}km</b></p>` : ''}
     <p><b>${ok ? '운동 완료! 💪' : '아쉬워요, 운동 완료까지 조금 모자랐어요'}</b></p>
     <p>${up ? '최대 행동력이 1 늘었어요!' : ok ? (n + 1 < GYM_MAX ? `${5 - (n + 1) % 5}번 더 하면 최대 행동력이 1 늘어요.` : '더할 나위 없이 튼튼해요.') : s.goal}</p>${rec ? '<p>🎉 최고 기록이에요!</p>' : ''}
     <div class="row" style="justify-content:center"><button class="btn gold" data-again>한 번 더 <span class="ap-cost">⚡1</span></button><button class="btn" data-x>체육관으로</button></div></div>`;
@@ -41,7 +45,7 @@ async function finish(ctx, s, back, score) {
 
 /* ---------- 기록표: 운동마다 한 판 최고 기록 3위까지 ---------- */
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-// 기록이 같으면 같은 등수에 이름을 함께 적음 (스쿼트·러닝머신은 만점이 있어서 동점이 많음)
+// 기록이 같으면 같은 등수에 이름을 함께 적음 (스쿼트는 만점이 있어서 동점이 많음. 러닝머신은 버틴 시간이 같으면 평균 시속으로 가름)
 export function topThree(users, s) {
   const by = new Map();
   users.forEach(u => { const v = bestOf(u, s); if (v > 0) by.set(v, [...(by.get(v) || []), u]); });
@@ -51,7 +55,7 @@ export function openRecords(ctx) {
   const me = ctx.me().uid, name = u => `<span class="${u.uid === me ? 'rec-me' : ''}">${esc(u.name || u.id || '?')}</span>`;
   ctx.sheet(`<div class="act-head"><span class="act-ic">${icoOr('trophy')}</span><div><h2>기록표</h2><div class="muted">운동별 최고 기록 1~3위</div></div></div>
     ${SPORTS.map(s => { const top = topThree(ctx.users(), s); return `<h3 class="sheet-h">${icoOr(s.id, s.icon)} ${s.name}</h3>
-      <ol class="gym-rec">${[0, 1, 2].map(i => `<li><i>${'🥇🥈🥉'.match(/./gu)[i]}</i><b>${top[i] ? top[i][1].map(name).join(', ') : '<small>아직 없어요</small>'}</b><em>${top[i] ? top[i][0] + s.unit : ''}</em></li>`).join('')}</ol>`; }).join('')}`);
+      <ol class="gym-rec">${[0, 1, 2].map(i => `<li><i>${'🥇🥈🥉'.match(/./gu)[i]}</i><b>${top[i] ? top[i][1].map(name).join(', ') : '<small>아직 없어요</small>'}</b><em>${top[i] ? scoreText(s, top[i][0]) : ''}</em></li>`).join('')}</ol>`; }).join('')}`);
 }
 
 /* ---------- 게임 화면 틀 ---------- */
@@ -105,8 +109,10 @@ export const GOOD = '#1f9d61', BAD = '#e5484d';
 /* ---------- 스쿼트 ---------- */
 function playSquat(ctx, s, back) {
   const av = normalize(ctx.profile().avatar);
-  const st = { d: 0, mode: 'ready', held: false, rep: 0, hit: 0, mid: .6, w: .13, msg: '', color: GOOD, t: 0 };
-  const zone = () => { st.w = .13 - st.rep * .007; st.mid = .42 + Math.random() * .4; };
+  const st = { d: 0, mode: 'ready', held: false, rep: 0, hit: 0, mid: .6, base: .6, w: .11, ph: 0, msg: '', color: GOOD, t: 0 };
+  // 갈수록 초록 칸이 좁아지고(절반까지), 3번째부터는 위아래로 점점 크고 빠르게 움직임
+  const zone = () => { st.w = .11 - st.rep * .0085; st.base = .48 + Math.random() * .24; st.ph = Math.random() * 7; move(0); };
+  const move = dt => { const lv = Math.max(0, st.rep - 1); st.ph += dt * (1.6 + lv * .22); st.mid = st.base + Math.sin(st.ph) * lv * .022; };
   const judge = why => {
     const good = !why && Math.abs(st.d - st.mid) <= st.w;
     if (good) st.hit++;
@@ -120,6 +126,7 @@ function playSquat(ctx, s, back) {
     release: () => { st.held = false; if (st.mode === 'down') judge(); },
     info: () => `${Math.min(SQUATS, st.rep + (st.mode === 'up' ? 0 : 1))} / ${SQUATS} · 성공 ${st.hit}번`,
     step: dt => {
+      if (st.mode !== 'up') move(dt);
       if (st.mode === 'down') { st.d += dt * (.62 + st.rep * .07); if (st.d >= 1) { st.d = 1; judge('너무 깊어요'); } }
       else if (st.mode === 'up') { st.d -= dt * 1.7; if (st.d <= 0) { st.d = 0; st.mode = 'ready'; zone(); } }
     },
@@ -144,15 +151,19 @@ function playSquat(ctx, s, back) {
 /* ---------- 러닝머신 ---------- */
 function playRun(ctx, s, back) {
   const av = normalize(ctx.profile().avatar);
-  const st = { x: .5, t: 0, foot: -1, steps: 0, belt: 0, trip: 0, fell: false };
-  const speed = () => .2 + st.t * .013; // 벨트가 뒤로 미는 빠르기 (1초에 화면 비율)
+  const st = { x: .5, t: 0, foot: -1, steps: 0, belt: 0, trip: 0, fell: false, taps: [], kmh: 0 };
+  const STEP = .06, need = () => 4.5 + st.t * .27; // 한 걸음에 나아가는 거리, 벨트를 따라가는 데 필요한 1초 걸음 수 (4.5 → 8.5)
+  const speed = () => need() * STEP; // 벨트가 뒤로 미는 빠르기 (1초에 화면 비율)
+  // 최근 1.2초 동안 번갈아 누른 빠르기를 시속으로
+  const pace = () => { const a = st.taps = st.taps.filter(x => st.t - x < 1.2); return a.length < 2 ? 0 : (a.length - 1) / Math.max(.1, Math.max(a[a.length - 1], st.t - .25) - a[0]) * KMH; };
+  const score = () => Math.floor(st.t) * 1000 + Math.min(999, Math.round(st.steps / Math.max(1, st.t) * KMH * 10));
   const S = stage(ctx, s, back, {
     buttons: ['왼발', '오른발'], keys: ['ArrowLeft', 'ArrowRight'],
-    press: i => { if (i === st.foot) { st.x -= .035; st.trip = .5; return; } st.foot = i; st.steps++; st.x = Math.min(1, st.x + .078); },
+    press: i => { if (i === st.foot) { st.x -= .035; st.trip = .5; return; } st.foot = i; st.steps++; st.taps.push(st.t); st.x = Math.min(1, st.x + STEP); },
     info: () => `${Math.floor(st.t)}초 / ${RUN_SEC}초`,
     step: dt => {
-      st.t += dt; st.belt += dt * speed() * 3; st.x -= speed() * dt;
-      if (st.x <= 0) { st.x = 0; st.fell = true; S.end(Math.floor(st.t)); } else if (st.t >= RUN_SEC) { st.t = RUN_SEC; S.end(RUN_SEC); }
+      st.t += dt; st.belt += dt * speed() * 3; st.x -= speed() * dt; st.kmh += (pace() - st.kmh) * Math.min(1, dt * 8);
+      if (st.x <= 0) { st.x = 0; st.fell = true; S.end(score()); } else if (st.t >= RUN_SEC) { st.t = RUN_SEC; S.end(score()); }
     },
     paint: (g, W, H, dt) => {
       const fy = H * .8, sc = H * .48 / 91, l = W * .08, r = W * .92, y = H * .76;
@@ -166,10 +177,15 @@ function playRun(ctx, s, back) {
       const x = l + W * .05 + st.x * (r - l - W * .24), bob = st.fell ? 0 : (st.steps % 2) * 5;
       shadow(g, x, y + 4, sc * 20);
       g.save(); g.translate(x, y + 6 - bob); g.rotate(st.fell ? -.5 : (st.steps % 2 ? .05 : -.05)); drawAvatar(g, av, 0, 0, sc); g.restore();
-      if (st.trip > 0) { st.trip -= dt; say(g, W / 2, H * .2, '발을 번갈아서!', BAD); }
-      else if (st.fell) say(g, W / 2, H * .2, '미끄덩!', BAD);
-      else if (st.t >= RUN_SEC) say(g, W / 2, H * .2, '완주!', GOOD);
-      else if (st.x < .22) say(g, W / 2, H * .2, '더 빨리!', BAD);
+      // 속도계: 내 시속과 벨트 시속. 벨트보다 느리면 빨간색
+      rr(g, W * .5 - 118, 12, 236, 54, 14, '#fff');
+      const word = (tx, px, py, size, color, al) => { g.font = `800 ${size}px "Pretendard Variable",Pretendard,sans-serif`; g.textAlign = al; g.textBaseline = 'middle'; g.fillStyle = color; g.fillText(tx, px, py); };
+      word('시속', W * .5 - 104, 40, 14, '#5b6782', 'left'); word(`${st.kmh.toFixed(1)}km`, W * .5 + 14, 39, 26, st.kmh >= need() * KMH ? GOOD : BAD, 'right');
+      word('벨트', W * .5 + 104, 28, 12, '#5b6782', 'right'); word(`${(need() * KMH).toFixed(1)}km`, W * .5 + 104, 48, 15, '#2f3d66', 'right');
+      if (st.trip > 0) { st.trip -= dt; say(g, W / 2, H * .27, '발을 번갈아서!', BAD); }
+      else if (st.fell) say(g, W / 2, H * .27, '미끄덩!', BAD);
+      else if (st.t >= RUN_SEC) say(g, W / 2, H * .27, '완주!', GOOD);
+      else if (st.x < .22) say(g, W / 2, H * .27, '더 빨리!', BAD);
     },
   });
 }
