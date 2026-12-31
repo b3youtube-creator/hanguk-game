@@ -81,7 +81,6 @@ export function createLocalApi() {
     async addNote({ text, drawing, author, anon, color }) { (S.notes = S.notes || []).push({ id: 'm' + Date.now().toString(36), uid: uidOf(), author, anon: !!anon, text: text || '', drawing: drawing || '', color: color || 0, createdAt: Date.now() }); save(); },
     async deleteNote(id) { S.notes = (S.notes || []).filter(n => n.id !== id); save(); },
     async clearNotes() { const n = (S.notes || []).length; S.notes = []; save(); return n; },
-    async enterField() { (S.field = S.field || {})[uidOf()] = Date.now(); save(); },
     // 채팅: 두 사람의 방 하나 (방 이름은 두 사람 uid를 차례대로 이어 붙인 것)
     onChats(cb) { return sub(() => cb(Object.entries(S.chats || {}).filter(([, c]) => c.members.includes(uidOf())).map(([id, c]) => ({ id, ...clone(c) })))); },
     onMessages(cid, cb) { return sub(() => cb(clone((S.msgs || {})[cid] || []))); },
@@ -97,10 +96,6 @@ export function createLocalApi() {
     async addOne(col, data, id = Date.now().toString(36) + Math.random().toString(36).slice(2, 8)) { S.soc = S.soc || {}; (S.soc[col] = S.soc[col] || {})[id] = clone(data); save(); return id; },
     async editOne(col, id, fn) { const d = (S.soc || {})[col]?.[id]; if (!d) return false; const patch = fn(clone(d)); if (!patch) return false; put(d, patch); save(); return true; },
     async delOne(col, id) { if ((S.soc || {})[col]) { delete S.soc[col][id]; save(); } },
-    async leaveField() { if (S.field) { delete S.field[uidOf()]; save(); } },
-    onField(cb) { return sub(() => cb(Object.entries(S.field || {}).map(([uid, at]) => ({ uid, at })))); },
-    async sendFieldChat({ text, name }) { (S.fieldChat = S.fieldChat || []).push({ id: 'c' + Date.now().toString(36), uid: uidOf(), name, text, at: Date.now() }); S.fieldChat = S.fieldChat.slice(-30); save(); },
-    onFieldChat(cb) { return sub(() => cb(clone(S.fieldChat || []).sort((a, b) => b.at - a.at))); },
     onUsers(cb) { return sub(() => cb(Object.entries(S.users).map(([uid, u]) => ({ uid, ...clone(u) })))); },
     onSettings(cb) { return sub(() => cb(clone(S.settings || {}))); },
     async setSettings(patch) { S.settings = { ...(S.settings || {}), ...patch }; save(); },

@@ -7,7 +7,7 @@ export const COMMUNITY_NAME = '한대타임'; // 커뮤니티 앱 이름 (바꾸
 // 새벽 4~7시와 저녁 5~7시는 노을, 저녁 7시~새벽 4시는 밤, 나머지는 낮 (홈 지도 색에 씀)
 export const skyAt = h => h >= 19 || h < 4 ? 'night' : h < 7 || h >= 17 ? 'dusk' : 'day';
 // 홈 지도: 좌우로 넘기는 페이지. 건물 모양과 자리는 campus-map.js
-// 기숙사는 아래 탭, 잔디밭은 운동장 안에서 감
+// 기숙사는 아래 탭에서 감
 export const PAGES = [
   { name: '캠퍼스', places: ['main', 'library', 'union', 'aud', 'museum', 'ground', 'gym', 'store'] },
   { name: '단과대', places: ['hum', 'eng', 'pe', 'art', 'mus'], sign: true }, // sign: 학사일정 간판이 있는 페이지
@@ -52,6 +52,7 @@ export const ITEMS = [
   { id: 't_ace',   name: '칭호: 과탑',   icon: '🏆', type: 'title' },
   { id: 't_night', name: '칭호: 밤샘러', icon: '🌙', type: 'title' },
   // 이스터에그로만 얻는 숨은 칭호 (팔지 않음)
+  // 환경파괴왕은 없어진 잔디밭의 칭호라 이제 얻을 수 없음 (이미 받은 사람이 계속 쓰게 남겨 둠)
   { id: 't_grass', name: '칭호: 환경파괴왕', icon: '🌱', type: 'title' },
   { id: 't_bite',  name: '칭호: 소식가', icon: '🍙', type: 'title' },
   { id: 't_sushi', name: '칭호: 회전초밥 아닙니다', icon: '🍣', type: 'title' },

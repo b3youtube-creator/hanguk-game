@@ -186,7 +186,7 @@ export const ACHS = [
   { id: 'ghost5',  name: '괴담 수집가',       how: '괴담에서 5번 살아남기',     icon: '👁️', ok: p => n(p, 'ghostWin') >= 5 },
   { id: 'fund',    name: '기부 천사',         how: '박물관 모금함에 10,000코인 넣기',  icon: '💝', ok: p => (p.fund || 0) >= 10000 },
   { id: 'arcade',  name: '오락실 단골',       how: '게임 5종류 모두 해 보기',   icon: '🕹️', ok: p => ['g2048', 'gcard', 'gomok', 'gcross', 'gmole'].every(k => n(p, k) > 0) },
-  { id: 'egg3',    name: '비밀을 아는 자',    how: '숨은 칭호 3개 찾기',        icon: '🥚', ok: p => ['t_grass', 't_bite', 't_sushi'].every(t => (p.owned || []).includes(t)) },
+  { id: 'egg3',    name: '비밀을 아는 자',    how: '숨은 칭호 2개 찾기',        icon: '🥚', ok: p => ['t_bite', 't_sushi'].every(t => (p.owned || []).includes(t)) },
   { id: 'intern',  name: '인턴 경험',         how: '인턴 3번 하기',             icon: '💼', ok: p => n(p, 'intern') >= 3 },
   { id: 'date',    name: '설레는 첫 만남',    how: '과팅 끝까지 하기',          icon: '💌', ok: p => n(p, 'date') >= 1 },
   { id: 'vote',    name: '소중한 한 표',      how: '총학 선거에서 투표하기',    icon: '🗳️', ok: p => n(p, 'vote') >= 1 },

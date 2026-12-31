@@ -109,12 +109,12 @@ export function playQuiz(ctx, { subject, exam = null, back = ctx.closeFull, fact
   show();
 }
 
-// 슬라이드 퍼즐 (잔디밭 그림)
+// 슬라이드 퍼즐 (그림: assets/field.jpg)
 export function puzzleMenu(ctx, back = ctx.closeFull) {
   const b = ctx.openFull();
   b.innerHTML = `
     <div class="ghead"><span class="gtitle">캠퍼스 퍼즐</span><button class="icon-btn" data-x aria-label="닫기">✕</button></div>
-    <p>잔디밭 그림 조각을 밀어서 맞추세요. 빈칸 옆 조각을 누르면 움직여요.</p>
+    <p>그림 조각을 밀어서 맞추세요. 빈칸 옆 조각을 누르면 움직여요.</p>
     <div class="pick">
       <button data-n="3">쉬움 3×3<small>완성하면 300코인</small></button>
       <button data-n="4">어려움 4×4<small>완성하면 800코인</small></button>
@@ -149,7 +149,7 @@ function playPuzzle(ctx, n, back) {
     board.innerHTML = tiles.map((t, pos) => {
       if (t === N - 1 && !done) return `<div class="tile blank"></div>`;
       const r = t / n | 0, c = t % n;
-      const H = n * 1448 / 1086; // 잔디밭 그림(field.jpg) 높이 (조각 크기 단위)
+      const H = n * 1448 / 1086; // 그림(field.jpg) 높이 (조각 크기 단위)
       const y = ((H - n) / 2 + r) / (H - 1) * 100;
       const can = !done && neighbors(pos, n).some(p => tiles[p] === N - 1);
       return `<button class="tile ${can ? 'can' : ''}" data-p="${pos}" aria-label="조각 ${t + 1}"

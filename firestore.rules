@@ -21,7 +21,7 @@ service cloud.firestore {
       return signedIn() && get(/databases/$(db)/documents/users/$(request.auth.uid)).data.get('role', '') == 'admin';
     }
 
-    // 사용자 정보: 로그인한 사람은 모두 볼 수 있고(랭킹·들판), 수정은 본인만
+    // 사용자 정보: 로그인한 사람은 모두 볼 수 있고(랭킹 등), 수정은 본인만
     // 아이디(id), 관리자 표시(role), 기숙사 방(dorm)은 본인도 못 바꿈
     match /users/{uid} {
       allow read: if signedIn();
@@ -154,21 +154,6 @@ service cloud.firestore {
       allow create, delete: if isAdmin();
     }
 
-    // 도서관 낙서 노트: 모두 읽고 씀. 지우기는 쓴 사람이나 관리자
-    // 들판에 지금 들어와 있는 사람
-    match /field/{uid} {
-      allow read: if signedIn();
-      allow create, update: if signedIn() && request.auth.uid == uid && request.resource.data.uid == uid;
-      allow delete: if signedIn() && (request.auth.uid == uid || isAdmin());
-    }
-    // 들판 채팅
-    match /fieldChat/{cid} {
-      allow read: if signedIn();
-      allow create: if signedIn() && request.resource.data.uid == request.auth.uid
-                    && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 100
-                    && request.resource.data.name is string && request.resource.data.name.size() <= 40;
-      allow delete: if signedIn() && isAdmin();
-    }
     // 1:1 채팅: 방 이름은 두 사람 uid를 '_'로 이은 것. 그 두 사람만 읽고 씀 (관리자도 못 봄)
     match /chats/{cid} {
       allow get: if signedIn() && request.auth.uid in cid.split('_');
