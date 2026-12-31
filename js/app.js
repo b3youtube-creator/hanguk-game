@@ -175,10 +175,10 @@ function renderHud() {
   $('#hudCoins').textContent = (p.coins || 0).toLocaleString();
   $('#hudAp').textContent = `${apNow(p)}/${apMax(p)}`;
 }
-// 괴담이 나타난 건물에 표시
+// 괴담이 나타난 건물과 못 들어가는 단과대에 표시
 function markGhost() {
   const g = profile?.major ? campus.ghostNow(me.uid, profile) : null;
-  $$('#campus .mbox').forEach(el => el.classList.toggle('haunted', el.dataset.place === g?.place));
+  $$('#campus .mbox').forEach(el => { el.classList.toggle('haunted', el.dataset.place === g?.place); el.classList.toggle('locked', !!profile?.major && campus.collegeLocked(profile, el.dataset.place)); });
 }
 
 /* 전공 고르기 (처음 한 번) */
