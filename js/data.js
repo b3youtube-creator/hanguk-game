@@ -30,7 +30,7 @@ export const PLACES = [
   { id: 'cafe',    name: '카페',     icon: '☕', desc: '음료·칭호, 알바, 카공, 과팅', shop: 'cafe' },
   { id: 'library', name: '도서관',   icon: '📖', desc: '책 대여, 스터디, 퀴즈, 교내 근로' },
   { id: 'field',   name: '잔디밭',   icon: '🌿', desc: '지금 접속한 친구들과 채팅해요' },
-  { id: 'gym',     name: '체육관',   icon: '🏋️', desc: '헬스로 최대 행동력을 늘려요' },
+  { id: 'gym',     name: '체육관',   icon: '🏋️', desc: '운동으로 최대 행동력을 늘려요' },
   { id: 'clinic',  name: '보건실',   icon: '🩹', desc: '누워서 행동력을 회복해요' },
 ];
 
