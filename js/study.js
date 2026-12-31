@@ -41,7 +41,13 @@ const MORE = COLLEGES.flatMap((col, ci) => MORE_MAJORS[col.id].flatMap((names, s
   const sem = s + 1, credit = MORE_CREDITS[i], taken = [...LIB, ...SMALL, ...MAJORS.filter(c => c.major === col.id)].filter(c => c.sem === sem);
   return [...out, place({ id: `${col.id}${sem}${'defgh'[i]}`, sem, year: Math.ceil(sem / 2), name, credit, len: credit > 1 ? 2 : 1, subject: col.id, major: col.id, color: M_COLOR[i % 3] }, [...taken, ...out], ci * 3 + s * 5 + i * 2)];
 }, [])));
-export const ALL_COURSES = [...LIB, ...SMALL, ...MAJORS, ...MORE];
+// 그 학년 필수 교양과 시간이 겹치면 아무도 못 듣는 수업이 되므로 빈자리로 옮김
+export const ALL_COURSES = [...LIB, ...SMALL, ...MAJORS, ...MORE].reduce((out, c, i, all) => {
+  const must = all.filter(x => x.must && x.year === c.year);
+  if (c.must || c.old || !must.some(x => hit(x, c))) return [...out, c];
+  const near = [...all.slice(i + 1), ...out].filter(x => x.sem === c.sem && !x.old && (!x.major || !c.major || x.major === c.major));
+  return [...out, place(c, [...must, ...near], i)];
+}, []);
 export const courseById = id => ALL_COURSES.find(c => c.id === id);
 // 내가 볼 수 있는 수업: 필수 교양 + 우리 단과대 수업 (+ 예전에 담은 수업). year가 없으면 모든 학년
 export const coursesFor = (p, year) => ALL_COURSES.filter(c => (!year || c.year === year) && (c.old ? p?.courses?.[c.id] || p?.grades?.[c.id] !== undefined : !c.major || c.major === p?.major));
