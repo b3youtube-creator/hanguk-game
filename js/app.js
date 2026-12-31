@@ -207,17 +207,11 @@ function openMajor() {
 }
 
 // 접속한 시간에 맞는 지도 색
-let sky = '', testSky = '';
+let sky = '';
 function setSky() {
-  const now = testSky || skyAt(new Date().getHours());
+  const now = skyAt(new Date().getHours());
   if (now !== sky) $('#campus').dataset.sky = sky = now;
 }
-// 테스트 시간 버튼: 내 화면의 배경만 바꿈. 켜진 버튼을 다시 누르거나 새로고침하면 실제 시간으로 돌아감
-$$('#testTime button').forEach(el => el.onclick = () => {
-  testSky = testSky === el.dataset.sky ? '' : el.dataset.sky;
-  $$('#testTime button').forEach(x => x.classList.toggle('on', x.dataset.sky === testSky));
-  setSky();
-});
 /* 홈 지도: 그림 한 장을 좌우로 옮겨 봄. 왼쪽 끝이 캠퍼스, 오른쪽 끝이 단과대 */
 const pageGap = () => ($('#campus').scrollWidth - $('#campus').clientWidth) / (PAGES.length - 1) || 1; // 한 페이지를 넘길 때 움직이는 거리
 const pageNow = () => Math.round($('#campus').scrollLeft / pageGap());
