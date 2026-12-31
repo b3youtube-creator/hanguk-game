@@ -2,8 +2,7 @@ import './fresh.js';
 import { firebaseConfig, EMAIL_DOMAIN } from './config.js';
 import { createLocalApi } from './api-local.js';
 import { PLACES, PAGES, ITEMS, skyAt } from './data.js';
-import { mapArt, spotStyle, signStyle } from './campus-map.js';
-import { openSchedule } from './schedule.js';
+import { mapArt, spotStyle } from './campus-map.js';
 import { quizMenu, playQuiz } from './games.js';
 import { COLLEGES, collegeOf, progress, yearLabel, upgradePatch, COIN_SCALE, apNow, apMax, apChange, apWait, today, ACHS, achShown, achCount, levelOf } from './study.js';
 import * as campus from './campus.js';
@@ -228,10 +227,9 @@ let page = 0, dragMoved = false; // page: 보고 있는 페이지
 function renderCampus() {
   const c = $('#campus');
   c.innerHTML = `<div class="map-art">${mapArt()}${PAGES.flatMap(g => g.places).map(id => { const p = PLACES.find(x => x.id === id);
-    return `<button class="mbox" data-place="${id}" style="${spotStyle(id)}" aria-label="${p.name}"><span class="pin">${p.name}</span></button>`; }).join('')}<button class="map-sign" style="${signStyle}" aria-label="학사일정"></button></div>`;
+    return `<button class="mbox" data-place="${id}" style="${spotStyle(id)}" aria-label="${p.name}"><span class="pin">${p.name}</span></button>`; }).join('')}</div>`;
   $('#pageTabs').innerHTML = PAGES.map((g, i) => `<button>${i === 0 ? '‹ ' : ''}${g.name}${i === PAGES.length - 1 ? ' ›' : ''}</button>`).join('');
   c.querySelectorAll('.mbox').forEach(el => el.onclick = () => { if (!dragMoved) openPlace(PLACES.find(p => p.id === el.dataset.place)); });
-  c.querySelector('.map-sign').onclick = () => { if (!dragMoved) openSchedule(ctx); };
   $$('#pageTabs button').forEach((b, i) => b.onclick = () => { page = i; goPage(i); });
   page = 0; setSky(); goPage(0, false); markPage();
 }

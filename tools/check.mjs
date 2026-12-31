@@ -96,10 +96,7 @@ try {
   const paid = await me(); if (!paid.tuition || paid.coins !== had - 10000 || await page.$('[data-pay]')) bad('학자금을 내도 요건이 안 채워짐');
   await as({ tuition: false, coins: 9999 }, '졸업요건'); await tap('.ec-menu [data-tab=grad]'); await tap('[data-pay]'); if (!await page.$('[data-ok][disabled]')) bad('코인이 모자란데 학자금을 낼 수 있음');
   await as({ graduated: true }, '졸업요건'); await tap('.ec-menu [data-tab=grad]'); if (await page.$('[data-pay]')) bad('졸업한 친구에게 학자금을 내라고 함');
-  await as({ ...old, graduated: false, coins: 99999 }, '학사일정 간판');
-  await home(); await tap('.map-sign'); const cal = () => page.innerText('.cal-paper');
-  if (!(await cal()).includes('1월 학사일정표') || !(await cal()).includes('졸업 심사')) bad('1월 달력이 이상함');
-  await tap('[data-go="1"]'); if (!(await cal()).includes('졸업식') || !await page.$('[data-go="1"][disabled]')) bad('2월 달력이 이상함');
+  await as({ ...old, graduated: false, coins: 99999 }, '탭');
   for (const t of await page.$$eval('.tabbar button', l => l.map(e => e.dataset.tab))) {
     where = `탭 ${t}`; await home(); await tap(`.tabbar [data-tab=${t}]`);
     if (t === 'me') { const txt = await page.innerText('#meBody'); if (!txt.includes('과탑')) bad('예전에 산 칭호가 안 보임'); await tap('#bag'); }
