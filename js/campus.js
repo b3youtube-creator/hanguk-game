@@ -236,15 +236,6 @@ function restAct(ctx, key, hours, ap, icon, title, text) {
   });
 }
 export const nap = ctx => restAct(ctx, 'napAt', 4, 4, '😴', '낮잠', '내 침대에서 잠깐 눈을 붙여요. 4시간마다 한 번 잘 수 있어요.');
-export function laundry(ctx) {
-  const at = ctx.profile().washAt || 0, end = at + 30 * 60e3 - Date.now();
-  if (!at) return choices(ctx, '🧺', '빨래방', '세탁기를 돌리면 30분 뒤에 찾을 수 있어요. 깨끗한 옷은 운을 불러와요.', ['빨래 돌리기 (행동력 1)'], async () => { if (await ctx.act({ ap: -1, set: { washAt: Date.now() } })) result(ctx, '🌀', '윙윙 돌아가는 중', '30분 뒤에 찾으러 오세요.'); });
-  choices(ctx, '🧺', '빨래방', end > 0 ? '아직 돌아가고 있어요.' : '다 됐어요! 뽀송뽀송해요.', [end > 0 ? `${left(end)} 남았어요` : '빨래 찾기 · 운 +1'], async () => {
-    if (end > 0) return ctx.toast('조금만 더 기다려 주세요');
-    const coin = Math.random() < .3 ? 300 : 0;
-    if (await ctx.act({ coins: coin, set: { washAt: 0 }, inc: { 'stat.luck': 1 } })) result(ctx, '👕', '운 +1', coin ? '주머니에서 300코인이 나왔어요!' : '섬유 유연제 향이 나요.');
-  });
-}
 
 /* ---------- 취업센터 (학생회관 2층) ---------- */
 const INTERVIEW = [

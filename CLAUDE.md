@@ -7,7 +7,7 @@
 | 지도에 나오는 건물 목록, 상점 물건, 교양 과목, 퀴즈 | `js/data.js` (`PAGES`, `PLACES`, `ITEMS`, `COURSES`, `QUIZ`) |
 | 학사일정 간판: 처음 날짜 / 일정 모음 / 달력 창. 날짜는 관리자가 게임에서 바꾸면 그게 먼저라 다른 화면에서도 `schoolEvents(settings)`를 씀 | `js/data.js`의 `SCHEDULE`·`GRAD_DAYS`·`HOLIDAYS` / `js/study.js`의 `schoolEvents` / `js/schedule.js` |
 | 지도 건물 그림과 자리 | `js/campus-map.js` |
-| 건물 안: 단과대, 학생회관, 대강당, 체육관 입구, 편의점, 운동장, 박물관, 알바, 괴담, 낮잠·빨래방 | `js/campus.js` |
+| 건물 안: 단과대, 학생회관, 대강당, 체육관 입구, 편의점, 운동장, 박물관, 알바, 괴담, 낮잠 | `js/campus.js` |
 | 단과대 e-class: 강의 듣기, 과제, 시험, 수강 신청, 우리학과 커리큘럼 | `js/eclass.js` |
 | 건물 안: 본관, 도서관, 기숙사·복지동·방 꾸미기 | `js/places.js` (`scene()`이 모든 건물 화면의 틀) |
 | 도서관 교양 책(갈래별) / 수업 책 제목 | `js/books.js` / `js/data.js`의 `BOOKS` |

@@ -153,7 +153,7 @@ function enterApp() {
   renderCampus();
   let asked = false, upgrading = false, granting = false;
   unsubs.push(api.onSettings(v => { settings = v || {}; if ($('#view-me').classList.contains('show')) renderMe(); }));
-  unsubs.push(api.onUsers(v => { users = v; if ($('#view-dorm').classList.contains('show')) renderNeighbors(); }));
+  unsubs.push(api.onUsers(v => { users = v; }));
   hantime.start();
   social.start(ctx, f => unsubs.push(f));
   unsubs.push(api.onProfile(me.uid, async p => {
@@ -374,29 +374,23 @@ function setTab(t) {
 }
 $$('.tabbar button').forEach(b => b.onclick = () => setTab(b.dataset.tab));
 
-/* ---------- 기숙사 탭: 내 방 + 놀러 가기 ---------- */
+/* ---------- 기숙사 탭: 내 방 ---------- */
 let roomStop = null;
 function stopRoom() { if (roomStop) { roomStop(); roomStop = null; } }
 const homeDorm = () => { closeFull(); setTab('dorm'); };
 function renderDorm() {
   stopRoom();
-  $('#view-dorm').innerHTML = `<div class="dorm-head"><h2>내 기숙사</h2><small id="dormInfo"></small></div><canvas id="myRoom"></canvas><div class="dorm-acts" id="dormActs"></div><div class="nb-row" id="neighbors"></div>`;
+  $('#view-dorm').innerHTML = `<div class="dorm-head"><h2>내 기숙사</h2><small id="dormInfo"></small></div><canvas id="myRoom"></canvas><div class="dorm-acts" id="dormActs"></div>`;
   roomStop = myRoomCanvas($('#myRoom'), () => profile || {});
-  renderDormInfo(); renderNeighbors();
+  renderDormInfo();
 }
 function renderDormInfo() {
   if (!$('#dormInfo')) return;
   const d = profile.dorm;
   $('#dormInfo').textContent = d ? `${d.floor}0${d.room}호 · ${capOf(d.floor)}인실` : '방 배정 전 · 미리 꾸밀 수 있어요';
-  $('#dormActs').innerHTML = `<button data-a="deco">🪑 꾸미기</button><button data-a="rest">${profile.rest ? '🌞 일어나기' : '🛏️ 눕기'}</button><button data-a="nap">😴 낮잠</button><button data-a="wash">🧺 빨래방</button><button data-a="hall">🚪 복도</button>`;
-  const go = { deco: () => decorate(ctx, homeDorm), rest: () => act({ set: { rest: !profile.rest } }), nap: () => campus.nap(ctx), wash: () => campus.laundry(ctx), hall: () => openDorm(ctx) };
+  $('#dormActs').innerHTML = `<button data-a="deco">🪑 꾸미기</button><button data-a="rest">${profile.rest ? '🌞 일어나기' : '🛏️ 눕기'}</button><button data-a="nap">😴 낮잠</button><button data-a="hall">🚪 복도로 나가기</button>`;
+  const go = { deco: () => decorate(ctx, homeDorm), rest: () => act({ set: { rest: !profile.rest } }), nap: () => campus.nap(ctx), hall: () => openDorm(ctx) };
   $$('#dormActs [data-a]').forEach(el => el.onclick = go[el.dataset.a]);
-}
-function renderNeighbors() {
-  const box = $('#neighbors'); if (!box) return;
-  const list = users.filter(u => u.uid !== me.uid && u.dorm);
-  box.innerHTML = list.length ? list.map(u => `<div><b>${marks(u.uid)}${esc(dn(u))}</b><small>기숙사 ${u.dorm.floor}0${u.dorm.room}호</small><button class="btn small" data-v="${esc(u.uid)}">놀러가기</button></div>`).join('') : '<p class="muted">방을 배정받은 친구가 생기면 여기서 놀러 갈 수 있어요.</p>';
-  box.querySelectorAll('[data-v]').forEach(el => el.onclick = () => { const u = users.find(x => x.uid === el.dataset.v); if (u?.dorm) openRoom(ctx, u.dorm.floor, u.dorm.room, homeDorm); });
 }
 
 /* ---------- 내 정보 탭 ---------- */
