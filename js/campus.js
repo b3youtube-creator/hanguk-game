@@ -136,25 +136,23 @@ export function openStore(ctx) {
 }
 
 /* ---------- 단과대: 수업 듣기 · 커리큘럼 · 교수 면담 · 논문 · 졸업 심사 ---------- */
-const COLLEGE_ROOM = { // 벽, 바닥
-  hum: ['wall3', 'floor3'], eng: ['wall12', 'floor5'], pe: ['wall5', 'floor5'], art: ['wall8', 'floor3'], mus: ['wall10', 'floor3'],
-};
 // 자기 단과대 건물에만 들어갈 수 있음
 export const collegeLocked = (p, id) => COLLEGES.some(c => c.id === id) && p?.major !== id;
 export function openCollege(ctx, id) {
-  const col = COLLEGES.find(c => c.id === id), [wall, floor] = COLLEGE_ROOM[id];
+  const col = COLLEGES.find(c => c.id === id);
   if (collegeLocked(ctx.profile(), id)) return ctx.toast(`${col.name} 학생만 들어갈 수 있어요.`);
   const back = () => openCollege(ctx, id);
-  const view = room(ctx, {
-    title: col.name, sub: '우리 단과대예요', wall, floor,
-    props: [['shelf12', 14, 42, 1.1], ['shelf13', 34, 42, 1.1], ['desk1', 66, 46, 1.3], ['desk2', 86, 46, 1.3], ['table17', 32, 68, 1.1], ['desk11', 76, 74, 1.1], ['prop28', 92, 88, .9]],
+  const view = scene(ctx, {
+    title: col.name, sub: '우리 단과대예요',
+    bg: { src: 'assets/college.jpg', w: 941, h: 1671 }, // 다섯 단과대가 같이 씀
     spots: [
-      { ...sp('수업 듣기', 14, 20, 72, 12, () => classMenu(ctx, back, () => view.close())), cls: 'spot-main' },
-      { ...sp('우리학과 커리큘럼', 26, 33, 48, 8, () => openCurriculum(ctx, back), false), cls: 'spot-sub' },
-      sp('교수 면담', 6, 52, 40, 12, () => professor(ctx)),
-      sp('논문 쓰기', 54, 52, 40, 12, () => thesis(ctx), false),
-      sp('졸업 심사', 28, 72, 44, 10, () => graduation(ctx)),
+      { ...sp('수업 듣기', 22, 23, 56, 10, () => classMenu(ctx, back, () => view.close())), cls: 'spot-main' },
+      { ...sp('우리학과 커리큘럼', 56, 35, 32, 9, () => openCurriculum(ctx, back), false), cls: 'spot-sub' }, // 게시판
+      sp('교수 면담', 62, 46, 27, 10, () => professor(ctx)), // 오른쪽 문
+      sp('논문 쓰기', 10, 41, 28, 9, () => thesis(ctx), false), // 컴퓨터
+      sp('졸업 심사', 11, 55, 42, 13, () => graduation(ctx)), // 소파
     ],
+    actors: [{ av: normalize(ctx.profile().avatar), x: 62, y: 80, me: true }],
   });
 }
 /* ---------- 학생회관 ---------- */
