@@ -169,7 +169,7 @@ export function createHantime(ctx, { esc, ago, dn, titleOf, goHome, onLeave, goP
     page(`${pageHead('학점계산기')}<div class="pg-body"><div class="calc-n big"><span>평균 학점 <em>${pr.gpa.toFixed(2)}</em> / 4.5</span><span>취득 학점 <em>${pr.credits}</em> / ${pr.total}</span></div>
       <svg class="gp" viewBox="0 0 330 130" role="img" aria-label="학년별 평균 학점">${[1, 2, 3, 4].map(v => `<path d="M20 ${Y(v)}H320" class="gl"/><text x="4" y="${Y(v) + 3}">${v}.0</text>`).join('')}${Array.from({ length: YEARS }, (_, i) => `<text x="${X(i + 1)}" y="126" text-anchor="middle">${i + 1}학년</text>`).join('')}
       <polyline points="${pts.map(q => q.slice(0, 2).join()).join(' ')}"/>${pts.map(([x, y, s]) => `<circle cx="${x}" cy="${y}" r="3.5"/><text class="gv" x="${x}" y="${y - 8}" text-anchor="middle">${yearGpa(p, s).toFixed(2)}</text>`).join('')}</svg>
-      ${years.reverse().map(s => `<section class="gt"><h3>${s}학년 <small>평점 ${yearGpa(p, s).toFixed(2)}</small></h3><div class="gt-h"><span>과목명</span><span>학점</span><span>성적</span></div>${ALL_COURSES.filter(c => c.year === s && g[c.id] !== undefined).map(c => `<div><span>${esc(c.name)}</span><span>${c.credit}</span><b>${letter(g[c.id])}</b></div>`).join('')}</section>`).join('') || '<div class="empty">아직 받은 성적이 없어요.<br>단과대 e-class에서 시험을 보면 여기에 나와요.</div>'}</div>`);
+      ${years.reverse().map(s => `<section class="gt"><h3>${s}학년 <small>평점 ${yearGpa(p, s).toFixed(2)}</small></h3><div class="gt-h"><span>과목명</span><span>학점</span><span>성적</span></div>${ALL_COURSES.filter(c => c.year === s && g[c.id] !== undefined).map(c => `<div><span>${esc(c.name)}</span><span>${c.credit}</span><b>${letter(g[c.id])}</b></div>`).join('')}</section>`).join('') || '<div class="empty">아직 받은 성적이 없어요.<br>휴대폰 e-class에서 시험을 보면 여기에 나와요.</div>'}</div>`);
   }
 
   /* 친구 찾기 → 친구 시간표 / 채팅 */
@@ -299,7 +299,7 @@ export function createHantime(ctx, { esc, ago, dn, titleOf, goHome, onLeave, goP
     return { name: `익명${anonMap.get(anonKey(x))}` + tag };
   }
   const postHTML = (p, showBoard) => `<button class="post" data-pid="${esc(p.id)}"><h4>${esc(p.title)}</h4><p>${esc(p.body)}</p>
-    <div class="meta">${(p.likes || []).length ? `<span class="lk">${ICON.heart}${p.likes.length}</span>` : ''}${p.commentCount ? `<span class="cm">${ICON.chat}${p.commentCount}</span>` : ''}<span>${ago(p.createdAt)}</span><span class="bar1">${esc(p.anon ? '익명' : p.author)}</span>${showBoard ? `<span class="by">${boardOf(p).name}</span>` : ''}</div></button>`;
+    <div class="meta">${(p.likes || []).length ? `<span class="vote">${ICON.heart}${p.likes.length}</span>` : ''}${p.commentCount ? `<span class="cm">${ICON.chat}${p.commentCount}</span>` : ''}<span>${ago(p.createdAt)}</span><span class="bar1">${esc(p.anon ? '익명' : p.author)}</span>${showBoard ? `<span class="by">${boardOf(p).name}</span>` : ''}</div></button>`;
   const canWrite = b => !b.adminOnly || admin();
   const LISTS = { mine: '내가 쓴 글', scrap: '스크랩', hot: 'HOT 게시판' };
   function renderBoard() {
@@ -366,14 +366,16 @@ export function createHantime(ctx, { esc, ago, dn, titleOf, goHome, onLeave, goP
     const p = posts.find(x => x.id === board.pid);
     if (!p) return back();
     const past = isOld(p), bait = isBait(p) || past, liked = (p.likes || []).includes(uid()), scraps = pf().scrap || [], saved = scraps.includes(p.id);
-    const a = authorLabel(p, anonKey(p), new Map());
+    const scrapN = ctx.users().filter(u => u.uid !== uid() && (u.scrap || []).includes(p.id)).length + (saved ? 1 : 0);
+    const opKey = p.anon ? anonKey(p) : null; // 이름을 밝힌 글이면 글쓴이의 익명 댓글에 '글쓴이'를 붙이지 않음 (누군지 드러남)
+    const a = authorLabel(p, opKey, new Map());
     head(APP_NAME, boardOf(p).name, '', { back });
     if (!bait && reveal.pid !== p.id) { reveal = { pid: p.id, map: new Map() }; if (admin()) api().anonAuthors(p.id).then(m => { if (reveal.pid === p.id) { reveal.map = m; if (board.pid === p.id) renderBoard(); } }).catch(e => console.warn(e)); }
     if (!bait && mine.pid !== p.id) { mine = { pid: p.id, aid: null }; if (p.aid) api().myAid(p.id).then(aid => { if (mine.pid === p.id && aid) { mine.aid = aid; if (board.pid === p.id) renderBoard(); } }); }
     const isMine = p.uid === uid() || (p.aid && mine.aid === p.aid), keepDraft = $('#cinput')?.value || '', keepAnon = $('#canon')?.checked ?? true, focus = document.activeElement?.id === 'cinput';
-    root.innerHTML = `<article class="detail"><div class="who"><span class="mini"></span><div>${esc(p.anon ? '익명' + (realName(p) ? ` (${realName(p)})` : '') : a.name)} ${a.sub ? `<span class="title-chip">${esc(a.sub)}</span>` : ''}<br><small>${md(p.createdAt)} ${hm(p.createdAt)}</small></div></div>
+    root.innerHTML = `<article class="detail"><div class="writer"><span class="mini"></span><div>${esc(p.anon ? '익명' + (realName(p) ? ` (${realName(p)})` : '') : a.name)} ${a.sub ? `<span class="title-chip">${esc(a.sub)}</span>` : ''}<small>${ago(p.createdAt)}</small></div></div>
       <h2>${esc(p.title)}</h2><div class="body">${esc(p.body)}</div>
-      <div class="meta"><span class="lk">${ICON.heart}${(p.likes || []).length}</span><span class="cm">${ICON.chat}${p.commentCount || 0}</span></div>
+      <div class="meta"><span class="vote">${ICON.heart}${(p.likes || []).length}</span><span class="cm">${ICON.chat}${p.commentCount || 0}</span><span class="sv">${ICON.star}${scrapN}</span></div>
       ${past && admin() ? '<div class="acts"><button class="pill" data-del style="margin-left:auto">삭제</button></div>' : ''}${bait ? '' : `<div class="acts"><button class="pill ${liked ? 'on' : ''}" data-like>${ICON.heart}공감</button><button class="pill ${saved ? 'on' : ''}" data-scrap>${ICON.star}스크랩</button>${isMine || admin() ? '<button class="pill" data-del style="margin-left:auto">삭제</button>' : ''}</div>`}</article>
       ${past ? '' : bait ? '<p class="muted" style="padding:14px 0">글쓴이가 댓글을 닫아 둔 글이에요.</p>' : '<div id="comments"></div>'}`;
     if (bait) $('#cboxSlot').innerHTML = '';
@@ -381,6 +383,8 @@ export function createHantime(ctx, { esc, ago, dn, titleOf, goHome, onLeave, goP
     if (bait) return stopComments();
     const secret = p.board === 'secret';
     $('#cboxSlot').innerHTML = `<form class="cbox" id="cform"><div class="field"><label class="anon"><input type="checkbox" id="canon" ${keepAnon || secret ? 'checked' : ''} ${secret ? 'disabled' : ''}> 익명</label><input type="text" id="cinput" maxlength="500" placeholder="댓글을 입력하세요" autocomplete="off"><button class="send" aria-label="등록">${ICON.send}</button></div></form>`;
+    const hint = () => { $('#cinput').placeholder = $('#canon').checked ? '익명으로 댓글 달기' : `${dn(pf())} 이름으로 댓글 달기`; };
+    $('#canon').onchange = hint; hint();
     $('#cinput').value = keepDraft; if (focus) $('#cinput').focus();
     root.querySelector('[data-like]').onclick = () => api().toggleLike(p.id, liked).catch(e => toast(e.message));
     root.querySelector('[data-scrap]').onclick = async () => { if (await ctx.act({ set: { scrap: saved ? scraps.filter(x => x !== p.id) : [...scraps, p.id].slice(-100) } })) { toast(saved ? '스크랩을 취소했어요' : '스크랩했어요'); await settle(); if (board.pid === p.id && board.v === 'detail') renderBoard(); } };
@@ -393,7 +397,7 @@ export function createHantime(ctx, { esc, ago, dn, titleOf, goHome, onLeave, goP
     const off = api().onComments(p.id, cs => {
       const box = $('#comments'); if (!box || board.pid !== p.id) return;
       const map = new Map();
-      box.innerHTML = cs.map(c => { const l = authorLabel(c, anonKey(p), map); return `<div class="comment"><div class="who"><span class="mini"></span><div><span class="${l.op ? 'op' : ''}">${esc(l.name)}</span> ${l.sub ? `<span class="title-chip">${esc(l.sub)}</span>` : ''}</div></div><div class="txt">${esc(c.body)}</div><small>${md(c.createdAt)} ${hm(c.createdAt)}</small></div>`; }).join('');
+      box.innerHTML = cs.map(c => { const l = authorLabel(c, opKey, map); return `<div class="comment"><div class="writer"><span class="mini"></span><div><span class="${l.op ? 'op' : ''}">${esc(l.name)}</span> ${l.sub ? `<span class="title-chip">${esc(l.sub)}</span>` : ''}</div></div><div class="txt">${esc(c.body)}</div><small>${ago(c.createdAt)}</small></div>`; }).join('');
     });
     commentsUnsub = () => off && off();
   }
