@@ -7,7 +7,8 @@
 | 지도에 나오는 건물 목록, 상점 물건, 교양 과목, 퀴즈 | `js/data.js` (`PAGES`, `PLACES`, `ITEMS`, `COURSES`, `QUIZ`) |
 | 지도 건물 그림과 자리 | `js/campus-map.js` |
 | 건물 안: 단과대, 학생회관, 대강당, 체육관 입구, 편의점, 운동장, 박물관, 알바, 괴담, 낮잠·빨래방 | `js/campus.js` |
-| 건물 안: 본관, 도서관, 기숙사·복지동·방 꾸미기, 강의실·과제실·시험 | `js/places.js` (`scene()`이 모든 건물 화면의 틀) |
+| 단과대 e-class: 강의 듣기, 시험, 수강 신청, 우리학과 커리큘럼 | `js/eclass.js` |
+| 건물 안: 본관, 도서관, 기숙사·복지동·방 꾸미기 | `js/places.js` (`scene()`이 모든 건물 화면의 틀) |
 | 도서관 교양 책(갈래별) / 수업 책 제목 | `js/books.js` / `js/data.js`의 `BOOKS` |
 | 체육관 미니게임 / 오락실 / 퀴즈·퍼즐 | `js/gym.js` / `js/arcade.js` / `js/games.js` |
 | 과팅, 선거, 공연, 조별과제·MT, 친구 대전, 소장 인증 | `js/social.js` |

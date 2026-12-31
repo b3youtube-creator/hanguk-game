@@ -1,5 +1,6 @@
 // 새 기획의 건물·활동: 알바, 스터디, 동아리, 괴담, 박물관, 취업센터 등
-import { scene, openLibrary, openMainHall } from './places.js';
+import { scene, openLibrary } from './places.js';
+import { openEclass, openCurriculum } from './eclass.js';
 import { normalize } from './avatar.js';
 import { drawSpr, fillTile } from './furniture.js';
 import { ITEMS, PAGES } from './data.js';
@@ -103,21 +104,6 @@ function rps(ctx) {
   });
 }
 
-/* ---------- 게이지 맞추기 (실험) ---------- */
-function gauge(ctx, icon, title, sub, rounds, cb) {
-  let r = 0, total = 0, raf;
-  const b = ctx.sheet(`${head(icon, title, sub)}<div class="gauge"><i class="zone"></i><i class="pin2"></i></div><p class="muted" data-info style="text-align:center">1 / ${rounds}</p><button class="btn primary wide" data-stop>지금!</button>`);
-  const pin = b.querySelector('.pin2'), zone = b.querySelector('.zone'); let mid = 50, t0 = performance.now(), pos = 0;
-  const set = () => { mid = 25 + Math.random() * 50; zone.style.left = mid - 9 + '%'; t0 = performance.now(); };
-  const loop = now => { if (!pin.isConnected) return; pos = 50 - 50 * Math.cos((now - t0) / (620 - r * 90)); pin.style.left = pos + '%'; raf = requestAnimationFrame(loop); };
-  set(); raf = requestAnimationFrame(loop);
-  b.querySelector('[data-stop]').onclick = () => {
-    const good = Math.abs(pos - mid) <= 10; total += good ? 1 : 0; ctx.toast(good ? '딱 좋아요!' : '아슬아슬하게 빗나갔어요');
-    if (++r >= rounds) { cancelAnimationFrame(raf); cb(total / rounds); return; }
-    b.querySelector('[data-info]').textContent = `${r + 1} / ${rounds}`; set();
-  };
-}
-
 /* ---------- 도서관 · 편의점 ---------- */
 function study(ctx, icon, title, text) {
   const p = ctx.profile(), coffee = (p.inventory?.double || 0) > 0;
@@ -147,52 +133,27 @@ export function openStore(ctx) {
   });
 }
 
-/* ---------- 단과대: 강의실 · 과제실 (공대는 실험실 · 코딩실 · 캡스톤도) ---------- */
+/* ---------- 단과대: e-class · 커리큘럼 · 교수 면담 · 논문 · 졸업 심사 ---------- */
 const COLLEGE_ROOM = { // 벽, 바닥
   hum: ['wall3', 'floor3'], eng: ['wall12', 'floor5'], pe: ['wall5', 'floor5'], art: ['wall8', 'floor3'], mus: ['wall10', 'floor3'],
 };
 // 자기 단과대 건물에만 들어갈 수 있음
 export const collegeLocked = (p, id) => COLLEGES.some(c => c.id === id) && p?.major !== id;
 export function openCollege(ctx, id) {
-  const col = COLLEGES.find(c => c.id === id), back = () => openCollege(ctx, id), [wall, floor] = COLLEGE_ROOM[id];
+  const col = COLLEGES.find(c => c.id === id), [wall, floor] = COLLEGE_ROOM[id];
   if (collegeLocked(ctx.profile(), id)) return ctx.toast(`${col.name} 학생만 들어갈 수 있어요.`);
   room(ctx, {
     title: col.name, sub: '우리 단과대예요', wall, floor,
     props: [['shelf12', 14, 42, 1.1], ['shelf13', 34, 42, 1.1], ['desk1', 66, 46, 1.3], ['desk2', 86, 46, 1.3], ['table17', 32, 68, 1.1], ['desk11', 76, 74, 1.1], ['prop28', 92, 88, .9]],
     spots: [
-      sp('강의실', 6, 24, 38, 12, () => ctx.openClassroom(), false), sp('과제실', 56, 24, 38, 12, () => ctx.openHomework(), false),
-      ...(id === 'eng' ? [
-        sp('실험실', 8, 56, 42, 13, () => lab(ctx)),
-        sp('코딩실', 54, 46, 42, 13, () => { ctx.quiz2({ subject: 'code', title: '코딩 연습', back }); }, false),
-        sp('캡스톤', 58, 66, 36, 13, () => capstone(ctx)),
-      ] : []),
+      { ...sp('e-class', 14, 20, 72, 12, () => openEclass(ctx), false), cls: 'ec-open' },
+      { ...sp('우리학과 커리큘럼', 26, 33, 48, 8, () => openCurriculum(ctx, () => openCollege(ctx, id)), false), cls: 'ec-small' },
+      sp('교수 면담', 6, 52, 40, 12, () => professor(ctx)),
+      sp('논문 쓰기', 54, 52, 40, 12, () => thesis(ctx), false),
+      sp('졸업 심사', 28, 72, 44, 10, () => graduation(ctx)),
     ],
   });
 }
-function lab(ctx) {
-  choices(ctx, '🧪', '실험실', '바늘이 초록 구간에 왔을 때 불을 꺼요. 세 번 모두 맞히면 가끔 특이한 것이 나와요.', ['실험 시작 (행동력 1)'], async () => {
-    if (!await ctx.act({ ap: -1 })) return;
-    gauge(ctx, '🧪', '온도 맞추기', '초록 구간에서 멈추기', 3, async q => {
-      const relic = q === 1 && Math.random() < .25 * luckUp(ctx.profile()) ? newRelic(ctx) : null, pay = Math.round(q * 3) * 100;
-      await ctx.act({ coins: pay, inc: { 'stat.know': 1, 'cnt.lab': 1 }, set: relic ? { [`relics.${relic.id}`]: true } : {}, day: 'study' });
-      result(ctx, relic ? relic.icon : q > .5 ? '⚗️' : '💨', relic ? `유물 발견! ${relic.name}` : q > .5 ? '실험 성공!' : '펑! 실험 실패', `지식 +1 · +${pay}코인${relic ? '<br>박물관에 기증할 수 있어요.' : ''}`, () => lab(ctx));
-    });
-  });
-}
-const CAP = ['주제 정하기', '자료 조사', '설계', '제작', '발표'];
-function capstone(ctx) {
-  const p = ctx.profile(), n = p.cnt?.cap || 0, did = dayN(p, 'cap');
-  const b = ctx.sheet(`${head('🤖', '캡스톤 디자인', '하루에 한 단계씩, 5단계를 끝내면 3,000코인')}
-    <ol class="steps">${CAP.map((c, i) => `<li class="${i < n ? 'done' : i === n ? 'now' : ''}">${c}</li>`).join('')}</ol>
-    ${n >= 5 ? '<p class="act-text">완성했어요! 발표장에 박수가 가득했어요.</p>' : `<button class="btn primary wide" data-go ${did ? 'disabled' : ''}>${did ? '오늘은 여기까지. 내일 이어서 해요' : `${CAP[n]} ${cost(3)}`}</button>`}`);
-  const go = b.querySelector('[data-go]');
-  if (go) go.onclick = async () => {
-    go.disabled = true;
-    if (!await ctx.act({ ap: -3, coins: n === 4 ? 3000 : 0, inc: { 'cnt.cap': 1, 'stat.know': 1 }, day: 'cap' })) { go.disabled = false; return; }
-    result(ctx, n === 4 ? '🏆' : '🔧', n === 4 ? '캡스톤 완성! +3,000코인' : `${CAP[n]} 끝!`, n === 4 ? '밤을 새운 보람이 있어요.' : `다음 단계는 ${CAP[n + 1]}이에요.`);
-  };
-}
-
 /* ---------- 학생회관 ---------- */
 const CLUBS = [['밴드부', '🎸'], ['농구부', '🏀'], ['사진부', '📷'], ['연극부', '🎭'], ['요리부', '🍳'], ['게임부', '🎮']];
 const unionBar = (ctx, cur) => [['1층', openUnion], ['2층 취업센터', openCareer]].map(([label, go], i) => ({ label, on: cur === i, go: () => go(ctx) }));
@@ -248,23 +209,13 @@ export function storage(ctx) {
 /* ---------- 대강당 ---------- */
 export function openAud(ctx) {
   room(ctx, {
-    title: '대강당', sub: '특강과 캠퍼스 이야기', wall: 'wall30', floor: 'floor12',
+    title: '대강당', sub: '조별과제와 MT', wall: 'wall30', floor: 'floor12',
     props: [['lamp3', 50, 12, 1.6], ['frame9', 24, 24, 1.3], ['frame10', 76, 24, 1.3], ['desk3', 50, 46, 1.2], ['rug7', 50, 60, 1], ['chair1', 24, 72, 1.3], ['chair1', 40, 72, 1.3], ['chair1', 60, 72, 1.3], ['chair1', 76, 72, 1.3]],
     spots: [
-      sp('특강 듣기', 28, 32, 44, 14, () => special(ctx)),
       sp('캠퍼스 이야기', 24, 60, 52, 12, () => openStories(ctx, () => openAud(ctx)), false),
     ],
   });
 }
-const TALKS = [['실패해도 괜찮은 이유', '무대에서 넘어졌던 이야기로 모두를 웃겼어요.'], ['돈 관리의 기초', '커피 한 잔을 아끼면 한 달에 얼마인지 계산했어요.'], ['잠의 과학', '강연 도중 세 명이 잠들었고, 강사는 흐뭇해했어요.'], ['말 잘하는 법', '옆자리 사람과 1분 자기소개를 했어요.'], ['고양이는 왜 상자를 좋아할까', '질문이 40분이나 이어졌어요.'], ['우주에서 보낸 하루', '우주 식량 시식이 있었어요. 맛은 비밀이에요.'], ['망한 발표 살리기', '정적을 견디는 방법을 배웠어요.']];
-function special(ctx) {
-  const t = TALKS[hash(today()) % TALKS.length], did = dayN(ctx.profile(), 'talk');
-  choices(ctx, '🎤', '오늘의 특강', `<b>「${t[0]}」</b>`, [did ? '오늘은 이미 들었어요' : '듣기 · 지식 +2 (행동력 1)'], async () => {
-    if (did) return ctx.toast('특강은 매일 바뀌어요. 내일 또 오세요');
-    if (await ctx.act({ ap: -1, inc: { 'stat.know': 2 }, day: 'talk' })) result(ctx, '👏', '지식 +2', t[1]);
-  });
-}
-
 /* ---------- 체육관 · 쉬기 ---------- */
 export function openGym(ctx) {
   const AT = { squat: [6, 51, 40, 8], run: [54, 51, 40, 8], rope: [28, 73, 44, 8] };
@@ -341,7 +292,7 @@ function intern(ctx) {
 const TOPICS = ['내가 가장 좋아하는 것이 사람들에게 주는 영향', '한국대학교 학생들의 하루', '기숙사 룸메이트와 잘 지내는 법', '삼각김밥으로 본 편의점의 역사', '캠퍼스 괴담은 왜 생기는가', '내 캐릭터의 인생 이야기'];
 function consult(ctx) {
   const did = dayN(ctx.profile(), 'consult');
-  choices(ctx, '📝', '논문 상담', '논문은 본관에서 쓰고 저장해요. 공백 포함 5,000자를 넘기면 7학기부터 제출할 수 있어요.', [did ? '오늘 상담은 끝났어요' : '주제 추천받기 · 지식 +1 (행동력 1)'], async () => {
+  choices(ctx, '📝', '논문 상담', '논문은 우리 단과대에서 쓰고 저장해요. 공백 포함 5,000자를 넘기면 7학기부터 제출할 수 있어요.', [did ? '오늘 상담은 끝났어요' : '주제 추천받기 · 지식 +1 (행동력 1)'], async () => {
     if (did) return ctx.toast('상담은 하루 한 번이에요');
     if (await ctx.act({ ap: -1, inc: { 'stat.know': 1 }, day: 'consult' })) result(ctx, '💡', '이런 주제는 어때요?', `<b>「${pick(TOPICS)}」</b><br>서론 1,000자, 본론 3,000자, 결론 1,000자로 나누면 쉬워요.`);
   });
@@ -418,8 +369,8 @@ function donate(ctx) {
 }
 
 /* ---------- 오늘의 미션, 모금함 ---------- */
-const MISSIONS = [['work', '알바 1번 하기', 1], ['quiz', '퀴즈 1번 풀기', 1], ['lec', '강의 1번 듣기', 1], ['gym', '운동 1번 하기', 1], ['study', '공부 2번 하기', 2], ['eat', '음식 1번 먹기', 1], ['game', '게임 2판 하기', 2], ['club', '동아리 활동 1번', 1], ['talk', '특강 듣기', 1]];
-export const missionsToday = () => { const h = hash(today() + 'm'); return [0, 1, 2].map(i => MISSIONS[(h + i * 3 + (h >> 5) % 3) % 9]); };
+const MISSIONS = [['work', '알바 1번 하기', 1], ['quiz', '퀴즈 1번 풀기', 1], ['lec', '강의 1번 듣기', 1], ['gym', '운동 1번 하기', 1], ['study', '공부 2번 하기', 2], ['eat', '음식 1번 먹기', 1], ['game', '게임 2판 하기', 2], ['club', '동아리 활동 1번', 1]];
+export const missionsToday = () => { const h = hash(today() + 'm'); return [0, 1, 2].map(i => MISSIONS[(h + i * 3 + (h >> 5) % 3) % MISSIONS.length]); };
 export function missionHTML(p) {
   return `<ul class="list">${missionsToday().map(([k, t, n]) => { const c = Math.min(n, dayN(p, k)), got = dayN(p, 'm_' + k);
     return `<li><span>${t} <small class="muted">${c}/${n}</small></span>${got ? '<span class="tag">받음</span>' : `<button class="btn ${c >= n ? 'primary' : ''} small" data-ms="${k}" ${c >= n ? '' : 'disabled'}>500코인</button>`}</li>`; }).join('')}</ul>`;
@@ -487,12 +438,12 @@ export function ghostSheet(ctx, gh, then) {
   });
 }
 
-/* ---------- 본관: 교수 면담 · 장학금 · 논문 · 졸업 ---------- */
+/* ---------- 단과대: 교수 면담 · 논문 · 졸업 심사, 본관: 장학금 ---------- */
 const PROF = [
   ['"요즘 수업은 따라올 만한가요?"', ['어려운 부분을 콕 집어 여쭤본다', '"네" 하고 끝낸다'], 0], ['"과제가 늦었던데요."', ['핑계를 세 개 댄다', '사정을 말하고 다음 계획을 말씀드린다'], 1],
   ['"진로는 생각해 봤나요?"', ['관심 있는 것부터 솔직하게 말한다', '교수님이 정해 달라고 한다'], 0], ['"이 책 읽어 봤나요?"', ['읽은 척한다', '못 읽었다고 하고 빌려 간다'], 1], ['교수님이 농담을 하셨다.', ['자연스럽게 웃는다', '농담의 뜻을 분석한다'], 0],
 ];
-export function professor(ctx) {
+function professor(ctx) {
   const p = ctx.profile(), c = collegeOf(p), did = dayN(p, 'prof');
   if (did) return result(ctx, '👨‍🏫', '오늘 면담은 끝났어요', '교수님도 쉬셔야죠. 내일 또 오세요.');
   choices(ctx, c?.icon || '🎓', c?.prof || '교수님', '하루에 한 번 면담할 수 있어요. 잘 대답하면 지식과 인맥이 올라요.', ['면담하기 (행동력 1)'], async () => {
@@ -511,10 +462,10 @@ export function scholarship(ctx) {
   const b = ctx.sheet(`${head('🏅', '장학금 신청', '마친 학기 평점이 4.0 이상이면 5,000, 3.5 이상이면 2,000코인')}${rows.length ? `<ul class="list">${rows.map(({ s, g }) => { const m = scholar(g); return `<li><span>${Math.ceil(s / 2)}학년 ${s % 2 ? 1 : 2}학기 <small class="muted">평점 ${g.toFixed(2)}</small></span>${p.schol?.[s] ? '<span class="tag">받음</span>' : m ? `<button class="btn primary small" data-s="${s}">${won(m)} 받기</button>` : '<small class="muted">3.5부터</small>'}</li>`; }).join('')}</ul>` : '<p class="muted">한 학기를 마치면 신청할 수 있어요.</p>'}`);
   b.querySelectorAll('[data-s]').forEach(el => el.onclick = async () => { el.disabled = true; const m = scholar(semGpa(p, +el.dataset.s)); if (await ctx.act({ coins: m, set: { [`schol.${el.dataset.s}`]: true } })) ctx.toast(`장학금 +${won(m)}코인!`); scholarship(ctx); });
 }
-export async function thesis(ctx) {
-  const p = ctx.profile(), pr = progress(p, 4), b = ctx.openFull();
+async function thesis(ctx) {
+  const p = ctx.profile(), pr = progress(p, 4), b = ctx.openFull(), back = () => openCollege(ctx, p.major);
   b.innerHTML = '<p class="muted-w">불러오는 중…</p>';
-  let t; try { t = await ctx.api.getThesis(ctx.me().uid); } catch (e) { ctx.toast(e.message); return openMainHall(ctx); }
+  let t; try { t = await ctx.api.getThesis(ctx.me().uid); } catch (e) { ctx.toast(e.message); return back(); }
   const can = pr.finished || pr.sem >= 7;
   b.innerHTML = `<div class="ghead"><span class="gtitle">졸업 논문</span><button class="icon-btn" data-x aria-label="닫기">✕</button></div>
     <p class="muted-w">공백 포함 ${THESIS_LEN.toLocaleString()}자를 넘기면 제출할 수 있어요. 여러 날에 나눠 쓰고 저장해도 돼요.${can ? '' : ' 제출은 7학기부터예요.'}</p>
@@ -526,10 +477,10 @@ export async function thesis(ctx) {
   T.oninput = B.oninput = () => { dirty = true; count(); }; count();
   const save = async () => { try { await ctx.api.saveThesis({ title: T.value.trim(), body: B.value }); dirty = false; return true; } catch (e) { ctx.toast(e.message); return false; } };
   b.querySelector('[data-save]').onclick = async () => { if (await save()) ctx.toast('저장했어요'); };
-  b.querySelector('[data-x]').onclick = async () => { if (dirty && !await save()) return; openMainHall(ctx); };
-  send.onclick = async () => { if (await save() && await ctx.act({ set: { thesis: true } })) { ctx.toast('논문을 제출했어요!'); openMainHall(ctx); } };
+  b.querySelector('[data-x]').onclick = async () => { if (dirty && !await save()) return; back(); };
+  send.onclick = async () => { if (await save() && await ctx.act({ set: { thesis: true } })) { ctx.toast('논문을 제출했어요!'); back(); } };
 }
-export function graduation(ctx) {
+function graduation(ctx) {
   const p = ctx.profile(), cs = gradChecks(p), all = cs.every(c => c.ok);
   const b = ctx.sheet(`${head('🎓', '졸업 심사', p.graduated ? '졸업을 축하해요!' : '다섯 가지를 모두 채우면 졸업이에요')}<ul class="list">${cs.map(c => `<li><span>${c.ok ? '✅' : '⬜'} ${c.t}</span><small class="muted">${c.now}</small></li>`).join('')}</ul>
     ${p.graduated ? '' : `<button class="btn primary wide" data-g style="margin-top:14px" ${all ? '' : 'disabled'}>졸업하기</button>`}`);

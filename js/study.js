@@ -67,7 +67,7 @@ export const MAX_CREDIT = 10, MIN_CREDIT = 8, SEMS = 8;
 /* ---------- 성적 ---------- */
 const GRADES = [[95, 'A+', 4.5], [90, 'A0', 4], [85, 'B+', 3.5], [80, 'B0', 3], [75, 'C+', 2.5], [70, 'C0', 2], [65, 'D+', 1.5], [60, 'D0', 1], [0, 'F', 0]];
 export const letter = g => (GRADES.find(x => x[2] === g) || GRADES[8])[1];
-// 시험 5문제(문제당 14점) + 과제 10점 + 출석 2번(10점씩) = 100점
+// 시험 5문제(문제당 14점) + 교재 10점(읽어야 시험을 볼 수 있음) + 출석 2번(10점씩) = 100점
 export const examPoints = (right, att = 0) => right * 14 + 10 + Math.min(2, att) * 10;
 export const gradeOf = pts => GRADES.find(x => pts >= x[0])[2];
 
@@ -148,7 +148,7 @@ export const ACHS = [
   { id: 'quiz10',  name: '척척박사',          how: '퀴즈 만점 10번',            icon: '🧠', ok: p => n(p, 'perfect') >= 10 },
   { id: 'eclass7', name: '성실한 학생',       how: '이클래스 퀴즈 7일 풀기',    icon: '💻', ok: p => n(p, 'eclass') >= 7 },
   { id: 'club',    name: '동아리 사람',       how: '동아리 활동 5번',           icon: '🎸', ok: p => n(p, 'club') >= 5 },
-  { id: 'caps',    name: '캡스톤 완성',       how: '캡스톤 5단계 끝내기',       icon: '🤖', ok: p => n(p, 'cap') >= 5 },
+  { id: 'caps',    name: '캡스톤 완성',       how: '캡스톤 5단계 끝내기 (지금은 없어진 과제)', icon: '🤖', old: true, ok: () => false },
   { id: 'gym10',   name: '득근',              how: '운동 10번',                 icon: '💪', ok: p => n(p, 'gym') >= 10 },
   { id: 'net20',   name: '인싸',              how: '인맥 20 만들기',            icon: '🤝', ok: p => (p.stat?.net || 0) >= 20 },
   { id: 'ghost5',  name: '괴담 수집가',       how: '괴담에서 5번 살아남기',     icon: '👁️', ok: p => n(p, 'ghostWin') >= 5 },
@@ -165,6 +165,8 @@ export const ACHS = [
   { id: 'proof',   name: '작품 소장가',       how: '작품 소장 인증 통과',       icon: '📕', ok: p => !!p.proof },
   { id: 'grad',    name: '빛나는 졸업장',     how: '졸업하기',                  icon: '🎓', ok: p => !!p.graduated },
 ];
+// 없어진 과제(old)는 이미 달성한 사람에게만 보임 (트로피와 개수는 그대로)
+export const achShown = (a, p) => !a.old || !!p?.ach?.[a.id];
 export const achCount = p => Object.keys(p?.ach || {}).length;
 // 레벨: 학기 2점 + 발전과제 1점, 4점마다 1레벨 (모두 채우면 Lv.10)
 export const levelOf = p => Math.min(10, 1 + Math.floor(((view(p).semDone || 0) * 2 + achCount(p)) / 4));

@@ -3,15 +3,15 @@ import { firebaseConfig, EMAIL_DOMAIN } from './config.js';
 import { createLocalApi } from './api-local.js';
 import { PLACES, PAGES, ITEMS, skyAt } from './data.js';
 import { mapSVG, spotStyle } from './campus-map.js';
-import { quizMenu, puzzleMenu, playQuiz, startQuiz } from './games.js';
-import { COLLEGES, collegeOf, progress, yearLabel, upgradePatch, COIN_SCALE, apNow, apMax, apChange, apWait, today, ACHS, achCount, levelOf } from './study.js';
+import { quizMenu, puzzleMenu, playQuiz } from './games.js';
+import { COLLEGES, collegeOf, progress, yearLabel, upgradePatch, COIN_SCALE, apNow, apMax, apChange, apWait, today, ACHS, achShown, achCount, levelOf } from './study.js';
 import * as campus from './campus.js';
 import { createHantime } from './hantime.js';
 import * as social from './social.js';
 import { advanceSummary, openAdvance } from './advance.js';
 import { OPTIONS, LABELS, PICK, normalize, randomAvatar, canvasFor, draw as drawAvatar, W as AW, H as AH } from './avatar.js';
 import { openFieldScene } from './field.js';
-import { openMainHall, openLibrary, openDorm, openClassroom, openHomework, openOffice, openShelf, openNotebook, pickRoom, capOf, decorate, openRoom, myRoomCanvas } from './places.js';
+import { openMainHall, openLibrary, openDorm, openOffice, openShelf, openNotebook, pickRoom, capOf, decorate, openRoom, myRoomCanvas } from './places.js';
 import { sprHTML } from './furniture.js';
 
 const $ = s => document.querySelector(s);
@@ -70,9 +70,9 @@ const ctx = {
   get api() { return api; }, me: () => me, profile: () => profile || {},
   openFull, closeFull, toast, act, giveTitle, sheet: openSheet, closeSheet, onSheetClose: f => { afterSheet = f; },
   settings: () => settings, users: () => users,
-  openClassroom: () => openClassroom(ctx), openHomework: () => openHomework(ctx), openOffice: () => openOffice(ctx),
+  openOffice: () => openOffice(ctx),
   openShelf: () => openShelf(ctx), quiz: () => quizMenu(ctx, () => openLibrary(ctx)), openNotebook: () => openNotebook(ctx),
-  quiz2: o => startQuiz(ctx, o), field: () => openField(),
+  field: () => openField(),
   missions: () => { closeSheet(); renderMission(); },
   chatWith: id => { closeSheet(); closeFull(); setTab('community'); hantime.chat(id); },
   exam: (c, o) => playQuiz(ctx, { subject: c.subject, exam: c, ...o }),
@@ -400,7 +400,7 @@ function renderMe() {
     <div class="stats boxes">
       <div class="stat"><span>⚡ 행동력</span><b>${apNow(profile)}<small>/${apMax(profile)}</small></b><em>${wait ? `${Math.ceil(wait / 60e3)}분 뒤 +1` : '가득 찼어요'}</em></div>
       <div class="stat"><span>💵 지갑</span><b>${(profile.coins || 0).toLocaleString()}</b><em>코인</em></div>
-      <div class="stat"><span>🏆 발전과제</span><b>${n}<small>/${ACHS.length}</small></b><em>달성</em></div>
+      <div class="stat"><span>🏆 발전과제</span><b>${n}<small>/${ACHS.filter(a => achShown(a, profile)).length}</small></b><em>달성</em></div>
     </div>
     <div class="card"><div class="row"><h3 style="margin:0">내 학점</h3><span><b class="gpa">${pr.gpa.toFixed(2)}</b> <span class="muted">/ 4.5</span></span></div>
       <div class="bar" style="margin:10px 0 6px"><i style="width:${pr.gpa / 4.5 * 100}%"></i></div><small class="muted">${pr.credits}학점 이수 · ${pr.semDone}/8학기 완료</small>
