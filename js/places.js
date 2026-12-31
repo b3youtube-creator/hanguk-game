@@ -1,5 +1,6 @@
 // 장소 내부: 본관, 도서관, 기숙사
 import { draw as drawAvatar, normalize, whenReady, H as AH } from './avatar.js';
+import { dissolve } from './dissolve.js';
 import { courseFacts, SUBJECT_NAMES, WALLS, FLOORS, BEDS, DESKS, ITEMS } from './data.js';
 import { ALL_COURSES, courseById, progress, yearLabel, letter, collegeOf, levelOf, YEARS, yearGpa, bookOf } from './study.js';
 import { takeExam, yearGate } from './eclass.js';
@@ -127,9 +128,10 @@ export function scene(ctx, { title, sub, paint, spots, actors = [], back, bg, ba
   raf = requestAnimationFrame(loop);
   if (world) pan = panZoom(cv, cam, clampCam);
   const close = () => { cancelAnimationFrame(raf); ro.disconnect(); b.classList.remove('scene-wrap'); };
-  b.querySelector('[data-back]').onclick = () => { close(); back ? back() : ctx.closeFull(); };
-  b.querySelectorAll('[data-bar]').forEach(el => el.onclick = () => { close(); bar[+el.dataset.bar].go(); });
-  b.querySelectorAll('.scene-spot').forEach(el => el.onclick = () => { const s = spots[+el.dataset.i]; if (s.keep) s.go(); else { close(); s.go(); } });
+  const leave = go => dissolve(() => { close(); go(); });
+  b.querySelector('[data-back]').onclick = () => leave(back || ctx.closeFull);
+  b.querySelectorAll('[data-bar]').forEach(el => el.onclick = () => leave(bar[+el.dataset.bar].go));
+  b.querySelectorAll('.scene-spot').forEach(el => el.onclick = () => { const s = spots[+el.dataset.i]; if (s.keep) s.go(); else leave(s.go); });
   return { close };
 }
 

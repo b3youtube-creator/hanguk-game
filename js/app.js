@@ -3,6 +3,7 @@ import { firebaseConfig, EMAIL_DOMAIN } from './config.js';
 import { createLocalApi } from './api-local.js';
 import { PLACES, PAGES, ITEMS, skyAt } from './data.js';
 import { mapArt, spotStyle } from './campus-map.js';
+import { dissolve } from './dissolve.js';
 import { quizMenu, playQuiz } from './games.js';
 import { COLLEGES, collegeOf, progress, yearLabel, upgradePatch, COIN_SCALE, apNow, apMax, apChange, apWait, today, ACHS, achShown, achCount, levelOf } from './study.js';
 import * as campus from './campus.js';
@@ -223,8 +224,8 @@ function renderCampus() {
   c.innerHTML = `<div class="map-art">${mapArt()}${PAGES.flatMap(g => g.places).map(id => { const p = PLACES.find(x => x.id === id);
     return `<button class="mbox" data-place="${id}" style="${spotStyle(id)}" aria-label="${p.name}"><span class="pin" data-t="${p.name}">${p.name}</span></button>`; }).join('')}</div>`;
   $('#pageTabs').innerHTML = PAGES.map((g, i) => `<button>${i === 0 ? '‹ ' : ''}${g.name}${i === PAGES.length - 1 ? ' ›' : ''}</button>`).join('');
-  c.querySelectorAll('.mbox').forEach(el => el.onclick = () => { if (!dragMoved) openPlace(PLACES.find(p => p.id === el.dataset.place)); });
-  $$('#pageTabs button').forEach((b, i) => b.onclick = () => { page = i; goPage(i); });
+  c.querySelectorAll('.mbox').forEach(el => el.onclick = () => { if (!dragMoved) dissolve(() => openPlace(PLACES.find(p => p.id === el.dataset.place))); });
+  $$('#pageTabs button').forEach((b, i) => b.onclick = () => { if (i !== pageNow()) dissolve(() => { page = i; goPage(i, false); markPage(); }); });
   page = 0; setSky(); goPage(0, false); markPage();
 }
 {
@@ -366,7 +367,7 @@ function setTab(t) {
   if (t === 'me') renderMe();
   if (t === 'dorm') renderDorm(); else stopRoom();
 }
-$$('.tabbar button').forEach(b => b.onclick = () => setTab(b.dataset.tab));
+$$('.tabbar button').forEach(b => b.onclick = () => dissolve(() => setTab(b.dataset.tab)));
 
 /* ---------- 기숙사 탭: 내 방 ---------- */
 let roomStop = null;

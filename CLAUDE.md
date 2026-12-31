@@ -20,6 +20,7 @@
 | 학점, 행동력, 레벨, 발전과제 조건 / 발전과제 창 | `js/study.js` / `js/advance.js` |
 | 단과대별 수업, 전공 퀴즈 | `js/courses-more.js`, `js/quiz-major.js` |
 | 로그인, 홈, 상점 창, 기숙사 탭, 내 정보 탭 | `js/app.js` |
+| 화면이 겹치며 바뀌는 효과(디졸브): 건물 드나들기, 층 이동, 아래 탭, 캠퍼스/단과대 버튼 | `js/dissolve.js`, 길이는 `css/style.css`의 `::view-transition` |
 | 색(맨 위 변수)·버튼·카드 모양 / 색 있는 아이콘 | `css/style.css` / `js/icons.js` |
 | 저장 | `js/api-firebase.js`(실제)와 `js/api-local.js`(체험 모드). 둘은 함수가 같아야 하고, 새 문서를 만들면 `firestore.rules`도 고침 |
 
