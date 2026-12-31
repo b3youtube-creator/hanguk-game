@@ -1,6 +1,6 @@
 // 학사일정 달력 (단과대 지도의 간판). 일정은 study.js의 schoolEvents
 import { SCHEDULE } from './data.js';
-import { progress, schoolEvents, dayText, today, GRAD_CREDIT, GRAD_GPA, GRAD_ACH } from './study.js';
+import { progress, schoolEvents, dayText, today, GRAD_CREDIT, GRAD_GPA, GRAD_ACH, TUITION } from './study.js';
 
 const WEEK = ['일', '월', '화', '수', '목', '금', '토'], FIRST = '2027-01', LAST = '2027-02'; // 보여 줄 달
 const p2 = n => String(n).padStart(2, '0'), move = (m, n) => { const d = new Date(Date.UTC(+m.slice(0, 4), +m.slice(5) - 1 + n, 1)); return `${d.getUTCFullYear()}-${p2(d.getUTCMonth() + 1)}`; };
@@ -39,7 +39,7 @@ export function openSchedule(ctx, month) {
       ${Array.from({ length: cells.length / 7 }, (_, i) => weekHTML(cells.slice(i * 7, i * 7 + 7), events, now)).join('')}</div>
     <div class="cal-tip">${pr.graduated ? '' : pr.finished ? '<p><b>졸업 준비 중</b>졸업 조건을 채우고 단과대에서 졸업 심사를 받아요.</p>' : `<p><b>나는 ${pr.year}학년</b>${SCHEDULE[pr.year - 1].todo}</p>`}
       <p><b>학년마다</b>수강 신청 → 강의 → 교재 → 과제 → 시험</p>
-      <p><b>졸업 조건</b>${GRAD_CREDIT}학점, 평점 ${GRAD_GPA}, 논문, 발전과제 ${GRAD_ACH}개, 면접</p></div>
+      <p><b>졸업 조건</b>${GRAD_CREDIT}학점, 평점 ${GRAD_GPA}, 논문, 발전과제 ${GRAD_ACH}개, 면접, 학자금 ${TUITION.toLocaleString()}코인</p></div>
     <div class="cal-logo"><img src="assets/emblem.png" alt=""><span>한국대학교<small>HANGUK UNIVERSITY</small></span></div></div>`);
   b.querySelectorAll('[data-go]').forEach(el => el.onclick = () => openSchedule(ctx, move(m, +el.dataset.go)));
 }

@@ -73,7 +73,7 @@ try {
   await tap('.scene-spot.spot-sub'); if (await page.$('.ec-menu') || !(await page.innerText('#fullBody')).includes('4학년')) bad('커리큘럼만 보여야 함'); await tap('[data-x]');
   if (!await page.$('.scene-spot.spot-main')) bad('커리큘럼을 닫아도 단과대로 안 돌아감');
   where = 'e-class 수업'; const eclass = async () => { await home(); await tap('.tabbar [data-tab=phone]'); await tap('.ph-apps [data-app=eclass]'); await tap('.ec-menu [data-tab=my]'); };
-  await eclass(); for (const t of ['home', 'cur', 'enroll']) await tap(`.ec-menu [data-tab=${t}]`); await tap('[data-enroll]'); await tap('.ec-menu [data-tab=my]'); await tap('[data-lec]');
+  await eclass(); for (const t of ['home', 'grad', 'enroll']) await tap(`.ec-menu [data-tab=${t}]`); await tap('[data-enroll]'); await tap('.ec-menu [data-tab=my]'); await tap('[data-lec]');
   for (let i = 0; i < 4; i++) await tap('[data-next]');
   if (!(await page.innerText('#fullBody')).includes('1/2')) bad('강의를 들어도 출석이 안 오름');
   if (await page.$('[data-exam]')) bad('교재도 안 읽었는데 시험 버튼이 있음');
@@ -91,7 +91,12 @@ try {
   await as({ semDone: 8, courses: {}, grades: { kor101: 4 } }, '졸업 학점 채우기');
   if (!(await full()).includes('32학점')) bad('모자란 학점이 안 보임');
   await tap('.ec-menu [data-tab=enroll]'); await tap('[data-enroll]'); await tap('.ec-menu [data-tab=my]'); if (!await page.$('[data-lec]')) bad('더 담은 수업을 못 들음');
-  await as(old, '학사일정 간판');
+  // 졸업요건: 학자금을 내면 10,000코인이 빠지고 요건이 채워지는지, 전에 졸업한 친구는 안 내도 되는지
+  await as({ ...old, coins: 99999 }, '졸업요건'); await tap('.ec-menu [data-tab=grad]'); const had = (await me()).coins; await tap('[data-pay]'); await tap('[data-ok]'); await page.waitForTimeout(150);
+  const paid = await me(); if (!paid.tuition || paid.coins !== had - 10000 || await page.$('[data-pay]')) bad('학자금을 내도 요건이 안 채워짐');
+  await as({ tuition: false, coins: 9999 }, '졸업요건'); await tap('.ec-menu [data-tab=grad]'); await tap('[data-pay]'); if (!await page.$('[data-ok][disabled]')) bad('코인이 모자란데 학자금을 낼 수 있음');
+  await as({ graduated: true }, '졸업요건'); await tap('.ec-menu [data-tab=grad]'); if (await page.$('[data-pay]')) bad('졸업한 친구에게 학자금을 내라고 함');
+  await as({ ...old, graduated: false, coins: 99999 }, '학사일정 간판');
   await home(); await tap('.map-sign'); const cal = () => page.innerText('.cal-paper');
   if (!(await cal()).includes('1월 학사일정표') || !(await cal()).includes('졸업 심사')) bad('1월 달력이 이상함');
   await tap('[data-go="1"]'); if (!(await cal()).includes('졸업식') || !await page.$('[data-go="1"][disabled]')) bad('2월 달력이 이상함');
