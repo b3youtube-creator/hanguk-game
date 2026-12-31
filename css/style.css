@@ -45,7 +45,7 @@ h1,h2,h3{margin:0;line-height:1.15}
 .btn.gold{background:linear-gradient(#2a4aa6,var(--blue));color:#fff;box-shadow:0 3px 0 #142a69}
 .btn.ghost{background:#fff;border:1.5px solid var(--line)}
 .btn.small{min-height:36px;padding:0 14px;font-size:14px}
-.btn.wide{width:100%}
+.btn.wide{width:100%;padding-inline:12px}.sheet .btn.wide{font-size:15px}
 .btn.link{background:none;color:var(--navy2);font-weight:500;font-size:14px;width:100%;margin-top:4px}
 .btn:disabled{opacity:.45;pointer-events:none}
 .icon-btn{width:44px;height:44px;display:grid;place-items:center;border-radius:50%;font-size:18px}
@@ -251,7 +251,7 @@ textarea{min-height:180px;resize:vertical}
 .opt.right{background:#4cc38a;color:#fff}
 .opt.wrong{background:var(--red);color:#fff}
 .opt.gone{opacity:.25;pointer-events:none}
-.gtools .btn{background:#fff;border:1.5px solid var(--line)}.gtools{display:flex;gap:8px;margin-top:auto;padding-top:18px;flex-wrap:wrap}
+.gtools .btn,.play>.btn.small{background:#fff;border:1.5px solid var(--line)}.gtools{display:flex;gap:8px;margin-top:auto;padding-top:18px;flex-wrap:wrap}
 .result{text-align:center;margin:auto 0;padding:34px 18px;background:#fff;border:2px solid #b9caf2;border-radius:28px;box-shadow:var(--lift);display:grid;gap:12px;justify-items:center}
 .result .big{font-weight:800;letter-spacing:-.03em;font-size:60px;color:var(--blue);line-height:1}
 .result p{margin:0;opacity:.9}
@@ -434,7 +434,7 @@ select option{color:#1d2433;background:#fff}
 .adv-tabs [aria-selected=true]{background:var(--blue);color:#fff}
 .adv{border:1px solid var(--line);border-radius:14px}
 .adv-tree{position:relative;box-sizing:content-box;padding:14px 0 0}
-.adv-tree svg{position:absolute;left:0;top:14px;width:100%;height:calc(100% - 14px)}
+.adv-tree>svg{position:absolute;left:0;top:14px;width:100%;height:calc(100% - 14px)}
 .adv-tree line{stroke:var(--line);stroke-width:2;stroke-linecap:round}.adv-tree line.on{stroke:var(--blue)}
 .adv-node{position:absolute;margin-top:14px;width:25%;transform:translateX(-50%);display:grid;justify-items:center;gap:4px;color:var(--sub)}
 .adv-node .ic-c,.adv-info .ic-c{width:34px;height:34px}.adv-node:not(.on):not(.root) .ic-c{filter:grayscale(1);opacity:.4}.adv-node span{display:grid;place-items:center;width:56px;height:56px;font-size:25px;border-radius:16px;background:var(--bg);border:1.5px solid var(--line)}
