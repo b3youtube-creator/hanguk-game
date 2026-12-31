@@ -51,10 +51,21 @@ export function createHantime(ctx, { esc, ago, dn, titleOf, goHome, onLeave, goP
   const pageHead = (title, right = '', small = '') => `<header class="pg-head"><button class="hd-ic" data-pback aria-label="뒤로">${ICON.back}</button><div class="hd-t">${small ? `<small>${esc(small)}</small>` : ''}<h2>${esc(title)}</h2></div>${right}</header>`;
 
   function start() { // 로그인할 때마다: 채팅 알림은 앱을 열지 않아도 보이게
-    chats = []; posts = []; raw = []; old = []; reviews = []; live = false; tab = 'home'; board = { v: 'menu' }; ttYear = 0; closePage();
+    chats = []; posts = []; raw = []; old = []; reviews = []; live = false; onInfo = null; tab = 'home'; board = { v: 'menu' }; ttYear = 0; closePage();
     onLeave(api().onChats(c => { chats = c.sort((a, b) => b.at - a.at); badges(); if (isOpen() && tab === 'chat') renderChat(); }));
   }
   const isOpen = () => !$('#community').hidden;
+  // 글·공지·강의평 받아 오기 (한대타임이나 e-class를 처음 열 때 한 번)
+  let onInfo = null;
+  const infoPosts = () => posts.filter(p => p.board === 'info');
+  function goLive() {
+    if (live) return;
+    live = true;
+    const merge = () => { posts = [...raw, ...old, ...baitPosts()].sort((a, b) => b.createdAt - a.createdAt); if (onInfo) onInfo(infoPosts()); if (tab === 'home') renderHome(); if (tab === 'board' && board.v !== 'write') renderBoard(); };
+    onLeave(api().onPosts(p => { raw = p; merge(); }));
+    onLeave(api().onNotices(n => { old = n.map(x => ({ id: 'notice:' + x.id, board: 'info', title: x.title, body: x.body, author: '관리자', anon: false, likes: [], commentCount: 0, createdAt: x.createdAt })); merge(); }));
+    onLeave(api().onReviews(r => { reviews = r; if (tab === 'reviews' && !document.activeElement?.closest?.('#revForm')) renderReviews(); if (tab === 'home') renderHome(); }));
+  }
   function open(t) {
     const c = $('#community');
     if (c.hidden) {
@@ -64,13 +75,7 @@ export function createHantime(ctx, { esc, ago, dn, titleOf, goHome, onLeave, goP
       const skip = () => { sp.classList.add('out'); clearTimeout(sp._t2); sp._t2 = setTimeout(() => { sp.hidden = true; }, 380); };
       sp.onclick = skip; sp._t1 = setTimeout(skip, 2000);
     }
-    if (!live) {
-      live = true;
-      const merge = () => { posts = [...raw, ...old, ...baitPosts()].sort((a, b) => b.createdAt - a.createdAt); if (tab === 'home') renderHome(); if (tab === 'board' && board.v !== 'write') renderBoard(); };
-      onLeave(api().onPosts(p => { raw = p; merge(); }));
-      onLeave(api().onNotices(n => { old = n.map(x => ({ id: 'notice:' + x.id, board: 'info', title: x.title, body: x.body, author: '관리자', anon: false, likes: [], commentCount: 0, createdAt: x.createdAt })); merge(); }));
-      onLeave(api().onReviews(r => { reviews = r; if (tab === 'reviews' && !document.activeElement?.closest?.('#revForm')) renderReviews(); if (tab === 'home') renderHome(); }));
-    }
+    goLive();
     setTab(t || tab);
   }
   function close() { $('#community').hidden = true; closePage(); }
@@ -462,5 +467,7 @@ export function createHantime(ctx, { esc, ago, dn, titleOf, goHome, onLeave, goP
       if (tab === 'eclass') renderEclass();
     });
   }
-  return { start, open, close, refresh, chat: id => { setTab('chat'); openRoom(id); } };
+  return { start, open, close, refresh, chat: id => { setTab('chat'); openRoom(id); },
+    notices: cb => { onInfo = cb; const had = live; goLive(); if (had) cb(infoPosts()); },
+    info: pid => { board = pid ? { v: 'detail', pid, from: 'home' } : { v: 'list', b: 'info' }; setTab('board'); } };
 }

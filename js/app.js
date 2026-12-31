@@ -75,6 +75,7 @@ const ctx = {
   openShelf: () => openShelf(ctx), quiz: () => quizMenu(ctx, () => openLibrary(ctx)), openNotebook: () => openNotebook(ctx),
   field: () => openField(),
   missions: () => { closeSheet(); renderMission(); },
+  notices: cb => hantime.notices(cb), openNotice: id => { closeFull(); setTab('community'); hantime.info(id); },
   chatWith: id => { closeSheet(); closeFull(); setTab('community'); hantime.chat(id); },
   exam: (c, o) => playQuiz(ctx, { subject: c.subject, exam: c, ...o }),
   shop: (id, tab) => { if (tab) shopTab[id] = tab; shopMode[id] = tab === 'room' ? 'upgrade' : 'catalog'; renderShop(id); },
