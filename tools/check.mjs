@@ -72,6 +72,11 @@ try {
   await lesson(0); if (!await page.$('.gym-play canvas')) bad('과자 먹기가 안 열림'); await tap('[data-x]');
   await tap('.scene-spot.spot-sub'); if (await page.$('.ec-menu') || !(await page.innerText('#fullBody')).includes('4학년')) bad('커리큘럼만 보여야 함'); await tap('[data-x]');
   if (!await page.$('.scene-spot.spot-main')) bad('커리큘럼을 닫아도 단과대로 안 돌아감');
+  // 편의점 알바: 새 게임 2개가 열리고 닫으면 편의점으로 돌아오는지, 계산하기 알바비가 200~300(인맥 0)인지
+  where = '편의점 알바'; await home(); await tap('.mbox[data-place=store]');
+  for (const [i, q] of [[0, '.gym-play canvas'], [1, '.shj-rack']]) { await tap('.scene-spot', 1); await tap('[data-g]', i); if (!await page.$(q)) bad('알바 게임이 안 열림'); await tap('[data-x]'); if (!await page.$('.scene-spot')) bad('편의점으로 안 돌아감'); }
+  const c0 = (await me()).coins; await tap('.scene-spot', 1); await tap('[data-g]', 2); for (let i = 0; i < 3; i++) await tap('[data-o]'); await page.waitForTimeout(100);
+  const paid = (await me()).coins - c0; if (paid < 200 || paid > 300) bad(`알바비가 ${paid}코인`); await tap('[data-ok]');
   where = 'e-class 수업'; const eclass = async () => { await home(); await tap('.tabbar [data-tab=phone]'); await tap('.ph-apps [data-app=eclass]'); await tap('.ec-menu [data-tab=my]'); };
   await eclass(); for (const t of ['home', 'grad', 'enroll']) await tap(`.ec-menu [data-tab=${t}]`); await tap('[data-enroll]'); await tap('.ec-menu [data-tab=my]'); await tap('[data-lec]');
   for (let i = 0; i < 4; i++) await tap('[data-next]');

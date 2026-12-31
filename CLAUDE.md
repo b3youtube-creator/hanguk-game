@@ -9,6 +9,7 @@
 | 홈 지도: 그림 한 장(`assets/campus-day.webp`, 하늘·밤 불빛은 `campus-sky`·`campus-night`)의 왼쪽 절반이 캠퍼스, 오른쪽 절반이 단과대. 건물 누르는 자리 | `js/campus-map.js` (그림 픽셀 좌표) |
 | 건물 안: 단과대, 학생회관, 대강당, 체육관 입구, 편의점, 운동장, 박물관, 알바, 괴담, 낮잠 | `js/campus.js` |
 | 단과대 '수업 듣기' 게임: 몰래 과자 먹기, 받아쓰기 타자 (보상, 통과 기준, 문장) | `js/class-games.js` |
+| 편의점 알바 게임: 물류 채우기, 빈 매대 채우기 (알바비는 `js/campus.js`의 `JOBS`) | `js/store-jobs.js` |
 | e-class(휴대폰 앱): 강의 듣기, 과제, 시험, 수강 신청, 졸업요건(학자금 내기) / 단과대에서 여는 우리학과 커리큘럼. 졸업 요건 목록은 `js/study.js`의 `gradChecks` | `js/eclass.js` |
 | 건물 안: 본관, 도서관, 기숙사·복지동·방 꾸미기 | `js/places.js` (`scene()`이 모든 건물 화면의 틀) |
 | 도서관 교양 책(갈래별) / 수업 책 제목 | `js/books.js` / `js/data.js`의 `BOOKS` |
