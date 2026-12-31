@@ -149,10 +149,22 @@ h1,h2,h3{margin:0;line-height:1.15}
 .rank li.me-row{background:#ffefc0;box-shadow:inset 0 0 0 1.5px #f5cf6b;font-weight:700}
 
 /* 커뮤니티 앱 (한대타임) */
-.community{--hd:#e5303b;--hd2:#fdecee;position:absolute;inset:0 0 calc(var(--tabh) + var(--safe-b));z-index:15;background:rgba(0,0,0,.7);display:flex;align-items:flex-end;justify-content:center;padding:calc(18px + var(--safe-t)) 10px 10px;animation:fade .2s}
+.community{--hd:#e5303b;--hd2:#fdecee;position:absolute;inset:0;background:#fff}
 .community[hidden]{display:none}
 @keyframes fade{from{opacity:0}}
-.phone{position:relative;width:100%;height:100%;background:#fff;border-radius:28px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.08);animation:rise .3s cubic-bezier(.2,.8,.2,1)}
+.phone-wrap{position:absolute;inset:0 0 calc(var(--tabh) + var(--safe-b));z-index:15;background:rgba(0,0,0,.7);display:flex;justify-content:center;padding:calc(12px + var(--safe-t)) 10px 10px;animation:fade .2s}
+.phone{--safe-t:0px;--safe-b:0px;position:relative;width:100%;height:100%;border:7px solid #11151f;border-radius:42px;overflow:hidden;display:flex;flex-direction:column;color:#fff;background:var(--paper);box-shadow:0 20px 60px rgba(0,0,0,.45),0 0 0 1.5px #59617a;animation:rise .3s cubic-bezier(.2,.8,.2,1)
+  ;--paper:radial-gradient(90% 38% at 12% 104%,#1b3a86 98%,transparent),radial-gradient(110% 46% at 96% 106%,#3a63bd 98%,transparent),radial-gradient(130% 58% at 30% 112%,#7fa6e6 98%,transparent),linear-gradient(#17306f,#5b8bd8 48%,#cfe1fb)}
+.phone[data-app=hantime]{background:#fff;color:#262626}.phone[data-app=eclass]{background:linear-gradient(var(--brand) 50%,var(--bg) 0)}
+/* 상태 줄, 배경화면, 앱 아이콘, 홈 막대 */
+.ph-stat{flex:none;display:grid;grid-template-columns:1fr 84px 1fr;align-items:center;height:38px;padding:4px 20px 0 24px;font-size:14px}.ph-stat i{height:23px;border-radius:12px;background:#11151f}.ph-stat svg{justify-self:end;width:62px;height:13px;fill:currentColor}
+.ph-screen{position:relative;flex:1;overflow:hidden}.ph-home{position:absolute;inset:0;overflow-y:auto;padding:26px 18px;text-shadow:0 1px 4px rgba(10,25,70,.45)}
+.ph-clock{display:grid;justify-items:center;margin-bottom:38px;font-size:16px;font-weight:600}.ph-clock b{font-size:74px;font-weight:700;line-height:1.1;letter-spacing:-.03em}
+.ph-apps{display:grid;grid-template-columns:repeat(4,1fr);gap:18px 6px}.ph-apps button{position:relative;display:grid;justify-items:center;gap:6px;font-size:12px;font-weight:600;text-shadow:inherit}.ph-apps button:active .ph-ic{filter:brightness(.8)}.ph-apps em{font-style:normal}
+.ph-ic{display:grid;place-items:center;width:62px;height:62px;border-radius:16px;background:#fff;box-shadow:0 4px 12px rgba(10,25,70,.3)}.ph-ic svg{width:44px;height:44px}.ph-ec{background:linear-gradient(#3e63c4,#1a3380)}.ph-ec img{width:50px;height:50px;filter:brightness(0) invert(1)}
+.ph-bar{flex:none;height:26px;width:100%;display:grid;place-items:center}.ph-bar::before{content:"";width:124px;height:5px;border-radius:3px;background:currentColor}.phone[data-app=eclass] .ph-bar{color:var(--ink)}
+.phone:not([data-app=home]) .community,.phone .full{animation:appopen .22s ease-out}
+@keyframes appopen{from{transform:scale(.6);opacity:0;border-radius:40px}}
 @keyframes rise{from{transform:translateY(40px) scale(.97);opacity:0}}
 .comm-splash{position:absolute;inset:0;z-index:4;background:#fff;display:flex;align-items:center;justify-content:center}
 .comm-splash{transition:opacity .35s}.comm-splash.out{opacity:0;pointer-events:none}
@@ -478,8 +490,8 @@ select option{color:#1d2433;background:#fff}
 .comm-nav button{position:relative;display:grid;justify-items:center;gap:2px;font-size:11px;color:#555;min-height:44px;align-content:center}
 .comm-nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
 .comm-nav .on{color:#000;font-weight:800}.comm-nav .on svg{stroke-width:2.3}
-.comm-nav i,#tabBadge{position:absolute;top:0;left:calc(50% + 6px);min-width:17px;height:17px;border-radius:9px;background:#f91f15;color:#fff;font:700 10px/17px var(--sans);text-align:center;padding:0 4px}
-.tabbar button{position:relative}#tabBadge{top:6px}
+.comm-nav i,#tabBadge,#appBadge{position:absolute;top:0;left:calc(50% + 6px);min-width:17px;height:17px;border-radius:9px;background:#f91f15;color:#fff;font:700 10px/17px var(--sans);text-align:center;padding:0 4px}
+.tabbar button{position:relative}#tabBadge{top:6px}#appBadge{top:-5px;left:calc(50% + 20px);text-shadow:none}
 .comm-page{position:absolute;inset:0;z-index:4;background:#fff;overflow-y:auto;display:flex;flex-direction:column}
 .pg-body{padding:4px 12px 24px}
 .hbox{border:1px solid var(--g2);border-radius:14px;padding:14px;margin-bottom:10px}.hbox h3{font-size:16px;font-weight:800;margin:0}

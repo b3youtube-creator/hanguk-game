@@ -35,7 +35,7 @@ export function createHantime(ctx, { esc, ago, dn, titleOf, goHome, onLeave, goP
   let tab = 'home', posts = [], raw = [], old = [], board = { v: 'menu' }, reviews = [], chats = [], live = false;
 
   /* ---------- 틀 ---------- */
-  $('#commName').textContent = COMMUNITY_NAME;
+  $('#commName').textContent = $('#phAppName').textContent = COMMUNITY_NAME;
   const head = (small, title, acts = '', { back = '', drop = false } = {}) => {
     $('#commHead').innerHTML = `${back ? `<button class="hd-ic" data-hback aria-label="뒤로">${ICON.back}</button>` : ''}
       <div class="hd-t"><small>${esc(small)}</small>${drop ? `<button data-hdrop>${esc(title)}${ICON.down}</button>` : `<h2>${esc(title)}</h2>`}</div>
@@ -93,7 +93,7 @@ export function createHantime(ctx, { esc, ago, dn, titleOf, goHome, onLeave, goP
   const unread = c => c.lastBy !== uid() && c.at > (c.read?.[uid()] || 0);
   function badges() {
     const n = chats.filter(unread).length, e = !!pf().major && !dayN(pf(), 'eclass');
-    for (const id of ['#chatBadge', '#tabBadge']) { $(id).hidden = !n; $(id).textContent = n; }
+    for (const id of ['#chatBadge', '#tabBadge', '#appBadge']) { $(id).hidden = !n; $(id).textContent = n; }
     $('#eclassBadge').hidden = !e;
   }
 

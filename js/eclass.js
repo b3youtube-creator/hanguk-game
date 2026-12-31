@@ -1,4 +1,4 @@
-// e-class: 우리 단과대에서 여는 온라인 강의실. 강의 듣기, 과제, 시험, 수강 신청, 우리학과 커리큘럼
+// e-class: 우리 단과대와 휴대폰에서 여는 온라인 강의실. 강의 듣기, 과제, 시험, 수강 신청, 우리학과 커리큘럼
 import { courseFacts, DAYS, SCHEDULE } from './data.js';
 import { courseById, courseInfo, coursesFor, progress, yearLabel, letter, gradeOf, examPoints, collegeOf, bookOf, creditBlock, yearGpa, examDay, examOpen, dayText, apNow, MAX_CREDIT, MIN_CREDIT, GRAD_CREDIT, YEARS } from './study.js';
 import { openCollege } from './campus.js';
@@ -30,10 +30,11 @@ function frame(ctx, { tab, title }, back, html) {
 
 /* ---------- 첫 화면: 홈 · 내 강의실 · 수강 신청 · 커리큘럼 ---------- */
 export function openEclass(ctx, tab = 'home') {
-  const pf = ctx.profile(), pr = progress(pf), gate = yearGate(pr), set = ctx.settings(), again = () => openEclass(ctx, tab), extra = pr.extra ? creditNote(pr) : '';
+  const pf = ctx.profile(), pr = progress(pf), gate = yearGate(pr), set = ctx.settings(), full = document.querySelector('#full'), again = () => { if (!full.hidden) openEclass(ctx, tab); }, // 저장하는 사이에 휴대폰 홈으로 나갔으면 다시 열지 않음
+     extra = pr.extra ? creditNote(pr) : '';
   const enroll = () => `<h2 class="ec-t">수강 신청 <small>${pr.load} / ${pr.extra ? GRAD_CREDIT - pr.credits : MAX_CREDIT}학점</small></h2>
     ${pr.extra ? '' : `<p class="ec-note">한 학년에 ${MIN_CREDIT}~${MAX_CREDIT}학점을 들어요. 필수 교양은 꼭 담아 주세요.</p>${creditNote(pr)}`}${enrollHTML(pf, pr)}`;
-  const b = frame(ctx, { tab }, () => openCollege(ctx, pf.major), tab === 'home' ? homeHTML(pf, pr, set, gate, extra) : tab === 'cur' ? curriculumHTML(pf, pr, set)
+  const b = frame(ctx, { tab }, full.closest('.phone') ? ctx.closeFull : () => openCollege(ctx, pf.major), tab === 'home' ? homeHTML(pf, pr, set, gate, extra) : tab === 'cur' ? curriculumHTML(pf, pr, set)
     : gate || extra + (tab === 'my' ? myHTML(pf, pr, set) : enroll()));
   b.querySelectorAll('[data-tab]').forEach(el => el.onclick = () => openEclass(ctx, el.dataset.tab));
   const save = (attr, v, msg) => b.querySelectorAll(`[data-${attr}]`).forEach(el => el.onclick = async () => { el.disabled = true; if (await ctx.act({ set: { [`courses.${el.dataset[attr]}`]: v } })) ctx.toast(msg); again(); });

@@ -8,6 +8,8 @@ import { quizMenu, puzzleMenu, playQuiz } from './games.js';
 import { COLLEGES, collegeOf, progress, yearLabel, upgradePatch, COIN_SCALE, apNow, apMax, apChange, apWait, today, ACHS, achShown, achCount, levelOf } from './study.js';
 import * as campus from './campus.js';
 import { createHantime } from './hantime.js';
+import { createPhone } from './phone.js';
+import { openEclass } from './eclass.js';
 import * as social from './social.js';
 import { advanceSummary, openAdvance } from './advance.js';
 import { OPTIONS, LABELS, PICK, normalize, randomAvatar, canvasFor, draw as drawAvatar, W as AW, H as AH } from './avatar.js';
@@ -43,7 +45,8 @@ function openSheet(html) { $('#sheetBody').innerHTML = html; $('#sheet').classLi
 let afterSheet = null; // 창을 닫은 뒤 이어서 할 일
 function closeSheet() { $('#sheet').hidden = true; $('#sheetBody').innerHTML = ''; const f = afterSheet; afterSheet = null; if (f) setTimeout(f, 0); }
 function openFull() { closeSheet(); $('#full').hidden = false; return $('#fullBody'); }
-function closeFull() { $('#full').hidden = true; $('#fullBody').innerHTML = ''; }
+function closeFull() { if (phone.app() === 'eclass') return phone.home(); hideFull(); }
+function hideFull() { $('#full').hidden = true; $('#fullBody').innerHTML = ''; }
 $('#sheetX').onclick = closeSheet;
 $('#sheet').onclick = e => { if (e.target.id === 'sheet') closeSheet(); };
 
@@ -77,14 +80,21 @@ const ctx = {
   openShelf: () => openShelf(ctx), readBook: (c, back) => readBook(ctx, c, back), quiz: () => quizMenu(ctx, () => openLibrary(ctx)), openNotebook: () => openNotebook(ctx),
   field: () => openField(),
   missions: () => { closeSheet(); renderMission(); },
-  notices: cb => hantime.notices(cb), openNotice: id => { closeFull(); setTab('community'); hantime.info(id); },
-  chatWith: id => { closeSheet(); closeFull(); setTab('community'); hantime.chat(id); },
+  notices: cb => hantime.notices(cb), openNotice: id => openHantime(() => hantime.info(id)),
+  chatWith: id => openHantime(() => hantime.chat(id)),
   exam: (c, o) => playQuiz(ctx, { subject: c.subject, exam: c, ...o }),
   shop: (id, tab) => { if (tab) shopTab[id] = tab; shopMode[id] = tab === 'room' ? 'upgrade' : 'catalog'; renderShop(id); },
 };
 const openField = () => openFieldScene(ctx, { onPuzzle: () => puzzleMenu(ctx), onEdit: () => openEditor() });
 let settings = {}, users = [];
-const hantime = createHantime(ctx, { esc, ago, dn, titleOf, goHome: () => setTab('home'), onLeave: f => unsubs.push(f), goPlace: id => { setTab('home'); openPlace(PLACES.find(p => p.id === id)); } });
+const hantime = createHantime(ctx, { esc, ago, dn, titleOf, goHome: () => phone.home(), onLeave: f => unsubs.push(f), goPlace: id => { setTab('home'); openPlace(PLACES.find(p => p.id === id)); } });
+
+// 휴대폰의 앱. e-class는 전체 화면 창(#full)을 휴대폰 안으로 잠깐 옮겨서 보여 줌
+const phone = createPhone({ toast, apps: {
+  hantime: { open: () => hantime.open(), close: () => hantime.close() },
+  eclass: { open: () => { $('#phScreen').append($('#full')); openEclass(ctx); }, close: () => { hideFull(); $('#toast').before($('#full')); } },
+} });
+function openHantime(then) { closeSheet(); if (phone.busy()) return; closeFull(); setTab('phone'); phone.launch('hantime'); then(); }
 
 /* ---------- 시작 ---------- */
 async function boot() {
@@ -351,9 +361,10 @@ function openEditor(first = false) {
 
 /* ---------- 탭 ---------- */
 function setTab(t) {
+  if (phone.busy()) return;
   $$('.tabbar button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
-  if (t === 'community') { hantime.open(); return; }
-  hantime.close();
+  if (t === 'phone') { phone.open(); return; }
+  phone.close();
   $('#view-home').classList.toggle('show', t === 'home');
   $('#view-me').classList.toggle('show', t === 'me');
   $('#view-dorm').classList.toggle('show', t === 'dorm');
@@ -451,7 +462,7 @@ function renderMe() {
     if (await act({ coins: 200, set: { lastCheckin: today() } })) toast('출석 완료! +200코인');
   };
   $$('[data-title]').forEach(el => el.onclick = () => api.updateProfile(me.uid, { title: el.dataset.title }));
-  $('#logout').onclick = () => { hantime.close(); api.logout(); };
+  $('#logout').onclick = () => { phone.close(); api.logout(); };
 }
 
 boot();
