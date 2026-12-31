@@ -18,7 +18,7 @@ const server = createServer(async (q, r) => {
 await new Promise(r => server.once('listening', r));
 const url = `http://localhost:${server.address().port}/`;
 
-// 시험용 학생(관리자): 공대생, 옆방 친구 한 명, 예전에 산 칭호, 괴담은 안 나오게
+// 시험용 학생: 공대생, 옆방 친구 한 명, 예전에 산 칭호, 괴담은 안 나오게
 const base = { coins: 99999, v2: true, semDone: 0, grades: {}, courses: {}, title: 't_ace', avatar: { skin: 1 }, ghost: { next: 9e15 } };
 const demo = { accounts: {}, posts: [], notices: [], session: 'u1', settings: { exams: { 1: '2020-01-01' } }, users: {
   u1: { ...base, id: 'tester', role: 'admin', major: 'eng', inventory: { hint: 2, double: 1 }, owned: ['t_ace', 'room2'], dorm: { floor: 1, room: 1, bed: 0 } },
@@ -102,6 +102,13 @@ try {
     if (t === 'me') { const txt = await page.innerText('#meBody'); if (!txt.includes('과탑')) bad('예전에 산 칭호가 안 보임'); await tap('#bag'); }
     if (t === 'dorm') for (const [i, a] of [[0, '꾸미기'], [1, '낮잠'], [0, '일어나기'], [2, '복도로 나가기']]) { where = `기숙사 > ${a}`; await home(); await tap('.tabbar [data-tab=dorm]'); if (!(await page.innerText(`#dormActs button:nth-child(${i + 1})`)).includes(a)) bad('버튼 이름이 다름'); if ((await page.$$('#dormActs button')).length !== (a === '일어나기' ? 1 : 3)) bad('자는 동안에는 일어나기만 있어야 함'); await tap('#dormActs button', i); if (a === '낮잠' ? await seen() : a === '일어나기' && !(await seen()).includes('낮잠')) bad('회복 창은 일어날 때만 떠야 함'); console.log(`  ${where} → ${await seen()}`); }
   }
+  // 방이 없는 새 학생이 스스로 4인실을 고를 수 있는지, 예전 관리자 계정(role: admin)에도 관리자 메뉴가 없는지
+  await as({ dorm: null, owned: ['t_ace'] }, '방 고르기'); await home(); await tap('.tabbar [data-tab=dorm]');
+  await page.evaluate(() => [...document.querySelectorAll('#view-dorm button')].find(b => /방 고르기|복도/.test(b.innerText))?.click()); await page.waitForTimeout(150);
+  await page.evaluate(() => [...document.querySelectorAll('.scene-spot')].find(b => b.innerText.includes('내 방 고르기'))?.click()); await page.waitForTimeout(100);
+  await tap('[data-r="2"]'); await page.waitForTimeout(150); if ((await me()).dorm?.room !== 2) bad('4인실을 못 고름');
+  await home(); await tap('.mbox[data-place=main]'); await tap('#fullBody .scene-spot'); if ((await full()).includes('관리자')) bad('관리자 메뉴가 남아 있음');
+  await as({ dorm: { floor: 1, room: 1, bed: 0 }, owned: ['t_ace', 'room2'] }, '방 되돌리기');
   // 휴대폰: 앱이 휴대폰 안에서 열리고 닫히는지, 시험 중에는 못 나가는지
   where = '휴대폰'; const app = () => page.getAttribute('#phBody', 'data-app'), inside = () => page.evaluate(() => !!document.querySelector('.phone #full:not([hidden]) .ec'));
   await home(); await tap('.tabbar [data-tab=phone]'); await tap('.ph-apps [data-app=eclass]'); if (!await inside()) bad('e-class가 휴대폰 안에서 안 열림');

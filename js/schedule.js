@@ -26,7 +26,7 @@ function weekHTML(cells, events, now) {
 
 export function openSchedule(ctx, month) {
   const events = schoolEvents(ctx.settings()), now = today(), pr = progress(ctx.profile());
-  // 관리자가 날짜를 3월 뒤로 미루면 그 달까지 넘길 수 있음
+  // 날짜를 3월 뒤로 미루면 그 달까지 넘길 수 있음
   const last = events.reduce((m, e) => e.to.slice(0, 7) > m ? e.to.slice(0, 7) : m, LAST), cur = now.slice(0, 7);
   const m = month || (cur < FIRST ? FIRST : cur > last ? last : cur), count = new Date(+m.slice(0, 4), +m.slice(5), 0).getDate(), lead = new Date(`${m}-01T00:00:00`).getDay();
   const cells = Array.from({ length: Math.ceil((lead + count) / 7) * 7 }, (_, i) => i < lead || i >= lead + count ? null : `${m}-${p2(i - lead + 1)}`);

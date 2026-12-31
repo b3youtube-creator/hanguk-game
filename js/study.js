@@ -72,7 +72,7 @@ export const MAX_CREDIT = 10, MIN_CREDIT = 8, YEARS = 4; // 한 학년에 듣는
 export const GRAD_CREDIT = 35; // 졸업에 필요한 이수 학점 (F는 빼고 셈)
 
 /* ---------- 학년별 시험 날짜 ---------- */
-// 관리자가 바꾼 날짜(settings.exams)가 있으면 그 날짜, 없으면 data.js의 SCHEDULE
+// 전에 게임에서 바꿔 둔 날짜(settings.exams)가 있으면 그 날짜, 없으면 data.js의 SCHEDULE
 export const examDay = (settings, year) => settings?.exams?.[year] || SCHEDULE[year - 1].day;
 export const examOpen = (settings, year, now = Date.now()) => now >= Date.parse(`${examDay(settings, year)}T00:00:00+09:00`); // 한국 시간 0시부터
 export const gradDays = settings => ({ ...GRAD_DAYS, ...settings?.grad });
@@ -97,7 +97,7 @@ export const examPoints = (right, att = 0) => right * 14 + 10 + Math.min(2, att)
 export const gradeOf = pts => GRADES.find(x => pts >= x[0])[2];
 
 /* ---------- 예전 기록을 새 규칙으로 ---------- */
-export const COIN_SCALE = 10;
+export const COIN_SCALE = 10, START_COINS = 500; // 시작 코인
 // 예전 방식(학년별 4과목 이수)으로 하던 친구 → 새 방식. 한 번만 실행되고 예전 값(courses)은 그대로 둠
 export function upgradePatch(p) {
   if (!p || p.v2) return null;
@@ -144,8 +144,8 @@ export const yearGpa = (p, year) => { const g = p?.grades || {}, cs = ALL_COURSE
 
 /* ---------- 행동력 ---------- */
 export const AP_MS = 30 * 60e3; // 30분에 1씩 회복
-// 테스트 기간: 기본 행동력 100. 끝나면 AP_BASE를 10으로, AP_SEASON을 새 이름으로 바꾸면 모두 새 최대치로 가득 찬 상태에서 시작함
-export const AP_BASE = 100, AP_SEASON = 'test1';
+// 기본 행동력. 숫자를 바꿀 때 AP_SEASON도 새 이름으로 바꾸면 모두 새 최대치로 가득 찬 상태에서 시작함
+export const AP_BASE = 10, AP_SEASON = 's1';
 export const apMax = p => AP_BASE + Math.min(5, Math.floor((p?.cnt?.gym || 0) / 5)); // 체육관 운동 5번마다 +1 (최대 +5)
 // 저장된 행동력. 다른 시즌에 저장된 값은 없는 것으로 봄 (= 가득 참)
 const apSaved = p => p?.ap?.s === AP_SEASON ? p.ap : null;
@@ -189,12 +189,12 @@ export const ACHS = [
   { id: 'egg3',    name: '비밀을 아는 자',    how: '숨은 칭호 2개 찾기',        icon: '🥚', ok: p => ['t_bite', 't_sushi'].every(t => (p.owned || []).includes(t)) },
   { id: 'intern',  name: '인턴 경험',         how: '인턴 3번 하기',             icon: '💼', ok: p => n(p, 'intern') >= 3 },
   { id: 'date',    name: '설레는 첫 만남',    how: '과팅 끝까지 하기',          icon: '💌', ok: p => n(p, 'date') >= 1 },
-  { id: 'vote',    name: '소중한 한 표',      how: '총학 선거에서 투표하기',    icon: '🗳️', ok: p => n(p, 'vote') >= 1 },
-  { id: 'stage',   name: '무대 체질',         how: '축제 무대에 서기',          icon: '🎤', ok: p => n(p, 'stage') >= 1 },
+  { id: 'vote',    name: '소중한 한 표',      how: '총학 선거에서 투표하기 (지금은 없어진 과제)', icon: '🗳️', old: true, ok: p => n(p, 'vote') >= 1 },
+  { id: 'stage',   name: '무대 체질',         how: '축제 무대에 서기 (지금은 없어진 과제)', icon: '🎤', old: true, ok: p => n(p, 'stage') >= 1 },
   { id: 'team',    name: '믿음직한 조원',     how: '조별과제 최종본 내기',      icon: '📎', ok: p => n(p, 'team') >= 1 },
   { id: 'mt',      name: 'MT의 추억',         how: 'MT에서 게임 3번 하기',      icon: '🏕️', ok: p => n(p, 'mt') >= 1 },
   { id: 'duel3',   name: '승부사',            how: '친구 대전 3번 이기기',      icon: '⚔️', ok: p => n(p, 'duelWin') >= 3 },
-  { id: 'proof',   name: '작품 소장가',       how: '작품 소장 인증 통과',       icon: '📕', ok: p => !!p.proof },
+  { id: 'proof',   name: '작품 소장가',       how: '작품 소장 인증 통과 (지금은 없어진 과제)', icon: '📕', old: true, ok: p => !!p.proof },
   { id: 'grad',    name: '빛나는 졸업장',     how: '졸업하기',                  icon: '🎓', ok: p => !!p.graduated },
 ];
 // 없어진 과제(old)는 이미 달성한 사람에게만 보임 (트로피와 개수는 그대로)

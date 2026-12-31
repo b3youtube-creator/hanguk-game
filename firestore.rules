@@ -12,30 +12,25 @@ service cloud.firestore {
             && request.resource.data.name is string
             && request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 10);
     }
-    function roomMoveOk(d, owned) {
+    // cur: 지금 방. 방이 없는 사람은 4인실(1·2층)을 고를 수 있음
+    function roomMoveOk(d, owned, cur) {
       return d.keys().hasOnly(['floor', 'room', 'bed']) && d.room is int && d.room >= 1 && d.room <= 4 && d.bed is int
-        && ((d.floor == 3 && owned.hasAny(['room2']) && d.bed >= 0 && d.bed <= 1)
+        && ((cur == null && d.floor in [1, 2] && d.bed >= 0 && d.bed <= 3)
+         || (d.floor == 3 && owned.hasAny(['room2']) && d.bed >= 0 && d.bed <= 1)
          || (d.floor == 4 && owned.hasAny(['room1']) && d.bed == 0));
     }
-    function isAdmin() {
-      return signedIn() && get(/databases/$(db)/documents/users/$(request.auth.uid)).data.get('role', '') == 'admin';
-    }
-
     // 사용자 정보: 로그인한 사람은 모두 볼 수 있고(랭킹 등), 수정은 본인만
-    // 아이디(id), 관리자 표시(role), 기숙사 방(dorm)은 본인도 못 바꿈
+    // 아이디(id), 표시(role), 기숙사 방(dorm)은 본인도 못 바꿈
     match /users/{uid} {
       allow read: if signedIn();
       allow create: if signedIn() && request.auth.uid == uid && !('role' in request.resource.data);
       allow update: if signedIn() && request.auth.uid == uid
                     && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['id', 'role', 'dorm'])
                     && nameOk();
-      // 2인실(3층)·1인실(4층)을 해금한 사람은 그 층의 방으로 직접 이사할 수 있음
+      // 방이 없으면 4인실로, 2인실(3층)·1인실(4층)을 해금했으면 그 층으로 직접 이사할 수 있음
       allow update: if signedIn() && request.auth.uid == uid
                     && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['dorm'])
-                    && roomMoveOk(request.resource.data.dorm, resource.data.get('owned', []));
-      // 관리자는 기숙사 방(dorm)만 배정할 수 있음
-      allow update: if isAdmin()
-                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['dorm']);
+                    && roomMoveOk(request.resource.data.dorm, resource.data.get('owned', []), resource.data.get('dorm', null));
     }
 
     // 은행 내역: 한 사람의 한 달 치가 문서 하나(uid_2027-01). 본인만 읽고 씀
@@ -56,7 +51,6 @@ service cloud.firestore {
     function onlyMine(k) {
       return request.resource.data.get(k, {}).diff(resource.data.get(k, {})).affectedKeys().hasOnly([my()]);
     }
-    function game() { return get(/databases/$(db)/documents/settings/game).data; }
     function nowMs() { return request.time.toMillis(); }
 
     // 과팅: 두 사람의 짝. 자기 소개와 답은 자기 것만
@@ -91,53 +85,12 @@ service cloud.firestore {
                     && onlyMine('score') && !(my() in resource.data.score && request.resource.data.score != resource.data.score)
                     && (resource.data.game != 'gomok' || resource.data.turn == my() || nowMs() > resource.data.upd + 259200000);
     }
-    // 총학 선거: 후보 등록 기간과 투표 기간은 settings/game.election (reg, end)
-    match /cands/{id} {
-      allow read: if signedIn();
-      allow create, update: if signedIn() && request.resource.data.uid == my() && id == request.resource.data.eid + '_' + my()
-                    && request.resource.data.eid == game().election.id && nowMs() < game().election.reg
-                    && request.resource.data.text is string && request.resource.data.text.size() <= 100;
-      allow delete: if signedIn() && ((resource.data.uid == my() && nowMs() < game().election.reg) || isAdmin());
-    }
-    // 표는 한 사람이 한 번, 고칠 수 없음. 투표가 끝나기 전에는 자기 표만 볼 수 있음 (관리자도)
-    match /votes/{id} {
-      allow get: if signedIn() && id.matches('.*_' + my());
-      allow list: if signedIn() && resource.data.eid == game().election.id && nowMs() > game().election.end;
-      allow create: if signedIn() && request.resource.data.uid == my() && id == request.resource.data.eid + '_' + my()
-                    && request.resource.data.eid == game().election.id
-                    && nowMs() >= game().election.reg && nowMs() < game().election.end
-                    && exists(/databases/$(db)/documents/cands/$(request.resource.data.eid + '_' + request.resource.data.to));
-    }
-    // 축제 공연: 자기 무대는 자기만, 응원은 자기 것 하나만 더하기
-    match /shows/{id} {
-      allow read: if signedIn();
-      allow create: if signedIn() && request.resource.data.uid == my() && id == request.resource.data.fid + '_' + my()
-                    && request.resource.data.fid == game().festival.id && nowMs() < game().festival.end
-                    && request.resource.data.cheers == [];
-      allow update: if signedIn() && nowMs() < game().festival.end
-                    && ((resource.data.uid == my() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['score', 'song', 'at']))
-                     || (resource.data.uid != my() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['cheers'])
-                         && request.resource.data.cheers.hasAll(resource.data.cheers) && my() in request.resource.data.cheers
-                         && !(my() in resource.data.cheers) && request.resource.data.cheers.size() == resource.data.cheers.size() + 1));
-    }
-    // 작품 소장 인증: 낸 사람과 관리자만 보고, 통과·반려는 관리자만
-    match /proofs/{uid} {
-      allow read: if signedIn() && (resource.data.uid == my() || isAdmin());
-      allow create, update: if signedIn() && uid == my() && request.resource.data.uid == my() && request.resource.data.state == 'wait'
-                    && request.resource.data.img is string && request.resource.data.img.size() <= 400000
-                    && request.resource.data.work is string && request.resource.data.work.size() <= 40
-                    && request.resource.data.char is string && request.resource.data.char.size() <= 30;
-      allow update: if isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state', 'reason', 'img']);
-      allow delete: if signedIn() && (uid == my() || isAdmin());
-    }
-
-    // 게임 설정(열린 학년 등): 모두 읽고, 관리자만 바꿈
+    // 게임 설정(학사일정 날짜 등): 읽기만. 바꿀 일이 있으면 Firebase 콘솔에서
     match /settings/{sid} {
       allow read: if signedIn();
-      allow write: if isAdmin();
     }
 
-    // 강의평: 과목마다 한 사람이 하나씩. 지우기는 쓴 사람이나 관리자
+    // 강의평: 과목마다 한 사람이 하나씩. 지우기는 쓴 사람만
     match /reviews/{rid} {
       allow read: if signedIn();
       allow create, update: if signedIn() && request.resource.data.uid == request.auth.uid
@@ -145,23 +98,22 @@ service cloud.firestore {
                     && request.resource.data.star is int && request.resource.data.star >= 1 && request.resource.data.star <= 5
                     && request.resource.data.text is string && request.resource.data.text.size() <= 100
                     && request.resource.data.author is string && request.resource.data.author.size() <= 40;
-      allow delete: if signedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
     }
-    // 졸업 논문: 쓴 사람만 고치고, 본인과 관리자만 읽음
+    // 졸업 논문: 쓴 사람만 고치고, 본인만 읽음
     match /theses/{uid} {
-      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow read: if signedIn() && request.auth.uid == uid;
       allow write: if signedIn() && request.auth.uid == uid && request.resource.data.uid == uid
                     && request.resource.data.title is string && request.resource.data.title.size() <= 80
                     && request.resource.data.body is string && request.resource.data.body.size() <= 30000;
     }
 
-    // 공지: 모두 읽고, 관리자만 쓰고 지움
+    // 예전 공지: 읽기만
     match /notices/{nid} {
       allow read: if signedIn();
-      allow create, delete: if isAdmin();
     }
 
-    // 1:1 채팅: 방 이름은 두 사람 uid를 '_'로 이은 것. 그 두 사람만 읽고 씀 (관리자도 못 봄)
+    // 1:1 채팅: 방 이름은 두 사람 uid를 '_'로 이은 것. 그 두 사람만 읽고 씀
     match /chats/{cid} {
       allow get: if signedIn() && request.auth.uid in cid.split('_');
       allow list: if signedIn() && request.auth.uid in resource.data.members;
@@ -183,18 +135,16 @@ service cloud.firestore {
                     && request.resource.data.text is string && request.resource.data.text.size() <= 300
                     && request.resource.data.drawing is string && request.resource.data.drawing.size() <= 300000
                     && (request.resource.data.text.size() > 0 || request.resource.data.drawing.size() > 0);
-      allow delete: if signedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
     }
 
     // 게시글: 로그인한 사람만 읽고 씀. 수정은 공감·댓글 수만, 삭제는 글쓴이만
-    // 익명 글·댓글의 진짜 작성자: 본인과 관리자만 읽음
+    // 익명 글·댓글의 진짜 작성자: 본인만 읽음
     match /anonIds/{key} {
-      allow get: if signedIn() && (key.matches('.*_' + request.auth.uid) || isAdmin());
-      allow list: if isAdmin();
+      allow get: if signedIn() && key.matches('.*_' + request.auth.uid);
       allow create: if signedIn() && request.resource.data.uid == request.auth.uid
                     && key == request.resource.data.pid + '_' + request.auth.uid
                     && request.resource.data.aid is string;
-      allow delete: if isAdmin();
     }
     function myAid(pid) {
       return get(/databases/$(db)/documents/anonIds/$(pid + '_' + request.auth.uid)).data.aid;
@@ -210,13 +160,13 @@ service cloud.firestore {
       allow read: if signedIn();
       allow create: if signedIn()
                     && (request.resource.data.get('uid', '') == request.auth.uid || anonOk(pid, request.resource.data))
-                    // 정보게시판(info)은 관리자가 이름을 밝히고만 올림
-                    && (request.resource.data.get('board', 'free') != 'info' || (isAdmin() && request.resource.data.get('uid', '') == request.auth.uid))
+                    // 정보게시판(info)에는 새 글을 못 올림
+                    && request.resource.data.get('board', 'free') != 'info'
                     && request.resource.data.title is string && request.resource.data.title.size() <= 60
                     && request.resource.data.body is string && request.resource.data.body.size() <= 2000;
       allow update: if signedIn()
                     && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes', 'commentCount']);
-      allow delete: if signedIn() && (resource.data.get('uid', '') == request.auth.uid || isAdmin()
+      allow delete: if signedIn() && (resource.data.get('uid', '') == request.auth.uid
                     || ('aid' in resource.data && hasMyAid(pid) && myAid(pid) == resource.data.aid));
 
       match /comments/{cid} {
@@ -224,7 +174,7 @@ service cloud.firestore {
         allow create: if signedIn()
                       && (request.resource.data.get('uid', '') == request.auth.uid || anonOk(pid, request.resource.data))
                       && request.resource.data.body is string && request.resource.data.body.size() <= 500;
-        allow delete: if signedIn() && (resource.data.get('uid', '') == request.auth.uid || isAdmin()
+        allow delete: if signedIn() && (resource.data.get('uid', '') == request.auth.uid
                       || ('aid' in resource.data && hasMyAid(pid) && myAid(pid) == resource.data.aid));
       }
     }

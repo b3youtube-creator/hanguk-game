@@ -1,7 +1,7 @@
 // 장소 내부: 본관, 도서관, 기숙사
 import { draw as drawAvatar, normalize, whenReady, H as AH } from './avatar.js';
-import { courseFacts, SUBJECT_NAMES, DORM, WALLS, FLOORS, BEDS, DESKS, ITEMS } from './data.js';
-import { ALL_COURSES, courseById, progress, yearLabel, letter, collegeOf, levelOf, YEARS, yearGpa, examDay, gradDays, bookOf } from './study.js';
+import { courseFacts, SUBJECT_NAMES, WALLS, FLOORS, BEDS, DESKS, ITEMS } from './data.js';
+import { ALL_COURSES, courseById, progress, yearLabel, letter, collegeOf, levelOf, YEARS, yearGpa, bookOf } from './study.js';
 import { takeExam, yearGate } from './eclass.js';
 import { shelfTabs, bindShelfTabs, openGenre } from './books.js';
 import * as campus from './campus.js';
@@ -210,7 +210,7 @@ export function openDorm(ctx, floor = null) {
   floor = floor || myFloor;
   const users = ctx.users();
   const inRoom = (f, r) => users.filter(u => u.dorm && u.dorm.floor === f && u.dorm.room === r);
-  const admin = pf.role === 'admin', owned = pf.owned || [], cap = capOf(floor);
+  const owned = pf.owned || [], cap = capOf(floor);
   const spots = [];
   // 문 위치 (복도 그림 기준 %): 왼쪽 앞, 왼쪽 안, 오른쪽 안, 오른쪽 앞
   const DOORS = [[15, 20, 10, 43], [27, 28, 6, 26], [67, 28, 6, 26], [75, 20, 10, 43]];
@@ -219,7 +219,7 @@ export function openDorm(ctx, floor = null) {
   const want = owned.includes('room1') && pf.dorm?.floor !== 4 ? 4 : owned.includes('room2') && ![3, 4].includes(pf.dorm?.floor) ? 3 : 0;
   if (want) spots.push({ label: `${capOf(want)}인실 방 고르기`, x: 30, y: 68, w: 40, h: 6, go: () => pickRoom(ctx, want, () => openDorm(ctx, floor)) });
   else if (pf.dorm && pf.dorm.floor !== floor) spots.push({ label: `내 방(${pf.dorm.floor}0${pf.dorm.room}호) 가기`, x: 30, y: 68, w: 40, h: 6, go: () => openRoom(ctx, pf.dorm.floor, pf.dorm.room) });
-  if (admin) spots.push({ label: '방 배정 (관리자)', x: 30, y: 78, w: 40, h: 6, go: () => assignRooms(ctx, floor) });
+  else if (!pf.dorm) spots.push({ label: '내 방 고르기', x: 30, y: 68, w: 40, h: 6, go: () => pickRoom(ctx, floor < 3 ? floor : 1, () => openDorm(ctx, floor)) });
   scene(ctx, {
     bar: dormBar(ctx, floor),
     title: '', sub: `${floor}층 · ${cap}인실` + (pf.dorm ? '' : ' · 아직 방이 없어요'),
@@ -502,7 +502,7 @@ export function openRoom(ctx, floor, room) {
     back: () => openDorm(ctx, floor), reopen: () => openRoom(ctx, floor, room),
   });
 }
-// 2인실(3층)·1인실(4층) 해금 후 들어갈 방 고르기. 꽉 찬 방은 못 고르고, 누가 있으면 한 번 물어봄
+// 들어갈 방 고르기: 방이 없으면 4인실(1·2층), 해금했으면 2인실(3층)·1인실(4층). 꽉 찬 방은 못 고르고, 누가 있으면 한 번 물어봄
 export function pickRoom(ctx, floor, back) {
   const cap = capOf(floor), my = ctx.me().uid, b = ctx.openFull();
   const inRoom = r => ctx.users().filter(u => u.uid !== my && u.dorm && u.dorm.floor === floor && u.dorm.room === r);
@@ -637,30 +637,6 @@ function arrange(ctx, b, pf, st, back) {
   draw(); setTimeout(draw, 300);
 }
 
-// 관리자: 방 배정
-function assignRooms(ctx, floor) {
-  const users = ctx.users().slice().sort((a, b) => dn(a).localeCompare(dn(b)));
-  const b = ctx.openFull();
-  const opts = [];
-  for (let f = 1; f <= DORM.floors; f++) for (let r = 1; r <= DORM.roomsPerFloor; r++) for (let bd = 0; bd < capOf(f); bd++) opts.push({ v: `${f}-${r}-${bd}`, l: `${f}0${r}호 ${bd + 1}번 침대 (${capOf(f)}인실)` });
-  const taken = u => users.find(x => x.uid !== u.uid && x.dorm && `${x.dorm.floor}-${x.dorm.room}-${x.dorm.bed}`);
-  b.innerHTML = `
-    <div class="ghead"><span class="gtitle">방 배정</span><button class="icon-btn" data-x aria-label="닫기">✕</button></div>
-    <p style="margin:0 0 12px;opacity:.85">친구마다 방과 침대를 골라 주세요. 바로 저장돼요.</p>
-    <div class="assign">${users.map(u => {
-      const cur = u.dorm ? `${u.dorm.floor}-${u.dorm.room}-${u.dorm.bed}` : '';
-      const used = new Set(users.filter(x => x.uid !== u.uid && x.dorm).map(x => `${x.dorm.floor}-${x.dorm.room}-${x.dorm.bed}`));
-      return `<label class="assign-row"><span>${esc(dn(u))}</span><select data-u="${esc(u.uid)}"><option value="">배정 안 함</option>${opts.map(o => `<option value="${o.v}" ${o.v === cur ? 'selected' : ''} ${used.has(o.v) ? 'disabled' : ''}>${o.l}${used.has(o.v) ? ' (사용 중)' : ''}</option>`).join('')}</select></label>`;
-    }).join('')}</div>`;
-  b.querySelector('[data-x]').onclick = () => openDorm(ctx, floor);
-  b.querySelectorAll('select[data-u]').forEach(sel => sel.onchange = async () => {
-    const v = sel.value;
-    const dorm = v ? (([f, r, bd]) => ({ floor: +f, room: +r, bed: +bd }))(v.split('-')) : null;
-    try { await ctx.api.assignDorm(sel.dataset.u, dorm); ctx.toast('배정했어요'); } catch (e) { ctx.toast(e.message); }
-  });
-  void taken;
-}
-
 /* ---------- 본관 학사 사무실 ---------- */
 function listPage(ctx, title, back, html) {
   const b = ctx.openFull();
@@ -671,29 +647,14 @@ function listPage(ctx, title, back, html) {
 export function openOffice(ctx) {
   const pf = ctx.profile(), g = pf.grades || {};
   const pr = progress(pf);
-  const admin = pf.role === 'admin', gd = gradDays(ctx.settings());
-  const users = ctx.users();
   const b = listPage(ctx, '학사 사무실', () => openMainHall(ctx), `
     <div class="card-w"><b>${esc(dn(pf))}</b> · ${collegeOf(pf)?.name || '전공 미정'} ${yearLabel(pr)} · Lv.${levelOf(pf)}<br>평점 <b>${pr.gpa.toFixed(2)}</b> / 4.5 · 이수 ${pr.credits}학점
       <div class="bar" style="margin-top:8px"><i style="width:${pr.yearDone / YEARS * 100}%"></i></div></div>
     ${yearGate(pr)}
     <h3 class="ed-h">성적표</h3>
     ${[...Array(YEARS)].map((_, i) => i + 1).map(y => { const cs = ALL_COURSES.filter(c => c.year === y && g[c.id] !== undefined); if (!cs.length) return '';
-      return `<div class="yr-row"><div class="row"><span>${y}학년</span><span class="muted-w">평점 ${yearGpa(pf, y).toFixed(2)}</span></div>${cs.map(c => `<div class="row gr-row"><span>${esc(c.name)} <small>${c.credit}학점</small></span><span class="row" style="gap:8px"><b>${letter(g[c.id])}</b>${g[c.id] < 3.5 && !pr.graduated ? `<button class="btn small" data-re="${c.id}">재수강 ⚡2</button>` : ''}</span></div>`).join('')}</div>`; }).join('') || '<p class="muted-w">아직 받은 성적이 없어요.</p>'}
-    ${admin ? `<h3 class="ed-h">관리자 · 학사일정 날짜</h3>
-      <p class="muted-w">시험은 그날 0시부터 볼 수 있어요. 졸업 심사와 졸업식은 달력에 보여 주기만 해요. 학사일정 달력도 같이 바뀌어요.</p>
-      <div class="exam-days">${[1, 2, 3, 4].map(y => `<label>${y}학년 시험<input class="input" type="date" data-y="${y}" value="${esc(examDay(ctx.settings(), y))}"></label>`).join('')}${[['from', '졸업 심사 시작'], ['to', '졸업 심사 끝'], ['party', '졸업식']].map(([k, t]) => `<label>${t}<input class="input" type="date" data-g="${k}" value="${esc(gd[k])}"></label>`).join('')}</div>
-      <button class="btn primary wide" data-days>날짜 저장하기</button>
-      <h3 class="ed-h">친구들 학년</h3>
-      <div class="assign">${users.map(u => { const p = progress(u); return `<div class="assign-row"><span>${esc(dn(u))}</span><span class="muted-w">${collegeOf(u)?.name || '전공 미정'} · ${yearLabel(p)} · ${p.gpa.toFixed(2)}</span></div>`; }).join('')}</div>` : ''}`);
+      return `<div class="yr-row"><div class="row"><span>${y}학년</span><span class="muted-w">평점 ${yearGpa(pf, y).toFixed(2)}</span></div>${cs.map(c => `<div class="row gr-row"><span>${esc(c.name)} <small>${c.credit}학점</small></span><span class="row" style="gap:8px"><b>${letter(g[c.id])}</b>${g[c.id] < 3.5 && !pr.graduated ? `<button class="btn small" data-re="${c.id}">재수강 ⚡2</button>` : ''}</span></div>`).join('')}</div>`; }).join('') || '<p class="muted-w">아직 받은 성적이 없어요.</p>'}`);
   b.querySelectorAll('[data-re]').forEach(el => el.onclick = () => takeExam(ctx, courseById(el.dataset.re), () => openOffice(ctx), true));
-  const save = b.querySelector('[data-days]');
-  if (save) save.onclick = async () => {
-    const days = [...b.querySelectorAll('[data-y]')].map(el => el.value), grad = Object.fromEntries([...b.querySelectorAll('[data-g]')].map(el => [el.dataset.g, el.value]));
-    if (days.some((d, i) => !d || d < days[i - 1])) return ctx.toast('날짜를 모두 적고, 학년 순서대로 넣어 주세요');
-    if (!grad.from || !grad.to || !grad.party || grad.to < grad.from) return ctx.toast('졸업 심사와 졸업식 날짜를 확인해 주세요');
-    try { await ctx.api.setSettings({ exams: Object.fromEntries(days.map((d, i) => [i + 1, d])), grad }); ctx.toast('학사일정을 저장했어요'); setTimeout(() => openOffice(ctx), 200); } catch (e) { ctx.toast(e.message); }
-  };
 }
 
 /* ---------- 도서관 낙서 노트 ---------- */
@@ -702,7 +663,7 @@ const PENS = ['#2b2433', '#e2333f', '#2f6fe0', '#2f9a5a', '#f0a020'];
 let noteUnsub = null;
 export function openNotebook(ctx) {
   const b = ctx.openFull();
-  const pf = ctx.profile(), meUid = ctx.me().uid, admin = pf.role === 'admin';
+  const pf = ctx.profile(), meUid = ctx.me().uid;
   let mode = 'text', color = 0, pen = 0, anon = false;
   b.innerHTML = `
     <div class="ghead"><span class="gtitle">낙서 노트</span><button class="icon-btn" data-x aria-label="닫기">✕</button></div>
@@ -718,7 +679,6 @@ export function openNotebook(ctx) {
       </div>
       <div class="row nb-send"><label class="nb-anon"><input type="checkbox" id="nbAnon"> 익명</label><button class="btn primary" data-send>노트에 붙이기</button></div>
     </div>
-    ${admin ? '<div class="nb-admin"><span>관리자</span><button class="btn small" data-clearall>노트 전체 지우기</button></div>' : ''}
     <div class="nb-list" id="nbList"><p class="muted-w">불러오는 중…</p></div>`;
   const close = () => { if (noteUnsub) { noteUnsub(); noteUnsub = null; } openLibrary(ctx); };
   b.querySelector('[data-x]').onclick = close;
@@ -746,13 +706,6 @@ export function openNotebook(ctx) {
     g.beginPath(); g.moveTo(last[0], last[1]); g.lineTo(p[0], p[1]); g.stroke(); last = p; drawn = true;
   };
   cv.onpointerup = cv.onpointercancel = () => { last = null; };
-  const ca = b.querySelector('[data-clearall]');
-  if (ca) { let armed = false, t; ca.onclick = async () => {
-    if (!armed) { armed = true; ca.textContent = '한 번 더 누르면 모두 지워져요'; ca.classList.add('danger'); t = setTimeout(() => { armed = false; ca.textContent = '노트 전체 지우기'; ca.classList.remove('danger'); }, 3000); return; }
-    clearTimeout(t); ca.disabled = true;
-    try { const n = await ctx.api.clearNotes(); ctx.toast(`노트 ${n}개를 지웠어요`); } catch (x) { ctx.toast(x.message); }
-    armed = false; ca.disabled = false; ca.textContent = '노트 전체 지우기'; ca.classList.remove('danger');
-  }; }
   b.querySelector('#nbAnon').onchange = e => { anon = e.target.checked; };
   b.querySelector('[data-send]').onclick = async e => {
     const text = mode === 'text' ? ta.value.trim() : '';
@@ -780,7 +733,7 @@ export function openNotebook(ctx) {
         ${n.drawing ? `<img src="${esc(n.drawing)}" alt="낙서">` : ''}
         ${n.text ? `<p>${esc(n.text)}</p>` : ''}
         <div class="nb-meta"><span>${n.anon ? '익명' : esc(n.author)}</span><span>${new Date(n.createdAt).toLocaleDateString('ko-KR', { month: 'numeric', day: 'numeric' })}</span>
-          ${n.uid === meUid || admin ? `<button data-del="${esc(n.id)}">지우기</button>` : ''}</div>
+          ${n.uid === meUid ? `<button data-del="${esc(n.id)}">지우기</button>` : ''}</div>
       </article>`).join('') : '<p class="muted-w">아직 아무도 안 적었어요. 첫 낙서를 남겨 보세요!</p>';
     box.querySelectorAll('[data-del]').forEach(el => el.onclick = () => ctx.api.deleteNote(el.dataset.del).catch(x => ctx.toast(x.message)));
   });

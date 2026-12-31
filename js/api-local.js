@@ -1,5 +1,6 @@
 // 체험 모드: Firebase 설정 전, 이 기기(브라우저)에만 저장
 import { monthOf, bankLine } from './bank.js';
+import { START_COINS } from './study.js';
 const KEY = 'hanguk-demo-v1';
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
 let S = Object.assign({ users: {}, accounts: {}, posts: [], notices: [], session: null }, load());
@@ -45,8 +46,8 @@ export function createLocalApi() {
       if (pw.length < 6) fail('비밀번호는 6자 이상이어야 해요.');
       const uid = 'u' + Date.now().toString(36);
       S.accounts[id] = { uid, pw: await hash(pw) };
-      S.users[uid] = { id, role: id === 'unnamed' ? 'admin' : '', coins: 5000, v2: true, semDone: 0, grades: {}, inventory: {}, owned: [], title: '', courses: {}, createdAt: Date.now() };
-      bank(uid, bankLine(5000, '입학 축하금', 5000)); S.session = uid; save();
+      S.users[uid] = { id, coins: START_COINS, v2: true, semDone: 0, grades: {}, inventory: {}, owned: [], title: '', courses: {}, createdAt: Date.now() };
+      bank(uid, bankLine(START_COINS, '입학 축하금', START_COINS)); S.session = uid; save();
     },
     async login(id, pw) {
       const a = S.accounts[id];
@@ -80,11 +81,9 @@ export function createLocalApi() {
     async getBank(uid, month) { return clone(S.bank?.[`${uid}_${month}`] || []); },
     async useItem(uid, k) { const u = S.users[uid]; if ((u.inventory[k] || 0) > 0) { u.inventory[k]--; save(); } },
     onNotices(cb) { return sub(() => cb(clone(S.notices || []).sort((a, b) => b.createdAt - a.createdAt))); },
-    async deleteNotice(id) { S.notices = (S.notices || []).filter(n => n.id !== id); save(); },
     onNotes(cb) { return sub(() => cb(clone(S.notes || []).sort((a, b) => b.createdAt - a.createdAt))); },
     async addNote({ text, drawing, author, anon, color }) { (S.notes = S.notes || []).push({ id: 'm' + Date.now().toString(36), uid: uidOf(), author, anon: !!anon, text: text || '', drawing: drawing || '', color: color || 0, createdAt: Date.now() }); save(); },
     async deleteNote(id) { S.notes = (S.notes || []).filter(n => n.id !== id); save(); },
-    async clearNotes() { const n = (S.notes || []).length; S.notes = []; save(); return n; },
     // 채팅: 두 사람의 방 하나 (방 이름은 두 사람 uid를 차례대로 이어 붙인 것)
     onChats(cb) { return sub(() => cb(Object.entries(S.chats || {}).filter(([, c]) => c.members.includes(uidOf())).map(([id, c]) => ({ id, ...clone(c) })))); },
     onMessages(cid, cb) { return sub(() => cb(clone((S.msgs || {})[cid] || []))); },
@@ -102,8 +101,6 @@ export function createLocalApi() {
     async delOne(col, id) { if ((S.soc || {})[col]) { delete S.soc[col][id]; save(); } },
     onUsers(cb) { return sub(() => cb(Object.entries(S.users).map(([uid, u]) => ({ uid, ...clone(u) })))); },
     onSettings(cb) { return sub(() => cb(clone(S.settings || {}))); },
-    async setSettings(patch) { S.settings = { ...(S.settings || {}), ...patch }; save(); },
-    async assignDorm(uid, dorm) { const u = S.users[uid]; if (!u) return; if (dorm) u.dorm = dorm; else delete u.dorm; save(); },
     onPosts(cb) { return sub(() => cb(clone(S.posts).sort((a, b) => b.createdAt - a.createdAt).slice(0, 100))); },
     async addPost({ title, body, anon, board = 'free', author, authorTitle }) {
       const id = 'p' + Date.now().toString(36), aid = anon ? 'a' + Math.random().toString(36).slice(2, 9) : null;
@@ -112,7 +109,6 @@ export function createLocalApi() {
       save();
     },
     async myAid(pid) { return (S.anonIds || {})[`${pid}_${uidOf()}`]?.aid || null; },
-    async anonAuthors(pid) { return new Map(Object.values(S.anonIds || {}).filter(x => x.pid === pid).map(x => [x.aid, { uid: x.uid, name: x.name }])); },
     async toggleLike(pid, liked) {
       const p = S.posts.find(x => x.id === pid); if (!p) return;
       p.likes = liked ? p.likes.filter(x => x !== uidOf()) : [...new Set([...p.likes, uidOf()])];

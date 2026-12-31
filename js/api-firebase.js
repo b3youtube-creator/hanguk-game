@@ -1,5 +1,6 @@
 // Firebase 백엔드: 친구들 모두가 같은 데이터를 봄
 import { monthOf, bankLine } from './bank.js';
+import { START_COINS } from './study.js';
 const V = '13.5.0';
 const base = `https://www.gstatic.com/firebasejs/${V}`;
 
@@ -53,8 +54,8 @@ export async function createFirebaseApi(config, emailDomain) {
       const cred = await A.createUserWithEmailAndPassword(auth, email(id), pw);
       await withLine(async log => {
         const b = F.writeBatch(db), uid = cred.user.uid;
-        b.set(userRef(uid), { id, coins: 5000, v2: true, semDone: 0, grades: {}, inventory: {}, owned: [], title: '', courses: {}, createdAt: now() });
-        if (log) addLine(b, uid, bankLine(5000, '입학 축하금', 5000));
+        b.set(userRef(uid), { id, coins: START_COINS, v2: true, semDone: 0, grades: {}, inventory: {}, owned: [], title: '', courses: {}, createdAt: now() });
+        if (log) addLine(b, uid, bankLine(START_COINS, '입학 축하금', START_COINS));
         await b.commit();
       });
     }),
@@ -120,7 +121,6 @@ export async function createFirebaseApi(config, emailDomain) {
       const q = F.query(F.collection(db, 'notices'), F.orderBy('createdAt', 'desc'), F.limit(30));
       return F.onSnapshot(q, s => cb(s.docs.map(d => ({ id: d.id, ...d.data(), createdAt: ms(d.data().createdAt) }))), e => { console.error(e); cb([]); });
     },
-    deleteNotice: wrap(async id => { await F.deleteDoc(F.doc(db, 'notices', id)); }),
     onNotes(cb) {
       const q = F.query(F.collection(db, 'notes'), F.orderBy('createdAt', 'desc'), F.limit(60));
       return F.onSnapshot(q, s => cb(s.docs.map(d => ({ id: d.id, ...d.data(), createdAt: ms(d.data().createdAt) }))), e => { console.error(e); cb([]); });
@@ -129,15 +129,6 @@ export async function createFirebaseApi(config, emailDomain) {
       await F.addDoc(F.collection(db, 'notes'), { uid: me.uid, author, anon: !!anon, text: text || '', drawing: drawing || '', color: color || 0, createdAt: now() });
     }),
     deleteNote: wrap(async id => { await F.deleteDoc(F.doc(db, 'notes', id)); }),
-    clearNotes: wrap(async () => {
-      const s = await F.getDocs(F.collection(db, 'notes'));
-      for (let i = 0; i < s.docs.length; i += 400) {
-        const b = F.writeBatch(db);
-        s.docs.slice(i, i + 400).forEach(d => b.delete(d.ref));
-        await b.commit();
-      }
-      return s.size;
-    }),
     // 채팅: 두 사람의 방 하나 (방 이름은 두 사람 uid를 차례대로 이어 붙인 것). 두 사람만 읽을 수 있음
     onChats(cb) {
       const uid = me.uid, q = F.query(F.collection(db, 'chats'), F.where('members', 'array-contains', uid));
@@ -176,14 +167,12 @@ export async function createFirebaseApi(config, emailDomain) {
     onSettings(cb) {
       return F.onSnapshot(F.doc(db, 'settings', 'game'), s => cb(s.exists() ? s.data() : {}), e => { console.error(e); cb({}); });
     },
-    setSettings: wrap(async patch => { await F.setDoc(F.doc(db, 'settings', 'game'), patch, { merge: true }); }),
-    assignDorm: wrap(async (uid, dorm) => { await F.updateDoc(userRef(uid), { dorm: dorm || F.deleteField() }); }),
     onPosts(cb) {
       const q = F.query(F.collection(db, 'posts'), F.orderBy('createdAt', 'desc'), F.limit(100));
       return F.onSnapshot(q, s => cb(s.docs.map(d => ({ id: d.id, ...d.data(), createdAt: ms(d.data().createdAt) }))));
     },
     // 익명 글·댓글: 글에는 작성자 대신 임의의 익명 번호(aid)만 남기고,
-    // 누가 썼는지는 anonIds/{글id}_{uid} 에 따로 저장 (본인과 관리자만 볼 수 있음)
+    // 누가 썼는지는 anonIds/{글id}_{uid} 에 따로 저장 (본인만 볼 수 있음)
     addPost: wrap(async ({ title, body, anon, board = 'free', author, authorTitle }) => {
       const ref = F.doc(F.collection(db, 'posts')), b = F.writeBatch(db);
       const base = { title, body, board, likes: [], commentCount: 0, createdAt: now() };
@@ -198,10 +187,6 @@ export async function createFirebaseApi(config, emailDomain) {
     myAid: async pid => {
       if (aidCache.has(pid)) return aidCache.get(pid);
       try { const d = await F.getDoc(anonRef(pid)); const v = d.exists() ? d.data().aid : null; aidCache.set(pid, v); return v; } catch (e) { console.warn(e); return null; }
-    },
-    anonAuthors: async pid => { // 관리자용: 익명 번호 → 실제 작성자
-      const s = await F.getDocs(F.query(F.collection(db, 'anonIds'), F.where('pid', '==', pid)));
-      return new Map(s.docs.map(d => [d.data().aid, { uid: d.data().uid, name: d.data().name }]));
     },
     toggleLike: wrap(async (pid, liked) => {
       await F.updateDoc(F.doc(db, 'posts', pid), { likes: liked ? F.arrayRemove(me.uid) : F.arrayUnion(me.uid) });

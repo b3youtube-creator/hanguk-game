@@ -132,7 +132,7 @@ $('#toggleMode').onclick = () => {
   $('#lpw').autocomplete = signup ? 'new-password' : 'current-password';
   $('#loginErr').textContent = '';
 };
-$('#findId').onclick = () => { const b = openSheet(`<h2>아이디 찾기</h2><p class="act-text">아이디는 가입할 때 적은 <b>밴드 닉네임</b>이에요. 게임 안에서 닉네임을 바꿨더라도 로그인할 때는 처음 적은 닉네임을 써요.</p><p class="muted">그래도 안 되거나 비밀번호를 잊었다면 관리자에게 알려 주세요.</p><button class="btn primary wide" data-ok>알겠어요</button>`); b.querySelector('[data-ok]').onclick = closeSheet; };
+$('#findId').onclick = () => { const b = openSheet(`<h2>아이디 찾기</h2><p class="act-text">아이디는 가입할 때 적은 <b>밴드 닉네임</b>이에요. 게임 안에서 닉네임을 바꿨더라도 로그인할 때는 처음 적은 닉네임을 써요.</p><p class="muted">그래도 안 되거나 비밀번호를 잊었다면 게임을 만든 친구에게 알려 주세요.</p><button class="btn primary wide" data-ok>알겠어요</button>`); b.querySelector('[data-ok]').onclick = closeSheet; };
 $('#loginForm').onsubmit = async e => {
   e.preventDefault();
   const id = $('#lid').value.normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase(), pw = $('#lpw').value;
@@ -221,7 +221,7 @@ let page = 0, dragMoved = false; // page: 보고 있는 페이지
 function renderCampus() {
   const c = $('#campus');
   c.innerHTML = `<div class="map-art">${mapArt()}${PAGES.flatMap(g => g.places).map(id => { const p = PLACES.find(x => x.id === id);
-    return `<button class="mbox" data-place="${id}" style="${spotStyle(id)}" aria-label="${p.name}"><span class="pin">${p.name}</span></button>`; }).join('')}</div>`;
+    return `<button class="mbox" data-place="${id}" style="${spotStyle(id)}" aria-label="${p.name}"><span class="pin" data-t="${p.name}">${p.name}</span></button>`; }).join('')}</div>`;
   $('#pageTabs').innerHTML = PAGES.map((g, i) => `<button>${i === 0 ? '‹ ' : ''}${g.name}${i === PAGES.length - 1 ? ' ›' : ''}</button>`).join('');
   c.querySelectorAll('.mbox').forEach(el => el.onclick = () => { if (!dragMoved) openPlace(PLACES.find(p => p.id === el.dataset.place)); });
   $$('#pageTabs button').forEach((b, i) => b.onclick = () => { page = i; goPage(i); });
@@ -381,7 +381,7 @@ function renderDorm() {
 function renderDormInfo() {
   if (!$('#dormInfo')) return;
   const d = profile.dorm;
-  $('#dormInfo').textContent = d ? `${d.floor}0${d.room}호 · ${capOf(d.floor)}인실` : '방 배정 전 · 미리 꾸밀 수 있어요';
+  $('#dormInfo').textContent = d ? `${d.floor}0${d.room}호 · ${capOf(d.floor)}인실` : '아직 방이 없어요 · 복도로 나가서 골라 주세요';
   $('#dormActs').innerHTML = profile.rest ? '<button data-a="nap">🌞 일어나기</button>' : '<button data-a="deco">🪑 꾸미기</button><button data-a="nap">😴 낮잠</button><button data-a="hall">🚪 복도로 나가기</button>';
   const go = { deco: () => decorate(ctx, homeDorm), nap: () => campus.nap(ctx), hall: () => openDorm(ctx) };
   $$('#dormActs [data-a]').forEach(el => el.onclick = go[el.dataset.a]);
@@ -412,7 +412,7 @@ function renderMe() {
     <div class="card"><h3>${ico('medal')}발전과제</h3>${advanceSummary(profile)}</div>
     <div class="card"><div class="row"><h3 style="margin:0">${ico('check')}오늘 출석</h3><button class="btn ${checked ? '' : 'gold'} small" id="checkin" ${checked ? 'disabled' : ''}>${checked ? '출석 완료' : '출석하고 200코인'}</button></div></div>
     <div class="card"><div class="row"><h3 style="margin:0">${ico('bag')}가방·창고</h3><button class="btn ghost small" id="bag">열어 보기</button></div></div>
-    <div class="card"><div class="row"><h3 style="margin:0">${ico('proof')}작품 소장 인증</h3><button class="btn ghost small" id="proof">${profile.proof ? '인증 완료' : '과제 하기'}</button></div><p class="muted" style="margin:8px 0 0">${profile.proof ? `📕 ${esc(profile.proof.work)} · ${esc(profile.proof.char)}` : '웹툰·웹소설·BL·19금 작품 캐릭터라면 작품을 가지고 있는지 인증해요.'}</p></div>
+    ${profile.proof ? `<div class="card"><h3 style="margin:0">${ico('proof')}작품 소장 인증</h3><p class="muted" style="margin:8px 0 0">📕 ${esc(profile.proof.work)} · ${esc(profile.proof.char)}</p></div>` : ''}
     <div class="card"><h3>${ico('trophy')}랭킹</h3><div class="shop-tabs">${RANKS.map(r => `<button data-rk="${r[0]}" class="${r[0] === rankTab ? 'on' : ''}">${r[1]}</button>`).join('')}</div>
       <ol class="list rank">${ranking.map(({ u, v }) => `<li class="${u.uid === me.uid ? 'me-row' : ''}"><span style="flex:1">${u.uid === top ? '🏛️ ' : ''}${esc(dn(u))}${u.title ? ` <span class="title-chip">${esc(titleOf(u))}</span>` : ''}</span><b>${R[3](v)}</b></li>`).join('') || '<p class="muted" style="margin:0">아직 순위가 없어요.</p>'}</ol></div>
     <div class="card"><h3>${ico('tag')}칭호</h3>
@@ -427,7 +427,6 @@ function renderMe() {
     ${api.mode === 'demo' ? '<p class="demo-note">체험 모드: 아직 서버 연결 전이라 이 기기에만 저장돼요.</p>' : ''}`;
   $$('[data-rk]').forEach(el => el.onclick = () => { rankTab = el.dataset.rk; renderMe(); });
   $$('[data-adv]').forEach(el => el.onclick = () => openAdvance(ctx, el.dataset.adv));
-  $('#proof').onclick = () => social.openProof(ctx);
   $('#bag').onclick = () => campus.storage(ctx);
   $('#meAv').append(canvasFor(profile.avatar || {}, 2));
   $('#editAv').onclick = () => openEditor();
