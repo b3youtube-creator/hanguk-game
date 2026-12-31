@@ -2,7 +2,7 @@ import './fresh.js';
 import { firebaseConfig, EMAIL_DOMAIN } from './config.js';
 import { createLocalApi } from './api-local.js';
 import { PLACES, PAGES, ITEMS, skyAt } from './data.js';
-import { mapSVG, spotStyle, signStyle } from './campus-map.js';
+import { mapArt, spotStyle, signStyle } from './campus-map.js';
 import { openSchedule } from './schedule.js';
 import { quizMenu, playQuiz } from './games.js';
 import { COLLEGES, collegeOf, progress, yearLabel, upgradePatch, COIN_SCALE, apNow, apMax, apChange, apWait, today, ACHS, achShown, achCount, levelOf } from './study.js';
@@ -219,15 +219,16 @@ $$('#testTime button').forEach(el => el.onclick = () => {
   $$('#testTime button').forEach(x => x.classList.toggle('on', x.dataset.sky === testSky));
   setSky();
 });
-/* 홈 지도: 좌우로 넘기는 페이지 */
-const pageNow = () => Math.round($('#campus').scrollLeft / ($('#campus').clientWidth || 1));
-function goPage(i, smooth = true) { const c = $('#campus'); c.scrollTo({ left: i * c.clientWidth, behavior: smooth ? 'smooth' : 'instant' }); }
+/* 홈 지도: 그림 한 장을 좌우로 옮겨 봄. 왼쪽 끝이 캠퍼스, 오른쪽 끝이 단과대 */
+const pageGap = () => ($('#campus').scrollWidth - $('#campus').clientWidth) / (PAGES.length - 1) || 1; // 한 페이지를 넘길 때 움직이는 거리
+const pageNow = () => Math.round($('#campus').scrollLeft / pageGap());
+function goPage(i, smooth = true) { $('#campus').scrollTo({ left: i * pageGap(), behavior: smooth ? 'smooth' : 'instant' }); }
 function markPage() { const n = pageNow(); $$('#pageTabs button').forEach((b, i) => { b.classList.toggle('on', i === n); b.setAttribute('aria-current', i === n); }); }
 let page = 0, dragMoved = false; // page: 보고 있는 페이지
 function renderCampus() {
   const c = $('#campus');
-  c.innerHTML = PAGES.map((g, i) => `<section class="map-page" aria-label="${g.name}"><div class="map-art">${mapSVG(i, g.places)}${g.places.map(id => { const p = PLACES.find(x => x.id === id), at = spotStyle(id);
-    return `<button class="mbox" data-place="${id}" style="${at.box}" aria-label="${p.name}"><span class="pin" style="${at.pin}">${p.name}</span></button>`; }).join('')}${g.sign ? `<button class="map-sign" style="${signStyle}" aria-label="학사일정"></button>` : ''}</div></section>`).join('');
+  c.innerHTML = `<div class="map-art">${mapArt()}${PAGES.flatMap(g => g.places).map(id => { const p = PLACES.find(x => x.id === id);
+    return `<button class="mbox" data-place="${id}" style="${spotStyle(id)}" aria-label="${p.name}"><span class="pin">${p.name}</span></button>`; }).join('')}<button class="map-sign" style="${signStyle}" aria-label="학사일정"></button></div>`;
   $('#pageTabs').innerHTML = PAGES.map((g, i) => `<button>${i === 0 ? '‹ ' : ''}${g.name}${i === PAGES.length - 1 ? ' ›' : ''}</button>`).join('');
   c.querySelectorAll('.mbox').forEach(el => el.onclick = () => { if (!dragMoved) openPlace(PLACES.find(p => p.id === el.dataset.place)); });
   c.querySelector('.map-sign').onclick = () => { if (!dragMoved) openSchedule(ctx); };

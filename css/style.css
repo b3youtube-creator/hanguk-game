@@ -67,21 +67,20 @@ h1,h2,h3{margin:0;line-height:1.15}
 .view{position:absolute;inset:0;display:none}
 .view.show{display:block}
 
-.campus{position:absolute;inset:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior:none;--sky:linear-gradient(#8fbdf0,#cfe4fb);--shade:transparent}
-.campus::-webkit-scrollbar,.map-page::-webkit-scrollbar{display:none}
-.campus[data-sky=dusk]{--sky:linear-gradient(#7f6aa8,#f3a878);--shade:#e0703a3d}
-.campus[data-sky=night]{--sky:linear-gradient(#081338,#27407c);--shade:#0c1a4a99}
-.map-page{flex:0 0 100%;box-sizing:border-box;scroll-snap-align:start;scroll-snap-stop:always;overflow-x:hidden;overflow-y:auto;scrollbar-width:none;overscroll-behavior-y:none;container-type:size;background:var(--sky)}
-.map-art{position:relative;margin-bottom:60px;width:100%;aspect-ratio:390/646}
-.map-svg{position:absolute;top:0;left:0;width:100%;height:max(100% + 60px,100cqh);overflow:hidden}
-.map-svg .shade{fill:var(--shade)}
-.map-svg .lit{opacity:0}.campus[data-sky=night] .lit{opacity:1}.campus[data-sky=night] .clouds{opacity:.12}
-.walker{animation:walk 16s linear infinite alternate}
-@keyframes walk{to{transform:translate(var(--dx),var(--dy))}}
-@media (prefers-reduced-motion:reduce){.walker{animation:none}}
+.campus{position:absolute;inset:0;container-type:size;overflow:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior:none;background:#bfdd9f}
+.campus::-webkit-scrollbar{display:none}
+/* 그림 비율(1236:1272) 그대로 두 화면 너비. 화면이 아주 길면 높이에 맞춰 더 커짐 */
+.map-art{position:relative;width:max(200%,100cqh*1236/1272);aspect-ratio:1236/1272}
+.map-art::before,.map-art::after{content:"";position:absolute;top:0;width:100cqw;height:1px;scroll-snap-stop:always}
+.map-art::before{left:0;scroll-snap-align:start}.map-art::after{right:0;scroll-snap-align:end}
+.map-img{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;user-select:none;-webkit-user-select:none}
+.map-shade,.map-sky,.map-lit{opacity:0}
+.map-sky{height:10.23%;-webkit-mask:url(../assets/campus-sky.webp) 0 0/100% 100%;mask:url(../assets/campus-sky.webp) 0 0/100% 100%}
+.campus[data-sky=dusk] .map-shade{opacity:.26;background:#e0602a}.campus[data-sky=dusk] .map-sky{opacity:.78;background:linear-gradient(#7f6aa8,#f3a878)}
+.campus[data-sky=night] .map-shade{opacity:.62;background:#0c1a4a}.campus[data-sky=night] .map-sky{opacity:.9;background:linear-gradient(#081338,#27407c)}.campus[data-sky=night] .map-lit{opacity:1}
 .mbox{position:absolute;z-index:2;border-radius:18px;user-select:none;-webkit-user-select:none}
 .mbox:active{background:rgba(255,255,255,.28)}
-.mbox .pin{position:absolute;left:50%;transform:translate(-50%,-50%);padding:4px 13px;border:2px solid #a9bdec;border-radius:999px;background:#fff;color:var(--ink);font-size:14px;font-weight:800;white-space:nowrap;box-shadow:0 3px 8px rgba(0,0,0,.18)}
+.mbox .pin{position:absolute;left:50%;top:100%;transform:translate(-50%,-50%);padding:4px 13px;border:2px solid #a9bdec;border-radius:999px;background:#fff;color:var(--ink);font-size:14px;font-weight:800;white-space:nowrap;box-shadow:0 3px 8px rgba(0,0,0,.18)}
 .map-sign{position:absolute;z-index:2;border-radius:10px}.map-sign:active{background:rgba(255,255,255,.28)}
 .sheet-card:has(.cal){background:#1d2f6f}.sheet-card:has(.cal) .sheet-x{background:none;color:#fff}
 .cal{color:#fff;margin:-6px -6px 0}.cal-now{padding:0 40px 0 4px;font-size:14px}.cal-now b{font-weight:800}.cal-now span{display:inline-block;margin-left:8px;padding:2px 9px;border-radius:999px;background:var(--gold);color:#1d2f6f;font-size:12px;font-weight:800}
