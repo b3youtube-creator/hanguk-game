@@ -1,6 +1,6 @@
-// 한대타임: 홈 · 시간표 · 게시판 · 채팅 · 이클래스 (휴대폰 안의 커뮤니티 앱)
-import { COMMUNITY_NAME, APP_NAME, DAYS, QUIZ } from './data.js';
-import { ALL_COURSES, courseById, coursesFor, courseInfo, collegeOf, COLLEGES, progress, yearLabel, letter, yearGpa, today, dayN, MAX_CREDIT, YEARS, COURSE_CAP, creditBlock } from './study.js';
+// 한대타임: 홈 · 시간표 · 게시판 · 채팅 (휴대폰 안의 커뮤니티 앱)
+import { COMMUNITY_NAME, APP_NAME, DAYS } from './data.js';
+import { ALL_COURSES, courseById, coursesFor, courseInfo, collegeOf, COLLEGES, progress, yearLabel, letter, yearGpa, MAX_CREDIT, YEARS, COURSE_CAP, creditBlock } from './study.js';
 import { baitPosts, isBait } from './bait.js';
 
 const $ = s => document.querySelector(s);
@@ -86,15 +86,14 @@ export function createHantime(ctx, { esc, ago, dn, titleOf, goHome, onLeave, goP
     $('#writeBtn').hidden = true; if (t !== 'board') { $('#cboxSlot').innerHTML = ''; stopComments(); }
     render();
   }
-  function render() { ({ home: renderHome, timetable: renderTimetable, board: renderBoard, chat: renderChat, eclass: renderEclass, reviews: renderReviews })[tab](); badges(); }
+  function render() { ({ home: renderHome, timetable: renderTimetable, board: renderBoard, chat: renderChat, reviews: renderReviews })[tab](); badges(); }
   // 내 정보가 바뀌었을 때 (글이나 댓글을 쓰는 중에는 건드리지 않음)
-  function refresh() { badges(); if (isOpen() && ['home', 'timetable', 'eclass'].includes(tab)) render(); }
+  function refresh() { badges(); if (isOpen() && ['home', 'timetable'].includes(tab)) render(); }
   $$('.comm-nav button').forEach(b => b.onclick = () => { if (b.dataset.ctab === 'board') board = { v: 'menu' }; setTab(b.dataset.ctab); });
   const unread = c => c.lastBy !== uid() && c.at > (c.read?.[uid()] || 0);
   function badges() {
-    const n = chats.filter(unread).length, e = !!pf().major && !dayN(pf(), 'eclass');
+    const n = chats.filter(unread).length;
     for (const id of ['#chatBadge', '#tabBadge', '#appBadge']) { $(id).hidden = !n; $(id).textContent = n; }
-    $('#eclassBadge').hidden = !e;
   }
 
   /* ---------- 홈 ---------- */
@@ -105,7 +104,7 @@ export function createHantime(ctx, { esc, ago, dn, titleOf, goHome, onLeave, goP
     const now = [...pr.taking, ...customs(pf()).map(x => ({ ...x, room: x.place }))].filter(c => c.day === d).sort((a, b) => a.start - b.start);
     const hot = posts.filter(p => !isBait(p) && Date.now() - p.createdAt < 14 * 864e5 && (p.likes || []).length).sort((a, b) => b.likes.length - a.likes.length || b.commentCount - a.commentCount).slice(0, 2);
     const box = $('#ctab-home');
-    box.innerHTML = `<div class="sc-row">${[['notice', '📢', '공지'], ['mission', '🎯', '미션'], ['eclass', '💻', '이클래스'], ['reviews', '⭐', '강의평'], ['calc', '🧮', '학점계산기'], ['library', '📚', '도서관']].map(([k, i, n]) => `<button data-sc="${k}"><span>${i}</span>${n}</button>`).join('')}</div>
+    box.innerHTML = `<div class="sc-row">${[['notice', '📢', '공지'], ['mission', '🎯', '미션'], ['reviews', '⭐', '강의평'], ['calc', '🧮', '학점계산기'], ['library', '📚', '도서관']].map(([k, i, n]) => `<button data-sc="${k}"><span>${i}</span>${n}</button>`).join('')}</div>
       <section class="hbox"><div class="hbox-h"><h3>오늘의 시간표</h3><button data-go="timetable">더 보기 ${ICON.next}</button></div>
         ${now.map(c => `<div class="today"><b>${c.start}:00</b><span>${esc(c.name)}</span><small>${esc(c.room ?? courseInfo(c).room)}</small></div>`).join('') || `<p class="muted">${d < 0 || d > 4 ? '주말이라 수업이 없어요.' : pr.taking.length ? '오늘은 수업이 없어요.' : '아직 담은 강의가 없어요. 시간표에서 담아 보세요.'}</p>`}</section>
       <section class="hbox"><div class="hbox-h"><h3>즐겨찾는 게시판</h3><button data-go="board">더 보기 ${ICON.next}</button></div>
@@ -449,23 +448,6 @@ export function createHantime(ctx, { esc, ago, dn, titleOf, goHome, onLeave, goP
       document.activeElement?.blur();
       try { await api().addReview({ course: c ? c.id : $('#revC').value, star, text, author: dn(pf()) }); toast('강의평을 남겼어요'); renderReviews(); } catch (x) { toast(x.message); }
     };
-  }
-
-  /* ---------- 이클래스: 하루 한 문제 ---------- */
-  let eclassDone = '';
-  function renderEclass() {
-    head(COMMUNITY_NAME, '이클래스');
-    const box = $('#ctab-eclass'), did = dayN(pf(), 'eclass'), pool = Object.values(QUIZ).flat();
-    let h = 0; for (const c of today()) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-    const [q, opts, a] = pool[h % pool.length];
-    box.innerHTML = `<div class="eclass"><small>${today()} · 오늘의 퀴즈</small><h3>Q. ${esc(q)}</h3>${opts.map((o, i) => `<button class="btn ghost wide ${did && i === a ? 'ans' : ''}" data-i="${i}" ${did ? 'disabled' : ''}>${i + 1}. ${esc(o)}</button>`).join('')}
-      <p class="muted">${did ? `${eclassDone || '오늘 문제를 풀었어요.'} 내일 새 문제가 와요. 지금까지 ${pf().cnt?.eclass || 0}일 참여했어요.` : '맞히면 300코인과 지식 +1, 틀려도 100코인을 받아요.'}</p></div>`;
-    if (!did) box.querySelectorAll('[data-i]').forEach(el => el.onclick = async () => {
-      box.querySelectorAll('[data-i]').forEach(x => x.disabled = true);
-      const ok = +el.dataset.i === a; eclassDone = ok ? '정답이에요!' : '아쉽지만 틀렸어요.';
-      if (await ctx.act({ coins: ok ? 300 : 100, inc: { 'cnt.eclass': 1, ...(ok ? { 'stat.know': 1 } : {}) }, day: 'eclass' })) toast(ok ? '정답! +300코인' : '오답… +100코인');
-      if (tab === 'eclass') renderEclass();
-    });
   }
   return { start, open, close, refresh, chat: id => { setTab('chat'); openRoom(id); },
     notices: cb => { onInfo = cb; const had = live; goLive(); if (had) cb(infoPosts()); },

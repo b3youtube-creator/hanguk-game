@@ -178,7 +178,7 @@ export const ACHS = [
   { id: 'work10',  name: '알바 고수',         how: '알바 10번 하기',            icon: '🧹', ok: p => n(p, 'work') >= 10 },
   { id: 'night',   name: '야간 근무',         how: '야간 알바 하기',            icon: '🌃', ok: p => n(p, 'night') >= 1 },
   { id: 'quiz10',  name: '척척박사',          how: '퀴즈 만점 10번',            icon: '🧠', ok: p => n(p, 'perfect') >= 10 },
-  { id: 'eclass7', name: '성실한 학생',       how: '이클래스 퀴즈 7일 풀기',    icon: '💻', ok: p => n(p, 'eclass') >= 7 },
+  { id: 'eclass7', name: '성실한 학생',       how: '이클래스 퀴즈 7일 풀기 (지금은 없어진 과제)', icon: '💻', old: true, ok: () => false },
   { id: 'club',    name: '동아리 사람',       how: '동아리 활동 5번',           icon: '🎸', ok: p => n(p, 'club') >= 5 },
   { id: 'caps',    name: '캡스톤 완성',       how: '캡스톤 5단계 끝내기 (지금은 없어진 과제)', icon: '🤖', old: true, ok: () => false },
   { id: 'gym10',   name: '득근',              how: '운동 10번',                 icon: '💪', ok: p => n(p, 'gym') >= 10 },

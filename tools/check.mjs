@@ -100,6 +100,14 @@ try {
   await tap('.tabbar [data-tab=phone]'); await tap('.ph-apps [data-app=eclass]'); await tap('.ec-menu [data-tab=my]'); await tap('[data-exam]'); await tap('#phBar'); await tap('.tabbar [data-tab=home]');
   if (await app() !== 'eclass' || !await page.$('.phone .timer')) bad('시험 중에 휴대폰에서 나가짐');
   await page.reload(); await page.waitForSelector('#app.show'); await page.waitForTimeout(300);
+  // 설정: 기본 배경과 앨범 사진으로 바꾸면 새로고침해도 남는지
+  where = '휴대폰 설정'; const wall = () => page.evaluate(() => document.querySelector('#phBody').style.getPropertyValue('--wall')), set = async () => { await tap('.tabbar [data-tab=phone]'); await tap('.ph-apps [data-app=set]'); };
+  await set(); await tap('[data-w=sunset]'); if (!(await wall()).includes('#c9608b')) bad('기본 배경이 안 바뀜');
+  await page.setInputFiles('#phSet input', join(root, 'assets/emblem.png')); await page.waitForSelector('[data-w=photo].on', { timeout: 5000 });
+  await page.reload(); await page.waitForSelector('#app.show'); await page.waitForTimeout(300); await set(); if (!(await wall()).includes('data:image/jpeg')) bad('앨범 사진 배경이 안 남음');
+  await tap('[data-del]'); if ((await wall()).includes('data:image/jpeg') || await page.$('[data-w=photo]')) bad('사진이 안 지워짐');
+  where = '한대타임 글쓰기'; await tap('.tabbar [data-tab=phone]'); await tap('.ph-apps [data-app=hantime]'); await tap('[data-ctab=board]'); await tap('.bd[data-b=free]'); await tap('#writeBtn');
+  if (!await page.evaluate(() => { const a = document.querySelector('.write-head').getBoundingClientRect(), b = document.querySelector('.comm-body').getBoundingClientRect(); return Math.abs(a.bottom - b.bottom) < 3; })) bad('익명·완료 줄이 맨 아래에 없음');
   where = '복지동'; await home(); await tap('.tabbar [data-tab=dorm]'); await tap('#dormActs button', 4); await tap('[data-bar]', 0); await tap('.scene-spot', 1);
   const tabs = await page.$$eval('[data-stab]', l => l.length); if (tabs < 8) bad(`가구 칸이 ${tabs}개뿐`);
   await tap('[data-buy]'); await page.waitForTimeout(100); if (!(await page.innerText('#sheet')).includes('보유')) bad('가구를 사도 보유로 안 바뀜');
