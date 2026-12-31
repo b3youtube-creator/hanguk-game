@@ -580,11 +580,15 @@ select option{color:#1d2433;background:#fff}
 .ec-box>.ec-note{padding:0 14px 12px}.ec-box>.btn{margin:12px 14px;width:calc(100% - 28px)}
 .ec-cal{list-style:none;margin:0;padding:6px 0}.ec-cal li{display:flex;align-items:center;gap:10px;padding:8px 14px;font-size:14px}.ec-cal time{width:62px;font-weight:700;color:var(--brand)}.ec-cal small{margin-left:auto;font-size:12px;color:var(--sub)}.ec-cal .done{opacity:.5;text-decoration:line-through}.ec-cal .now{background:var(--blue2);font-weight:700}
 .ec .card-w{background:#fff;margin:0}.ec-note{margin:0;font-size:13px;color:var(--sub)}
-.ec .btn.ghost{border-color:var(--line);background:#fff}.ec .bar{background:rgba(255,255,255,.25);height:5px}.ec-card>.bar{margin:0 14px 10px;background:var(--line)}
+.ec .btn.ghost{border-color:var(--line);background:#fff}.ec .bar{background:rgba(255,255,255,.25);height:5px}
 .ec-empty{background:#fff;border-radius:14px;padding:28px 16px;text-align:center}.ec-empty p{margin:0 0 14px}
 .ec-card{background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 1px 4px rgba(20,25,43,.08)}
 .ec-h{padding:12px 14px;border-top:8px solid var(--c)}.ec-h h3{font-size:17px;margin:3px 0 4px}.ec-h small{display:block;color:var(--sub);font-size:12px}
-.ec-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:0 14px;text-align:center;font-size:12px;color:var(--sub)}.ec-steps span{padding:5px 0;border-radius:6px;background:var(--bg)}.ec-steps .on{background:#e6f6ea;color:#2c7a43;font-weight:700}
+.ec-check{list-style:none;margin:0;padding:0 14px}.ec-check li{display:flex;align-items:center;gap:10px;min-height:48px;border-top:1px solid var(--line);font-size:16px;font-weight:600}
+.ec-check i{position:relative;flex:none;width:22px;height:22px;border:2px solid #aab1c4;border-radius:4px}.ec-check .on i::after{content:"";position:absolute;left:6px;top:-5px;width:8px;height:18px;border:solid var(--red);border-width:0 3.5px 3.5px 0;transform:rotate(40deg)}
+.ec-check .on span{color:#8a91a3;text-decoration:line-through}.ec-check small{font-size:13px;font-weight:400;color:var(--sub)}
+.ec-go{display:grid;place-items:center;width:40px;height:40px;margin-left:auto;border-radius:50%;background:var(--brand)}.ec-go svg{width:22px;height:22px;fill:#fff}
+.ec-task{margin:0;padding:12px 14px;line-height:1.6}
 .ec-btns{display:flex;gap:8px;padding:10px 14px 14px}.ec-btns .btn{flex:1;min-height:42px;padding:0 6px}
 .ec-done{display:flex;justify-content:space-between;align-items:center;padding:0 14px 12px;font-size:14px;color:var(--sub)}.ec-done b{font-size:20px;color:var(--blue)}
 .ec h4{margin:6px 0 0;font-size:14px}.ec h4 small{font-weight:400;color:var(--sub)}
