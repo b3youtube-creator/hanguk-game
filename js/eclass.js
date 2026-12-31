@@ -175,7 +175,7 @@ function payTuition(ctx, done) {
   const ok = b.querySelector('[data-ok]');
   ok.onclick = async () => {
     ok.disabled = true;
-    if (ctx.profile().tuition || !await ctx.act({ coins: -TUITION, set: { tuition: true } })) { ok.disabled = false; return; }
+    if (ctx.profile().tuition || !await ctx.act({ coins: -TUITION, memo: '학자금', set: { tuition: true } })) { ok.disabled = false; return; }
     ctx.closeSheet(); ctx.toast('학자금을 냈어요!'); done();
   };
 }
