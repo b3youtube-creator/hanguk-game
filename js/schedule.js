@@ -38,7 +38,7 @@ export function openSchedule(ctx, month) {
       <div class="cal-w cal-wd">${WEEK.map((w, i) => `<span class="${i === 0 ? 'sun' : i === 6 ? 'sat' : ''}">${w}</span>`).join('')}</div>
       ${Array.from({ length: cells.length / 7 }, (_, i) => weekHTML(cells.slice(i * 7, i * 7 + 7), events, now)).join('')}</div>
     <div class="cal-tip">${pr.graduated ? '' : pr.finished ? '<p><b>졸업 준비 중</b>졸업 조건을 채우고 단과대에서 졸업 심사를 받아요.</p>' : `<p><b>나는 ${pr.year}학년</b>${SCHEDULE[pr.year - 1].todo}</p>`}
-      <p><b>학년마다</b>수강 신청 → 강의 → 교재 → 시험</p>
+      <p><b>학년마다</b>수강 신청 → 강의 → 교재 → 과제 → 시험</p>
       <p><b>졸업 조건</b>${GRAD_CREDIT}학점, 평점 ${GRAD_GPA}, 논문, 발전과제 ${GRAD_ACH}개, 면접</p></div>
     <div class="cal-logo"><img src="assets/emblem.png" alt=""><span>한국대학교<small>HANGUK UNIVERSITY</small></span></div></div>`);
   b.querySelectorAll('[data-go]').forEach(el => el.onclick = () => openSchedule(ctx, move(m, +el.dataset.go)));

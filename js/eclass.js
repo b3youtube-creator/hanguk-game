@@ -1,6 +1,6 @@
-// e-class: 우리 단과대에서 여는 온라인 강의실. 강의 듣기, 시험, 수강 신청, 우리학과 커리큘럼
+// e-class: 우리 단과대에서 여는 온라인 강의실. 강의 듣기, 과제, 시험, 수강 신청, 우리학과 커리큘럼
 import { courseFacts, DAYS, SCHEDULE } from './data.js';
-import { courseById, courseInfo, coursesFor, progress, yearLabel, letter, gradeOf, examPoints, collegeOf, creditBlock, yearGpa, examDay, examOpen, dayText, apNow, MAX_CREDIT, MIN_CREDIT, GRAD_CREDIT, YEARS } from './study.js';
+import { courseById, courseInfo, coursesFor, progress, yearLabel, letter, gradeOf, examPoints, collegeOf, bookOf, creditBlock, yearGpa, examDay, examOpen, dayText, apNow, MAX_CREDIT, MIN_CREDIT, GRAD_CREDIT, YEARS } from './study.js';
 import { openCollege } from './campus.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -39,7 +39,8 @@ export function openEclass(ctx, tab = 'home') {
   const save = (attr, v, msg) => b.querySelectorAll(`[data-${attr}]`).forEach(el => el.onclick = async () => { el.disabled = true; if (await ctx.act({ set: { [`courses.${el.dataset[attr]}`]: v } })) ctx.toast(msg); again(); });
   save('enroll', 'enrolled', '수강 신청 완료'); save('drop', null, '수강을 취소했어요');
   b.querySelectorAll('[data-lec]').forEach(el => el.onclick = () => lecture(ctx, courseById(el.dataset.lec), again));
-  b.querySelectorAll('[data-book]').forEach(el => el.onclick = () => ctx.openShelf());
+  b.querySelectorAll('[data-book]').forEach(el => el.onclick = () => ctx.readBook(courseById(el.dataset.book), again));
+  b.querySelectorAll('[data-hw]').forEach(el => el.onclick = () => homework(ctx, courseById(el.dataset.hw), again));
   b.querySelectorAll('[data-exam]').forEach(el => el.onclick = () => takeExam(ctx, courseById(el.dataset.exam), again));
   const fin = b.querySelector('[data-finish]');
   if (fin) fin.onclick = async () => { fin.disabled = true; const gpa = yearGpa(pf, pr.year); if (await ctx.act({ coins: 2000, set: { semDone: pr.year * 2 } })) ctx.toast(`${pr.year}학년을 마쳤어요! 평점 ${gpa.toFixed(2)} · +2,000코인`); again(); };
@@ -52,17 +53,17 @@ export function openEclass(ctx, tab = 'home') {
   });
   const more = b.querySelector('[data-more]'); if (more) more.onclick = () => ctx.openNotice();
 }
-// 과목 하나가 어디까지 왔는지: 강의 2번 + 교재 + 시험 = 4칸
+// 과목 하나가 어디까지 왔는지: 강의 2번 + 교재 + 과제 + 시험 = 5칸
 function stateOf(pf, c) {
-  const g = pf.grades?.[c.id], att = Math.min(LECTURES, pf.att?.[c.id] || 0), read = !!pf.read?.[c.id], done = g !== undefined;
-  return { g, att, read, done, pct: done ? 100 : (att + read) / (LECTURES + 2) * 100 };
+  const g = pf.grades?.[c.id], att = Math.min(LECTURES, pf.att?.[c.id] || 0), read = !!pf.read?.[c.id], hw = !!pf.hw?.[c.id], done = g !== undefined;
+  return { g, att, read, hw, done, pct: done ? 100 : (att + read + hw) / (LECTURES + 3) * 100 };
 }
 function homeHTML(pf, pr, set, gate, extra) {
   const open = examOpen(set, pr.year), left = Math.ceil((Date.parse(`${examDay(set, pr.year)}T00:00:00+09:00`) - Date.now()) / 864e5);
   const pct = pr.taking.length ? Math.round(pr.taking.reduce((s, c) => s + stateOf(pf, c).pct, 0) / pr.taking.length) : 0;
   const todo = pr.taking.flatMap(c => {
     const s = stateOf(pf, c), row = (what, attr, go) => [`<button ${attr}><span><b>${esc(c.name)}</b><small>${what}</small></span><i>${go}</i></button>`];
-    return s.done ? [] : s.att < LECTURES ? row(`${s.att + 1}강 강의`, `data-lec="${c.id}"`, '듣기 ⚡1') : !s.read ? row('교재 읽기', 'data-book', '도서관') : open ? row('시험', `data-exam="${c.id}"`, '보기 ⚡1') : [];
+    return s.done ? [] : s.att < LECTURES ? row(`${s.att + 1}강 강의`, `data-lec="${c.id}"`, '듣기 ⚡1') : !s.read ? row('교재 읽기', `data-book="${c.id}"`, '읽기') : !s.hw ? row('과제', `data-hw="${c.id}"`, '제출') : open ? row('시험', `data-exam="${c.id}"`, '보기 ⚡1') : [];
   });
   return `<section class="ec-me"><div><b>${esc(pf.name || pf.id)}</b> 님<small>${collegeOf(pf)?.name || ''} · ${yearLabel(pr)}</small></div>
       ${gate ? '' : `<dl><div><dt>수강 과목</dt><dd>${pr.taking.length}</dd></div><div><dt>학습 진도</dt><dd>${pct}%</dd></div><div><dt>시험</dt><dd>${open ? '진행 중' : `D-${left}`}</dd></div></dl><div class="bar"><i style="width:${pct}%"></i></div>`}</section>
@@ -75,14 +76,18 @@ const finishBtn = pr => pr.canFinish ? `<button class="btn primary wide" data-fi
 function myHTML(pf, pr, settings) {
   const open = examOpen(settings, pr.year), day = dayText(examDay(settings, pr.year));
   if (!pr.taking.length) return '<div class="ec-empty"><p>지금 신청한 과목이 없어요.</p><button class="btn primary" data-tab="enroll">수강 신청하기</button></div>';
-  const step = (ok, t) => `<span class="${ok ? 'on' : ''}">${ok ? '✓ ' : ''}${t}</span>`;
+  // 체크리스트 한 줄: 끝난 일은 빨간 체크와 함께 연하게 줄을 그음
+  const item = (ok, t, note, right = '') => `<li class="${ok ? 'on' : ''}"><i role="img" aria-label="${ok ? '끝남' : '아직'}"></i><span>${t}</span><small>${note}</small>${right}</li>`;
   return `<div class="ec-exam${open ? ' on' : ''}"><b>${pr.extra ? '추가 수강' : `${pr.year}학년`} 시험</b><span>${open ? '지금 볼 수 있어요' : `${day}부터`}</span></div>
-    <p class="ec-note">출석 20점, 교재 10점, 시험 70점이에요. 교재를 읽어 두면 시험 날부터 시험을 볼 수 있어요.</p>
+    <p class="ec-note">과제까지 내면 시험을 볼 수 있어요. 출석 20 + 과제 10 + 시험 70점</p>
     ${pr.taking.map(c => {
-      const { g, att, read, done, pct } = stateOf(pf, c), f = courseInfo(c);
-      return `<article class="ec-card" style="--c:${c.color}"><div class="ec-h"><small>${f.code} · ${f.kind} · ${c.credit}학점</small><h3>${esc(c.name)}</h3><small>${f.prof} 교수 · ${DAYS[c.day]} ${c.start}:00 · ${f.room}</small></div><div class="bar" role="img" aria-label="진도 ${pct}%"><i style="width:${pct}%"></i></div>
-        ${done ? `<div class="ec-done">수강 완료 <b>${letter(g)}</b></div>` : `<div class="ec-steps">${step(att >= LECTURES, `강의 ${att}/${LECTURES}`)}${step(read, '교재')}${step(false, '시험')}</div>
-        <div class="ec-btns">${att < LECTURES ? `<button class="btn ghost small" data-lec="${c.id}">▶ ${att + 1}강 듣기 ⚡1</button>` : ''}${read ? `<button class="btn primary small" ${open ? `data-exam="${c.id}">시험 보기 ⚡1` : `disabled>시험은 ${day}부터`}</button>` : '<button class="btn ghost small" data-book>교재 읽으러 가기</button>'}</div>`}</article>`;
+      const { g, att, read, hw, done } = stateOf(pf, c), f = courseInfo(c), id = c.id;
+      return `<article class="ec-card" style="--c:${c.color}"><div class="ec-h"><h3>${esc(c.name)}</h3><small>${f.prof} 교수 · ${c.credit}학점</small></div>
+        ${done ? `<div class="ec-done">수강 완료 <b>${letter(g)}</b></div>` : `<ul class="ec-check">
+          ${item(att >= LECTURES, '강의', `${att}/${LECTURES}`, att < LECTURES ? `<button class="ec-go" data-lec="${id}" aria-label="${esc(c.name)} ${att + 1}강 듣기 (행동력 1)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></button>` : '')}
+          ${item(read, '교재', read ? '읽음' : '')}${item(hw, '과제', hw ? '제출함' : '')}</ul>
+        <div class="ec-btns">${hw ? `<button class="btn primary small" ${open ? `data-exam="${id}">시험 보기 ⚡1` : `disabled>시험은 ${day}부터`}</button>`
+          : `<button class="btn ${read ? 'ghost' : 'primary'} small" data-book="${id}">${read ? '교재 다시 읽기' : '교재 읽으러 가기'}</button><button class="btn ${read ? 'primary' : 'ghost'} small" data-hw="${id}">과제 제출하기</button>`}</div>`}</article>`;
     }).join('')}
     ${finishBtn(pr)}`;
 }
@@ -119,6 +124,22 @@ function lecture(ctx, c, back) {
     };
   };
   show();
+}
+
+/* ---------- 과제: 교재를 읽고 한두 문장 쓰기. 내면 200코인, 시험을 볼 수 있음 ---------- */
+function homework(ctx, c, back) {
+  if (!ctx.profile().read?.[c.id]) return ctx.toast('교재를 먼저 읽어 주세요');
+  const b = frame(ctx, { title: `${esc(c.name)} 과제` }, back, `
+    <section class="ec-box"><h2>과제 주제</h2><p class="ec-task"><b>『${esc(bookOf(c).title)}』</b>을 읽고 기억에 남는 내용을 한두 문장으로 써 주세요.</p></section>
+    <textarea maxlength="300" aria-label="과제 내용" placeholder="예) 새로 알게 된 내용이 인상 깊었다."></textarea>
+    <button class="btn primary wide" data-send>제출하기 · +200코인</button>`);
+  const send = b.querySelector('[data-send]');
+  send.onclick = async () => {
+    if (b.querySelector('textarea').value.trim().length < 10) return ctx.toast('10자 이상 써 주세요');
+    send.disabled = true;
+    if (!await ctx.act({ coins: 200, set: { [`hw.${c.id}`]: true } })) { send.disabled = false; return; }
+    ctx.toast('과제를 냈어요! +200코인'); back();
+  };
 }
 
 /* ---------- 시험: 행동력 1. 재수강이면 행동력 2, 더 좋은 성적만 남김 ---------- */
