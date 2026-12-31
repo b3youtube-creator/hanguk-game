@@ -14,10 +14,12 @@ import { OPTIONS, LABELS, PICK, normalize, randomAvatar, canvasFor, draw as draw
 import { openFieldScene } from './field.js';
 import { openMainHall, openLibrary, openDorm, openOffice, openShelf, openNotebook, pickRoom, capOf, decorate, openRoom, myRoomCanvas } from './places.js';
 import { sprHTML } from './furniture.js';
+import { ico } from './icons.js';
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+$$('[data-ico]').forEach(e => { e.outerHTML = ico(e.dataset.ico); });
 const itemById = id => ITEMS.find(i => i.id === id);
 const ago = t => {
   const s = (Date.now() - t) / 1000;
@@ -400,23 +402,23 @@ function renderMe() {
     <div class="card profile"><div class="avatar" id="meAv"></div>
       <div style="flex:1"><b>${marks(me.uid)}${esc(dn(profile))}</b> ${titleOf(profile) ? `<span class="title-chip">${esc(titleOf(profile))}</span>` : ''}<div class="muted">${collegeOf(profile)?.name || '전공 미정'} ${yearLabel(pr)} · <b class="lv">Lv.${levelOf(profile)}</b></div></div><button class="btn ghost small" id="editAv">꾸미기</button></div>
     <div class="stats boxes">
-      <div class="stat"><span>⚡ 행동력</span><b>${apNow(profile)}<small>/${apMax(profile)}</small></b><em>${wait ? `${Math.ceil(wait / 60e3)}분 뒤 +1` : '가득 찼어요'}</em></div>
-      <div class="stat"><span>💵 지갑</span><b>${(profile.coins || 0).toLocaleString()}</b><em>코인</em></div>
-      <div class="stat"><span>🏆 발전과제</span><b>${n}<small>/${ACHS.filter(a => achShown(a, profile)).length}</small></b><em>달성</em></div>
+      <div class="stat"><span>${ico('bolt')}행동력</span><b>${apNow(profile)}<small>/${apMax(profile)}</small></b><em>${wait ? `${Math.ceil(wait / 60e3)}분 뒤 +1` : '가득 찼어요'}</em></div>
+      <div class="stat"><span>${ico('coin')}지갑</span><b>${(profile.coins || 0).toLocaleString()}</b><em>코인</em></div>
+      <div class="stat"><span>${ico('trophy')}발전과제</span><b>${n}<small>/${ACHS.filter(a => achShown(a, profile)).length}</small></b><em>달성</em></div>
     </div>
-    <div class="card"><div class="row"><h3 style="margin:0">내 학점</h3><span><b class="gpa">${pr.gpa.toFixed(2)}</b> <span class="muted">/ 4.5</span></span></div>
+    <div class="card"><div class="row"><h3 style="margin:0">${ico('cap')}내 학점</h3><span><b class="gpa">${pr.gpa.toFixed(2)}</b> <span class="muted">/ 4.5</span></span></div>
       <div class="bar" style="margin:10px 0 6px"><i style="width:${pr.gpa / 4.5 * 100}%"></i></div><small class="muted">${pr.credits}학점 이수 · ${pr.yearDone}/4학년 완료</small>
-      <div class="chips stat-row"><span>📖 지식 ${st.know || 0}</span><span>🤝 인맥 ${st.net || 0}</span><span>🍀 운 ${st.luck || 0}</span></div></div>
-    <div class="card"><h3>발전과제</h3>${advanceSummary(profile)}</div>
-    <div class="card"><div class="row"><h3 style="margin:0">오늘 출석</h3><button class="btn ${checked ? '' : 'gold'} small" id="checkin" ${checked ? 'disabled' : ''}>${checked ? '출석 완료' : '출석하고 200코인'}</button></div></div>
-    <div class="card"><div class="row"><h3 style="margin:0">가방·창고</h3><button class="btn ghost small" id="bag">열어 보기</button></div></div>
-    <div class="card"><div class="row"><h3 style="margin:0">작품 소장 인증</h3><button class="btn ghost small" id="proof">${profile.proof ? '인증 완료' : '과제 하기'}</button></div><p class="muted" style="margin:8px 0 0">${profile.proof ? `📕 ${esc(profile.proof.work)} · ${esc(profile.proof.char)}` : '웹툰·웹소설·BL·19금 작품 캐릭터라면 작품을 가지고 있는지 인증해요.'}</p></div>
-    <div class="card"><h3>랭킹</h3><div class="shop-tabs">${RANKS.map(r => `<button data-rk="${r[0]}" class="${r[0] === rankTab ? 'on' : ''}">${r[1]}</button>`).join('')}</div>
+      <div class="chips stat-row"><span>${ico('book')}지식 ${st.know || 0}</span><span>${ico('people')}인맥 ${st.net || 0}</span><span>${ico('clover')}운 ${st.luck || 0}</span></div></div>
+    <div class="card"><h3>${ico('medal')}발전과제</h3>${advanceSummary(profile)}</div>
+    <div class="card"><div class="row"><h3 style="margin:0">${ico('check')}오늘 출석</h3><button class="btn ${checked ? '' : 'gold'} small" id="checkin" ${checked ? 'disabled' : ''}>${checked ? '출석 완료' : '출석하고 200코인'}</button></div></div>
+    <div class="card"><div class="row"><h3 style="margin:0">${ico('bag')}가방·창고</h3><button class="btn ghost small" id="bag">열어 보기</button></div></div>
+    <div class="card"><div class="row"><h3 style="margin:0">${ico('proof')}작품 소장 인증</h3><button class="btn ghost small" id="proof">${profile.proof ? '인증 완료' : '과제 하기'}</button></div><p class="muted" style="margin:8px 0 0">${profile.proof ? `📕 ${esc(profile.proof.work)} · ${esc(profile.proof.char)}` : '웹툰·웹소설·BL·19금 작품 캐릭터라면 작품을 가지고 있는지 인증해요.'}</p></div>
+    <div class="card"><h3>${ico('trophy')}랭킹</h3><div class="shop-tabs">${RANKS.map(r => `<button data-rk="${r[0]}" class="${r[0] === rankTab ? 'on' : ''}">${r[1]}</button>`).join('')}</div>
       <ol class="list rank">${ranking.map(({ u, v }) => `<li class="${u.uid === me.uid ? 'me-row' : ''}"><span style="flex:1">${u.uid === top ? '🏛️ ' : ''}${esc(dn(u))}${u.title ? ` <span class="title-chip">${esc(titleOf(u))}</span>` : ''}</span><b>${R[3](v)}</b></li>`).join('') || '<p class="muted" style="margin:0">아직 순위가 없어요.</p>'}</ol></div>
-    <div class="card"><h3>칭호</h3>
+    <div class="card"><h3>${ico('tag')}칭호</h3>
       ${titles.length ? `<div class="chips">${['', ...titles].map(id => `<button class="chip ${(profile.title || '') === id ? 'on' : ''}" data-title="${id}">${id ? esc(itemById(id).name.replace('칭호: ', '')) : '없음'}</button>`).join('')}</div>` : '<p class="muted" style="margin:0">캠퍼스 곳곳에 숨은 칭호를 찾아보세요.</p>'}
     </div>
-    <div class="card"><h3>닉네임</h3>
+    <div class="card"><h3>${ico('pencil')}닉네임</h3>
       ${(profile.nameChanges || 0) < 2 ? `<form class="row" id="nameForm" style="flex-wrap:nowrap"><input class="input" id="nameIn" maxlength="10" placeholder="${esc(dn(profile))}" style="flex:1"><button class="btn primary small">변경</button></form>
       <p class="muted" style="margin:8px 0 0">2~10자, 한 번 바꾸면 되돌릴 수 없어요. 남은 변경 횟수 ${2 - (profile.nameChanges || 0)}번 · 로그인 아이디(${esc(profile.id)})는 그대로예요.</p>`
       : `<p class="muted" style="margin:0">${esc(dn(profile))} · 변경 횟수를 다 썼어요.</p>`}

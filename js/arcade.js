@@ -1,4 +1,5 @@
 // 오락실: 2048, 카드 외우기, 오목, 길건너 친구들, 두더지 잡기
+import { ico } from './icons.js';
 import { draw as drawAvatar, normalize } from './avatar.js';
 import { puzzleMenu } from './games.js';
 import { dayN } from './study.js';
@@ -15,11 +16,11 @@ export const GAMES = [
 ];
 export function arcadeMenu(ctx, back = ctx.closeFull) {
   const p = ctx.profile(), b = ctx.openFull();
-  b.innerHTML = `<div class="ghead"><span class="gtitle">오락실</span><button class="icon-btn" data-x aria-label="닫기">✕</button></div>
+  b.innerHTML = `<div class="ghead"><span class="gtitle">${ico('pad')}오락실</span><button class="icon-btn" data-x aria-label="닫기">✕</button></div>
     <p class="muted-w">행동력 없이 즐겨요. 게임마다 하루 ${PAID}판까지 코인을 받고, 그 뒤로도 계속 할 수 있어요.</p>
-    <div class="arcade">${GAMES.map(g => `<button data-g="${g.id}"><span>${g.icon}</span><b>${g.name}</b><small>${g.desc}</small><em>최고 ${(p.best?.[g.id] || 0).toLocaleString()} · 오늘 ${Math.min(PAID, dayN(p, g.id))}/${PAID}</em></button>`).join('')}
-      <button data-duel><span>⚔️</span><b>친구 대전</b><small>친구와 겨루기</small><em>오목·점수 대결</em></button>
-      <button data-g="puzzle"><span>🧩</span><b>캠퍼스 퍼즐</b><small>그림 조각 맞추기</small><em>300~800코인</em></button></div>`;
+    <div class="arcade">${GAMES.map(g => `<button data-g="${g.id}"><span class="ga">${ico(g.id)}</span><b>${g.name}</b><small>${g.desc}</small><em>최고 ${(p.best?.[g.id] || 0).toLocaleString()} · 오늘 ${Math.min(PAID, dayN(p, g.id))}/${PAID}</em><i>플레이하기</i></button>`).join('')}
+      <button data-duel><span class="ga">${ico('duel')}</span><b>친구 대전</b><small>친구와 겨루기</small><em>오목·점수 대결</em><i>플레이하기</i></button>
+      <button data-g="puzzle"><span class="ga">${ico('puzzle')}</span><b>캠퍼스 퍼즐</b><small>그림 조각 맞추기</small><em>300~800코인</em><i>플레이하기</i></button></div>`;
   b.querySelector('[data-x]').onclick = back;
   b.querySelector('[data-duel]').onclick = () => openDuels(ctx, () => arcadeMenu(ctx, back));
   b.querySelectorAll('[data-g]').forEach(el => el.onclick = () => { const g = GAMES.find(x => x.id === el.dataset.g); g ? g.play(ctx, back) : puzzleMenu(ctx, back); });
@@ -99,7 +100,7 @@ export function paintBoard(g, bd, last, sel) { // 780x780 오목판
   g.fillStyle = '#e3b878'; g.fillRect(0, 0, 780, 780); g.strokeStyle = '#7a5430'; g.lineWidth = 2;
   for (let i = 0; i < GN; i++) { g.beginPath(); g.moveTo(30, 30 + i * S); g.lineTo(750, 30 + i * S); g.moveTo(30 + i * S, 30); g.lineTo(30 + i * S, 750); g.stroke(); }
   bd.forEach((v, i) => { if (!v) return; const x = 30 + i % GN * S, y = 30 + (i / GN | 0) * S; g.fillStyle = v === 1 ? '#1d1d22' : '#fafafa'; g.beginPath(); g.arc(x, y, 26, 0, 7); g.fill(); if (last === i) { g.fillStyle = '#e5484d'; g.beginPath(); g.arc(x, y, 7, 0, 7); g.fill(); } });
-  if (sel != null) { g.strokeStyle = '#3a6ee8'; g.lineWidth = 5; g.beginPath(); g.arc(30 + sel % GN * S, 30 + (sel / GN | 0) * S, 24, 0, 7); g.stroke(); }
+  if (sel != null) { g.strokeStyle = '#1f3a8a'; g.lineWidth = 5; g.beginPath(); g.arc(30 + sel % GN * S, 30 + (sel / GN | 0) * S, 24, 0, 7); g.stroke(); }
 }
 // 누른 자리의 칸 번호 (판 밖이면 -1)
 export const cellAt = (cv, e) => { const r = cv.getBoundingClientRect(), x = Math.floor((e.clientX - r.left) / r.width * GN), y = Math.floor((e.clientY - r.top) / r.height * GN); return x < 0 || y < 0 || x >= GN || y >= GN ? -1 : y * GN + x; };
