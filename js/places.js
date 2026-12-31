@@ -1,11 +1,11 @@
 // 장소 내부: 본관, 도서관, 기숙사
-import { draw as drawAvatar, normalize, H as AH } from './avatar.js';
+import { draw as drawAvatar, normalize, whenReady, H as AH } from './avatar.js';
 import { courseFacts, SUBJECT_NAMES, DORM, WALLS, FLOORS, BEDS, DESKS, ITEMS } from './data.js';
 import { ALL_COURSES, courseById, progress, yearLabel, letter, collegeOf, levelOf, YEARS, yearGpa, examDay, gradDays, bookOf } from './study.js';
 import { takeExam, yearGate } from './eclass.js';
 import { shelfTabs, bindShelfTabs, openGenre } from './books.js';
 import * as campus from './campus.js';
-import { drawSpr, size, sprHTML, fillTile } from './furniture.js';
+import { drawSpr, size, sprHTML, fillTile, ready as furnitureReady } from './furniture.js';
 const TILE = 2.4; // 바닥 타일 1칸(픽셀)당 크기
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -23,19 +23,21 @@ function drawActor(g, a, x, y, sc) {
   g.fillStyle = a.me ? '#1f3a8a' : 'rgba(20,25,43,.72)'; g.beginPath(); g.roundRect(x - tw / 2, ty - 15, tw, 19, 9); g.fill();
   g.fillStyle = '#fff'; g.fillText(a.label, x, ty - 1);
 }
-// 한 손가락: 끌어서 이동, 두 손가락: 벌리고 오므려서 확대·축소 (마우스 휠도). cam: {x, y, z, min, max}. 손을 대고 있는지 알려 주는 함수를 돌려줌
+// 한 손가락: 끌어서 이동, 두 손가락: 벌리고 오므려서 확대·축소 (마우스 휠도). cam: {x, y, z, min, max}. 손을 떼면 끌던 속도로 살살 미끄러지다 멈춤.
+// touching(): 손을 대고 있는지, glide(dt): 화면을 그릴 때마다 불러 줌
 function panZoom(cv, cam, clamp) {
   cv.style.touchAction = 'none';
   const pts = new Map();
-  let drag = null, pinch = null;
+  let drag = null, pinch = null, v = null, trail = []; // trail: 방금 지나온 손가락 자리 [시각, x, y]
   const zoomAt = (z, sx, sy) => {
+    v = null;
     z = Math.min(cam.max, Math.max(cam.min, z));
     const wx = (cam.x + sx) / cam.z, wy = (cam.y + sy) / cam.z;
     cam.z = z; cam.x = wx * z - sx; cam.y = wy * z - sy; clamp();
   };
   const local = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   cv.addEventListener('pointerdown', e => {
-    cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, local(e));
+    cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, local(e)); v = null; trail = [];
     if (pts.size === 1) { const [x, y] = local(e); drag = { x, y, cx: cam.x, cy: cam.y }; pinch = null; }
     else if (pts.size === 2) { const [a, b2] = [...pts.values()]; pinch = { d: Math.hypot(a[0] - b2[0], a[1] - b2[1]), z: cam.z }; drag = null; }
   });
@@ -45,17 +47,31 @@ function panZoom(cv, cam, clamp) {
     if (pinch && pts.size >= 2) {
       const [a, b2] = [...pts.values()], d = Math.hypot(a[0] - b2[0], a[1] - b2[1]);
       zoomAt(pinch.z * d / Math.max(1, pinch.d), (a[0] + b2[0]) / 2, (a[1] + b2[1]) / 2);
-    } else if (drag) { const [x, y] = local(e); cam.x = drag.cx - (x - drag.x); cam.y = drag.cy - (y - drag.y); clamp(); }
+    } else if (drag) { const [x, y] = local(e); cam.x = drag.cx - (x - drag.x); cam.y = drag.cy - (y - drag.y); clamp(); const now = performance.now(); trail = [...trail.filter(p => now - p[0] < 90), [now, x, y]]; }
   });
   const up = e => {
     pts.delete(e.pointerId);
+    const now = performance.now(), a = trail[0], b2 = trail[trail.length - 1];
+    if (e.type === 'pointerup' && drag && a && now - b2[0] < 60 && b2[0] - a[0] > 8) { // 멈췄다 떼면 안 미끄러짐
+      const s = 1000 / (b2[0] - a[0]), cut = x => Math.max(-2600, Math.min(2600, x));
+      v = [cut((a[1] - b2[1]) * s), cut((a[2] - b2[2]) * s)];
+    }
+    trail = [];
     if (pts.size === 1) { const [x, y] = [...pts.values()][0]; drag = { x, y, cx: cam.x, cy: cam.y }; pinch = null; }
     if (!pts.size) { drag = null; pinch = null; }
   };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
   cv.addEventListener('wheel', e => { e.preventDefault(); const [x, y] = local(e); zoomAt(cam.z * Math.exp(-e.deltaY * .0015), x, y); }, { passive: false });
-  return () => pts.size > 0;
+  const glide = dt => {
+    if (!v) return;
+    const x = cam.x + v[0] * dt, y = cam.y + v[1] * dt; cam.x = x; cam.y = y; clamp();
+    const slow = Math.exp(-dt / .38); v = [cam.x === x ? v[0] * slow : 0, cam.y === y ? v[1] * slow : 0]; // 끝에 닿은 쪽은 멈춤
+    if (Math.hypot(...v) < 6) v = null;
+  };
+  return { touching: () => pts.size > 0, glide };
 }
+// 화면의 실제 점에 맞춘 자리 (1px씩 뚝뚝 움직이지 않게, 멈췄을 때는 또렷하게)
+const snap = (v, d) => Math.round(v * d) / d;
 export function scene(ctx, { title, sub, paint, spots, actors = [], back, bg, bar, world, tick }) {
   // world: 손가락으로 끌어서 둘러보는 넓은 그림 {w, h, focus:{x,y}}. paint·actors 좌표는 world 단위
   // spots의 who: 이름표 위에 적을 사람 이름들 (기숙사 복도)
@@ -91,13 +107,14 @@ export function scene(ctx, { title, sub, paint, spots, actors = [], back, bg, ba
   const ro = new ResizeObserver(() => { const d = Math.min(2, devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0); layout();
     if (world && W) { cam.min = Math.min(W / world.w, (H - 140) / world.h); cam.max = Math.max(cam.min * 1.2, Math.min(W, 520) / 260); if (!cam.set) { cam.set = true; cam.z = cam.min; } cam.z = Math.min(cam.max, Math.max(cam.min, cam.z)); clampCam(); } });
   ro.observe(cv);
-  let lastT = performance.now();
+  let lastT = performance.now(), pan = null;
   const loop = now => {
     const dt = Math.min(.05, (now - lastT) / 1000); lastT = now;
     if (tick) tick(dt);
+    pan?.glide(dt);
     if (W) {
       g.imageSmoothingEnabled = false;
-      if (world) { g.fillStyle = '#4a3726'; g.fillRect(0, 0, W, H); g.save(); g.translate(-Math.round(cam.x), -Math.round(cam.y)); g.scale(cam.z, cam.z); paint(g, world.w, world.h, (now - t0) / 1000); }
+      if (world) { g.fillStyle = '#4a3726'; g.fillRect(0, 0, W, H); g.save(); { const d = Math.min(2, devicePixelRatio || 1); g.translate(-snap(cam.x, d), -snap(cam.y, d)); } g.scale(cam.z, cam.z); paint(g, world.w, world.h, (now - t0) / 1000); }
       else paint(g, W, H, (now - t0) / 1000);
       for (const a of world ? [...actors].sort((p, q) => p.y - q.y) : actors) {
         const x = world ? a.x : box ? box.x + a.x / 100 * box.w : a.x * W / 100, y = world ? a.y : box ? box.y + a.y / 100 * box.h : a.y * H / 100, sc = a.sc || (W < 520 ? 1.5 : 2);
@@ -108,7 +125,7 @@ export function scene(ctx, { title, sub, paint, spots, actors = [], back, bg, ba
     raf = requestAnimationFrame(loop);
   };
   raf = requestAnimationFrame(loop);
-  if (world) panZoom(cv, cam, clampCam);
+  if (world) pan = panZoom(cv, cam, clampCam);
   const close = () => { cancelAnimationFrame(raf); ro.disconnect(); b.classList.remove('scene-wrap'); };
   b.querySelector('[data-back]').onclick = () => { close(); back ? back() : ctx.closeFull(); };
   b.querySelectorAll('[data-bar]').forEach(el => el.onclick = () => { close(); bar[+el.dataset.bar].go(); });
@@ -250,6 +267,12 @@ export const tierOf = u => u?.dorm ? capOf(u.dorm.floor) : 4;
 const slotMax = tier => ({ wall: { 4: 2, 2: 3, 1: 4 }[tier], floor: { 4: 3, 2: 5, 1: 7 }[tier], rug: 1, top: 1 });
 const decoOf = u => (u?.deco?.items || []).map(itemById).filter(it => it && it.sp);
 
+// 자는 사람 위에 떠다니는 z z
+function paintZ(g, bx, by, bw, bh, t) {
+  const yy = by - bh * .9; g.textAlign = 'left'; g.fillStyle = '#5a6aa8';
+  g.font = '700 13px Pretendard Variable, sans-serif'; g.fillText('z', bx + bw * .32, yy - 6 - Math.sin(t * 2) * 3);
+  g.font = '700 10px Pretendard Variable, sans-serif'; g.fillText('z', bx + bw * .5, yy - 18 - Math.sin(t * 2 + 1) * 3);
+}
 // 내 자리 한 칸(벽지 위 절반 + 바닥 아래 절반)을 그림
 function paintZone(g, zx, zy, zw, zh, u, t, o = {}) {
   const k = o.k || zw / 175, wallH = Math.round(zh * .46), fy = zy + wallH;
@@ -289,8 +312,7 @@ function paintZone(g, zx, zy, zw, zh, u, t, o = {}) {
       drawAvatar(g, o.lying.av, bcx, top + bh * .03 + AH * sc, sc);
       g.restore();
       drawSpr(g, bed.sp.replace('bed', 'quilt'), bcx, bby, k);
-      const yy = top + bh * .1;
-      g.font = '700 13px Pretendard Variable, sans-serif'; g.textAlign = 'left'; g.fillStyle = '#5a6aa8'; g.fillText('z', bcx + bw * .32, yy - 6 - Math.sin(t * 2) * 3); g.font = '700 10px Pretendard Variable, sans-serif'; g.fillText('z', bcx + bw * .5, yy - 18 - Math.sin(t * 2 + 1) * 3);
+      if (t !== null) paintZ(g, bcx, bby, bw, bh, t);
       g.font = '700 12px Pretendard Variable, sans-serif'; g.textAlign = 'center';
       const lb = o.lying.label, tw = g.measureText(lb).width + 12, ly = bby - bh - 4;
       g.fillStyle = o.lying.me ? '#1f3a8a' : 'rgba(20,25,43,.72)'; g.beginPath(); g.roundRect(bcx - tw / 2, ly - 15, tw, 19, 9); g.fill(); g.fillStyle = '#fff'; g.fillText(lb, bcx, ly - 1);
@@ -300,7 +322,7 @@ function paintZone(g, zx, zy, zw, zh, u, t, o = {}) {
   by('floor').slice(0, cap.floor).forEach((it, i) => list.push({ y: P(it.id, ...floorSlots[i])[1], f: () => put(it.id, it.sp, floorSlots[i][0], floorSlots[i][1], k) }));
   list.sort((a, b) => a.y - b.y).forEach(o => o.f());
   g.restore();
-  return { bx: bcx, by: bby, bh };
+  return { bx: bcx, by: bby, bw, bh };
 }
 
 // 기숙사 구조. rooms: 개인 방 [x, y, w, h, 문 위치('bottom' 아래 벽 / 'wall' 방 안쪽 벽)], living: 거실
@@ -377,15 +399,34 @@ function roomActor(L, u, i, my) {
   a.step = walker(L, a);
   return a;
 }
-// 거실과 방 전체 (people: 방 순서대로 사람, 없으면 빈 방)
-function paintSuite(g, L, tier, people, my, t) {
+// 거실과 방 전체 (people: 방 순서대로 사람, 없으면 빈 방). 자는 사람들의 침대 자리를 돌려줌
+function paintSuite(g, L, tier, people, my) {
+  const beds = [];
   paintLiving(g, L);
   L.rooms.forEach(([zx, zy, zw, zh, door], i) => {
     const u = people[i];
-    const z = paintZone(g, zx, zy, zw, zh, u, t, { k: 1.25, tier, door: door === 'wall' ? DOOR : null, lying: lying(u) ? { av: normalize(u.avatar), label: dn(u), me: u.uid === my } : null });
+    const z = paintZone(g, zx, zy, zw, zh, u, null, { k: 1.25, tier, door: door === 'wall' ? DOOR : null, lying: lying(u) ? { av: normalize(u.avatar), label: dn(u), me: u.uid === my } : null });
+    if (lying(u)) beds.push(z);
     if (!u) { g.font = '600 13px Pretendard Variable, sans-serif'; g.textAlign = 'center'; g.fillStyle = 'rgba(20,25,43,.6)'; g.beginPath(); g.roundRect(z.bx - 28, z.by - z.bh * .55 - 14, 56, 22, 11); g.fill(); g.fillStyle = '#fff'; g.fillText('빈 방', z.bx, z.by - z.bh * .55 + 1); }
   });
   paintWalls(g, L);
+  return beds;
+}
+// 집은 가구와 타일이 많아 매번 새로 그리면 휴대폰에서 끊김. 한 장으로 그려 두고 옮기기만 하고, 꾸민 것·사람·확대 배율이 바뀔 때만 다시 그림
+let avatarsReady = false; whenReady(() => { avatarsReady = true; });
+function suitePainter(L, tier, my) {
+  const c = document.createElement('canvas'); let sig = '', at = 0, beds = [], seen = 0, since = 0;
+  return (g, people, t) => {
+    const z = g.getTransform().a, now = performance.now();
+    if (z !== seen) { seen = z; since = now; }
+    const s = JSON.stringify([furnitureReady(), avatarsReady, document.fonts?.status, people.map(u => u && [u.uid, dn(u), !!u.rest, u.rest && u.avatar, u.deco])]);
+    if (s !== sig || (z !== at && now - since > 180)) { // 확대·축소는 끝난 뒤에 한 번만 또렷하게
+      sig = s; at = z; c.width = Math.ceil(L.w * z); c.height = Math.ceil(L.h * z);
+      const q = c.getContext('2d'); q.scale(z, z); q.imageSmoothingEnabled = false; beds = paintSuite(q, L, tier, people, my);
+    }
+    g.save(); g.imageSmoothingEnabled = z !== at; g.drawImage(c, 0, 0, c.width / at, c.height / at); g.restore();
+    beds.forEach(b => paintZ(g, b.bx, b.by, b.bw, b.bh, t));
+  };
 }
 // 집 하나 그리기: tier 4·2·1, residents: 방 순서대로 사람(없으면 빈 방)
 function openSuite(ctx, { tier, title, sub, residents, back, reopen }) {
@@ -393,12 +434,12 @@ function openSuite(ctx, { tier, title, sub, residents, back, reopen }) {
   const people = residents.map(u => u && (u.uid === my ? { ...u, ...pf, uid: my } : u));
   const actors = people.map((u, i) => u && !lying(u) ? roomActor(L, u, i, my) : null).filter(Boolean);
   const mine = people.some(u => u && u.uid === my);
-  const meLying = mine && lying(pf);
+  const meLying = mine && lying(pf), house = suitePainter(L, tier, my);
   scene(ctx, {
     title, sub,
     world: { w: L.w, h: L.h },
     tick: dt => actors.forEach(a => a.step(dt)),
-    paint(g, W, H, t) { R(g, 0, 0, W, H, '#4a3726'); paintSuite(g, L, tier, people, my, t); },
+    paint(g, W, H, t) { R(g, 0, 0, W, H, '#4a3726'); house(g, people, t); },
     spots: mine ? [
       { label: meLying ? '일어나기' : '낮잠', x: meLying ? 29 : 6, y: 91, w: 42, h: 7, go: () => campus.nap(ctx, reopen) },
       ...(meLying ? [] : [{ label: '내 방 꾸미기', x: 52, y: 91, w: 42, h: 7, go: () => decorate(ctx, reopen) }]),
@@ -410,7 +451,7 @@ function openSuite(ctx, { tier, title, sub, residents, back, reopen }) {
 // 하단 '기숙사' 탭 그림. 4인실·2인실은 내 방이 가운데 크게 보이고 나머지는 연하게 보이다가, 끌거나 확대·축소하면 또렷해짐. 1인실·방 배정 전에는 내 방만.
 // getUser: 나, getUsers: 모두. 멈추는 함수를 돌려줌
 export function myRoomCanvas(cv, getUser, getUsers) {
-  const g = cv.getContext('2d'); let raf = 0, last = performance.now(), key = '', dim = 1, clamp = () => {}, touching = null;
+  const g = cv.getContext('2d'); let raf = 0, last = performance.now(), key = '', dim = 1, clamp = () => {}, pan = null, house = null;
   const actors = new Map(); // uid → 걸어 다니는 사람
   const cam = { x: 0, y: 0, z: 1, min: 1, max: 1 }, home = { x: 0, y: 0, z: 1 };
   const loop = now => {
@@ -424,7 +465,7 @@ export function myRoomCanvas(cv, getUser, getUsers) {
     const [rx, ry, zw, zh] = L.rooms[mine];
     const k = `${tier}-${mine}-${share}-${W}x${H}`;
     if (k !== key) { // 처음엔 내 방이 가운데
-      key = k; actors.clear(); dim = 1;
+      key = k; actors.clear(); dim = 1; house = suitePainter(L, tier, my);
       const z = Math.min(W * (share ? .9 : 1) / zw, H / zh);
       Object.assign(home, { x: (rx + zw / 2) * z - W / 2, y: (ry + zh / 2) * z - H / 2, z });
       Object.assign(cam, home, { min: share ? Math.min(z, W / L.w, H / L.h) : z, max: share ? z * 1.8 : z });
@@ -433,21 +474,22 @@ export function myRoomCanvas(cv, getUser, getUsers) {
       const fit = (v, i, half) => { const f = Math.min(1, (cam.z - cam.min) / (home.z - cam.min || 1)), at = p => (mid[i] + (p - mid[i]) * f) * cam.z - half; return Math.max(at(Math.min(...c.map(p => p[i]))), Math.min(at(Math.max(...c.map(p => p[i]))), v)); };
       clamp = share ? () => { cam.x = fit(cam.x, 0, W / 2); cam.y = fit(cam.y, 1, H / 2); } : () => Object.assign(cam, home);
     }
+    pan.glide(dt);
     people.forEach((p, i) => { if (!p || lying(p)) return; const a = actors.get(p.uid); if (!a || a.home !== i) { const n = roomActor(L, p, i, my); n.stay = i === mine; if (!share) n.label = ''; actors.set(p.uid, n); } else { a.av = normalize(p.avatar); if (share) a.label = dn(p); } });
     for (const id of actors.keys()) if (!people.some(p => p && p.uid === id && !lying(p))) actors.delete(id);
     g.setTransform(d, 0, 0, d, 0, 0); g.imageSmoothingEnabled = false; g.fillStyle = '#e2ebfd'; g.fillRect(0, 0, W, H);
-    g.translate(-Math.round(cam.x), -Math.round(cam.y)); g.scale(cam.z, cam.z);
-    if (share) paintSuite(g, L, tier, people, my, t);
+    g.translate(-snap(cam.x, d), -snap(cam.y, d)); g.scale(cam.z, cam.z);
+    if (share) house(g, people, t);
     else paintZone(g, rx, ry, zw, zh, u, t, { k: 1.25, tier, lying: lying(u) ? { av: normalize(u.avatar), label: dn(u), me: true } : null });
     const list = [...actors.values()]; list.forEach(a => a.step(dt));
     list.sort((a, b) => a.y - b.y).forEach(a => drawActor(g, a, a.x, a.y, a.sc));
     if (!share) return;
     // 가만히 내 방을 보고 있으면 내 방 바깥을 연하게
-    const atHome = !touching() && Math.hypot(cam.x - home.x, cam.y - home.y) < 30 && Math.abs(cam.z / home.z - 1) < .06;
+    const atHome = !pan.touching() && Math.hypot(cam.x - home.x, cam.y - home.y) < 30 && Math.abs(cam.z / home.z - 1) < .06;
     dim += ((atHome ? 1 : 0) - dim) * Math.min(1, dt * 8);
     if (dim > .01) { g.fillStyle = `rgba(226,235,253,${.62 * dim})`; g.beginPath(); g.rect(-20, -20, L.w + 40, L.h + 40); g.rect(rx - 4, ry - 4, zw + 8, zh + 8); g.fill('evenodd'); }
   };
-  touching = panZoom(cv, cam, () => clamp());
+  pan = panZoom(cv, cam, () => clamp());
   raf = requestAnimationFrame(loop);
   return () => cancelAnimationFrame(raf);
 }
