@@ -6,7 +6,7 @@ import { drawSpr, fillTile } from './furniture.js';
 import { ITEMS, PAGES } from './data.js';
 import { ACHS, COLLEGES, collegeOf, dayN, today, apNow, progress, yearGpa, gradChecks, THESIS_LEN } from './study.js';
 import { arcadeMenu } from './arcade.js';
-import { SPORTS, sportIntro, paintGear } from './gym.js';
+import { SPORTS, sportIntro, openRecords, paintGear } from './gym.js';
 import { openElection, openStage, openStories, openDuels } from './social.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -222,7 +222,7 @@ export function openGym(ctx) {
   const gym = room(ctx, {
     title: '체육관', sub: '운동 5번마다 최대 행동력 +1', wall: 'wall8', floor: 'floor2',
     props: [['window3', 26, 26, 1.3], ['window3', 74, 26, 1.3]], extra: paintGear,
-    spots: SPORTS.map(s => sp(`${s.icon} ${s.name}`, ...AT[s.id], () => sportIntro(ctx, s.id, () => openGym(ctx), () => gym.close()))),
+    spots: [sp('🏆 기록표', 35, 28, 30, 8, () => openRecords(ctx)), ...SPORTS.map(s => sp(`${s.icon} ${s.name}`, ...AT[s.id], () => sportIntro(ctx, s.id, () => openGym(ctx), () => gym.close())))],
   });
 }
 // 쉬기: key마다 쉬는 시간(시간)과 회복량
