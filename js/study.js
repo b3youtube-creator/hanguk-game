@@ -1,5 +1,5 @@
 // 학업·성장 규칙: 전공, 8학기, 성적, 행동력, 레벨, 발전과제 (화면 없이 계산만)
-import { COURSES as BASE, DAYS } from './data.js';
+import { COURSES as BASE, DAYS, BOOKS } from './data.js';
 import { MORE_MAJORS, MORE_CREDITS, MUST_1 } from './courses-more.js';
 
 /* ---------- 전공(단과대)과 강의 ---------- */
@@ -57,6 +57,11 @@ export function courseInfo(c) {
   };
 }
 const coursesInSem = c => ALL_COURSES.filter(x => x.sem === c.sem && x.major === c.major);
+// 그 수업의 책 {title, color}. 같은 학기·같은 과목 수업끼리는 제목이 겹치지 않음
+export function bookOf(c) {
+  const { title, color, more } = BOOKS[c.subject], all = [title, ...more];
+  return { color, title: all[ALL_COURSES.filter(x => x.sem === c.sem && x.subject === c.subject).indexOf(c) % all.length] };
+}
 export const MAX_CREDIT = 10, MIN_CREDIT = 8, SEMS = 8;
 
 /* ---------- 성적 ---------- */
