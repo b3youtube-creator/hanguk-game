@@ -3,12 +3,11 @@ import { CATALOG } from './catalog.js';
 import { MAJOR_QUIZ, CODE_QUIZ } from './quiz-major.js';
 export const APP_NAME = '한국대학교';
 export const COMMUNITY_NAME = '한대타임'; // 커뮤니티 앱 이름 (바꾸려면 여기만 고치면 됨)
-export const CURRENCY = '코인';
 
 // 새벽 4~7시와 저녁 5~7시는 노을, 저녁 7시~새벽 4시는 밤, 나머지는 낮 (홈 지도 색에 씀)
 export const skyAt = h => h >= 19 || h < 4 ? 'night' : h < 7 || h >= 17 ? 'dusk' : 'day';
 // 홈 지도: 좌우로 넘기는 페이지. 건물 모양과 자리는 campus-map.js
-// places에 없는 곳은 지도에 안 나옴 (카페, 보건실, 기숙사. 잔디밭은 운동장 안에서 감)
+// 기숙사는 아래 탭, 잔디밭은 운동장 안에서 감
 export const PAGES = [
   { name: '단과대', places: ['hum', 'eng', 'pe', 'art', 'mus'] },
   { name: '캠퍼스', places: ['main', 'library', 'union', 'aud', 'museum', 'ground', 'gym', 'store'] },
@@ -25,13 +24,9 @@ export const PLACES = [
   { id: 'aud',     name: '대강당',   icon: '🎤', desc: '특강, 캠퍼스 이야기' },
   { id: 'museum',  name: '박물관',   icon: '🏺', desc: '모금으로 여는 곳. 유물과 트로피를 기증해요' },
   { id: 'ground',  name: '운동장',   icon: '⚽', desc: '게임, 운동장 돌기, 공연' },
-  { id: 'dorm',    name: '기숙사',   icon: '🛏️', desc: '방 구경, 꾸미기, 빨래방, 낮잠' },
   { id: 'store',   name: '편의점',   icon: '🏪', desc: '음식 구매, 알바와 야간 알바', shop: 'store' },
-  { id: 'cafe',    name: '카페',     icon: '☕', desc: '음료·칭호, 알바, 카공, 과팅', shop: 'cafe' },
   { id: 'library', name: '도서관',   icon: '📖', desc: '책 대여, 스터디, 퀴즈, 교내 근로' },
-  { id: 'field',   name: '잔디밭',   icon: '🌿', desc: '지금 접속한 친구들과 채팅해요' },
   { id: 'gym',     name: '체육관',   icon: '🏋️', desc: '운동으로 최대 행동력을 늘려요' },
-  { id: 'clinic',  name: '보건실',   icon: '🩹', desc: '누워서 행동력을 회복해요' },
 ];
 
 export const ITEMS = [
@@ -41,14 +36,14 @@ export const ITEMS = [
   { id: 'lunch',   shop: 'store', name: '도시락',       icon: '🍱', price: 800, type: 'consumable', ap: 5, effect: '먹으면 행동력 +5' },
   { id: 'room2', shop: 'welfare', name: '2인실 해금', icon: '🛏️', price: 5000, type: 'room', effect: '4인실에서 2인실로 이사해요. 방이 넓어지고 소품을 더 놓을 수 있어요' },
   { id: 'room1', shop: 'welfare', name: '1인실 해금', icon: '🏠', price: 10000, type: 'room', needs: 'room2', effect: '혼자 쓰는 가장 넓은 방. 2인실을 먼저 해금해야 해요' },
-  { id: 'americano', shop: 'cafe', name: '아메리카노',  icon: '☕', price: 500,  type: 'consumable', ap: 3, effect: '마시면 행동력 +3 · 퀴즈에서 쓰면 보상 2배', same: 'double' },
-  { id: 't_fresh', shop: 'cafe',  name: '칭호: 새내기',  icon: '🌱', price: 200,  type: 'title',      effect: '게시글 이름 옆에 칭호가 붙어요' },
-  { id: 't_ace',   shop: 'cafe',  name: '칭호: 과탑',    icon: '🏆', price: 3000, type: 'title',      effect: '게시글 이름 옆에 칭호가 붙어요' },
-  { id: 't_night', shop: 'cafe',  name: '칭호: 밤샘러',  icon: '🌙', price: 1200, type: 'title',      effect: '게시글 이름 옆에 칭호가 붙어요' },
+  // 예전 카페에서 팔던 칭호 (이미 산 사람이 계속 쓰게 남겨 둠. 지금은 팔지 않음)
+  { id: 't_fresh', name: '칭호: 새내기', icon: '🌱', type: 'title' },
+  { id: 't_ace',   name: '칭호: 과탑',   icon: '🏆', type: 'title' },
+  { id: 't_night', name: '칭호: 밤샘러', icon: '🌙', type: 'title' },
   // 이스터에그로만 얻는 숨은 칭호 (팔지 않음)
-  { id: 't_grass', name: '칭호: 환경파괴왕', icon: '🌱', type: 'title', egg: true },
-  { id: 't_bite',  name: '칭호: 소식가', icon: '🍙', type: 'title', egg: true },
-  { id: 't_sushi', name: '칭호: 회전초밥 아닙니다', icon: '🍣', type: 'title', egg: true },
+  { id: 't_grass', name: '칭호: 환경파괴왕', icon: '🌱', type: 'title' },
+  { id: 't_bite',  name: '칭호: 소식가', icon: '🍙', type: 'title' },
+  { id: 't_sushi', name: '칭호: 회전초밥 아닙니다', icon: '🍣', type: 'title' },
   // 복지동 가구 카탈로그
   ...CATALOG.filter(c => c.price).map(c => ({ id: c.id, shop: 'welfare', name: c.name, sp: c.id, slot: c.slot || undefined, price: c.price * 10, type: c.kind, cat: catOf(c), alt: c.alt,
     effect: { wall: '내 방 벽지', floor: '내 방 바닥', bed: '내 침대를 바꿔요', desk: '내 책상을 바꿔요' }[c.kind] || { wall: '벽에 걸어요', floor: '바닥에 놓아요', rug: '바닥에 깔아요', top: '벽 위쪽에 걸어요' }[c.slot] })),
@@ -73,7 +68,6 @@ export const COURSES = [
   { id: 'sci401', year: 4, name: '과학 세미나',    credit: 3, day: 3, start: 9,  len: 2, subject: 'science', color: '#43aa8b' },
   { id: 'cam401', year: 4, name: '취업 준비',      credit: 3, day: 4, start: 13, len: 2, subject: 'campus',  color: '#b388eb' },
 ];
-export const YEARS = [1, 2, 3, 4];
 // 도서관 책 (과목별)
 export const BOOKS = {
   korean: { title: '우리말 바로 쓰기', color: '#e9b949' },

@@ -1,0 +1,28 @@
+# 한국대학교 게임: 작업 안내
+지인 20~30명이 휴대폰으로 하는 정적 웹 게임. 빌드 없음(ES 모듈 그대로), 저장은 Firestore. 사용자는 비개발자라 말은 한국어로 쉽게.
+
+## 어디를 고치나
+| 바꿀 것 | 파일 |
+|---|---|
+| 지도에 나오는 건물 목록, 상점 물건, 교양 과목, 퀴즈 | `js/data.js` (`PAGES`, `PLACES`, `ITEMS`, `COURSES`, `QUIZ`) |
+| 지도 건물 그림과 자리 | `js/campus-map.js` |
+| 건물 안: 단과대, 학생회관, 대강당, 체육관 입구, 편의점, 운동장, 박물관, 알바, 괴담, 낮잠·빨래방 | `js/campus.js` |
+| 건물 안: 본관, 도서관, 기숙사·복지동·방 꾸미기, 강의실·과제실·시험 | `js/places.js` (`scene()`이 모든 건물 화면의 틀) |
+| 체육관 미니게임 / 오락실 / 퀴즈·퍼즐 | `js/gym.js` / `js/arcade.js` / `js/games.js` |
+| 과팅, 선거, 공연, 조별과제·MT, 친구 대전, 소장 인증 | `js/social.js` |
+| 한대타임(시간표, 게시판, 강의평, 채팅) | `js/hantime.js` |
+| 학점, 행동력, 레벨, 발전과제 조건 / 발전과제 창 | `js/study.js` / `js/advance.js` |
+| 단과대별 수업, 전공 퀴즈 | `js/courses-more.js`, `js/quiz-major.js` |
+| 로그인, 홈, 상점 창, 기숙사 탭, 내 정보 탭 | `js/app.js` |
+| 저장 | `js/api-firebase.js`(실제)와 `js/api-local.js`(체험 모드). 둘은 함수가 같아야 하고, 새 문서를 만들면 `firestore.rules`도 고침 |
+
+건물을 더하려면 `PLACES`·`PAGES`(data.js), `BUILDINGS`(campus-map.js), `openPlace`(app.js) 세 곳.
+`js/catalog.js`와 `SPR`(furniture.js), `PART`(avatar.js)는 아주 긴 한 줄 데이터라 통째로 읽지 말 것.
+
+## 점검
+`node tools/check.mjs`: 체험 모드로 모든 건물·버튼·탭을 눌러 보고 오류를 알려 줌 (약 15초, 서버 데이터는 안 건드림).
+
+## 지킬 것
+- main에 올라가면 바로 실제 게임에 배포됨.
+- 그림을 바꾸면 파일 이름도 바꿈 (휴대폰에 예전 그림이 남음).
+- 기능을 없앨 때는 그 기능만 쓰던 함수·CSS·그림도 같이 지움. 친구들 기록(칭호, 코인 등)이 가리키는 `ITEMS` 항목은 남김.

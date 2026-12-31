@@ -34,7 +34,7 @@ export function openFieldScene(ctx, { onPuzzle, onEdit }) {
       if (u.uid !== my && !(present.get(u.uid) > t - 70000)) continue;
       seen.add(u.uid);
       let a = actors.get(u.uid);
-      if (!a) { a = { x: null, y: null, tx: 0, ty: 0, state: 'idle', t: rnd(0, 2), frame: 0, ft: 0, flip: false, blinkT: rnd(1, 4) }; actors.set(u.uid, a); }
+      if (!a) { a = { x: null, y: null, tx: 0, ty: 0, state: 'idle', t: rnd(0, 2), frame: 0, ft: 0, flip: false }; actors.set(u.uid, a); }
       a.uid = u.uid; a.name = u.name || u.id || '?'; a.av = normalize(u.avatar); a.me = u.uid === ctx.me().uid;
     }
     for (const k of [...actors.keys()]) if (!seen.has(k)) actors.delete(k);
@@ -95,8 +95,7 @@ export function openFieldScene(ctx, { onPuzzle, onEdit }) {
   function step(dt) {
     for (const a of actors.values()) {
       if (a.x == null) { if (!W) continue; a.x = rnd(30, W - 30); a.y = rnd(100, H - 60); }
-      a.t -= dt; a.blinkT -= dt;
-      if (a.blinkT < -.15) a.blinkT = rnd(2, 5);
+      a.t -= dt;
       if (a.state === 'walk') {
         const dx = a.tx - a.x, dy = a.ty - a.y, d = Math.hypot(dx, dy);
         if (d < 2) { a.state = 'idle'; a.t = rnd(1.5, 4); }
@@ -117,7 +116,7 @@ export function openFieldScene(ctx, { onPuzzle, onEdit }) {
     for (const it of items) {
       const a = it.a, sc = 1.05; // 들판 캐릭터 크기 (예전 1.5의 0.7배)
       g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.ellipse(a.x, a.y, 11, 3.5, 0, 0, 7); g.fill();
-      drawAvatar(g, a.av, a.x, a.y + 2, sc, { frame: a.state === 'walk' ? a.frame : 0, pose: 'stand', flip: a.flip, blink: a.blinkT < 0 });
+      drawAvatar(g, a.av, a.x, a.y + 2, sc, { frame: a.state === 'walk' ? a.frame : 0, flip: a.flip });
       g.font = '700 12px Pretendard Variable, sans-serif'; g.textAlign = 'center';
       const tw = g.measureText(a.name).width + 12, ty = a.y - (AH - 12) * sc;
       g.fillStyle = a.me ? '#3a6ee8' : 'rgba(20,25,43,.72)';

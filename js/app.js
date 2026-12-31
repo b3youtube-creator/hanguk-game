@@ -4,14 +4,14 @@ import { createLocalApi } from './api-local.js';
 import { PLACES, PAGES, ITEMS, skyAt } from './data.js';
 import { mapSVG, spotStyle } from './campus-map.js';
 import { quizMenu, puzzleMenu, playQuiz, startQuiz } from './games.js';
-import { COLLEGES, collegeOf, ALL_COURSES, courseById, progress, yearLabel, upgradePatch, COIN_SCALE, apNow, apMax, apChange, apWait, today, dayN, ACHS, achCount, levelOf } from './study.js';
+import { COLLEGES, collegeOf, progress, yearLabel, upgradePatch, COIN_SCALE, apNow, apMax, apChange, apWait, today, ACHS, achCount, levelOf } from './study.js';
 import * as campus from './campus.js';
 import { createHantime } from './hantime.js';
 import * as social from './social.js';
 import { advanceSummary, openAdvance } from './advance.js';
 import { OPTIONS, LABELS, PICK, normalize, randomAvatar, canvasFor, draw as drawAvatar, W as AW, H as AH } from './avatar.js';
 import { openFieldScene } from './field.js';
-import { openMainHall, openLibrary, openCafe, openDorm, openClassroom, openHomework, openOffice, openShelf, openNotebook, pickRoom, capOf, decorate, openRoom, myRoomCanvas } from './places.js';
+import { openMainHall, openLibrary, openDorm, openClassroom, openHomework, openOffice, openShelf, openNotebook, pickRoom, capOf, decorate, openRoom, myRoomCanvas } from './places.js';
 import { sprHTML } from './furniture.js';
 
 const $ = s => document.querySelector(s);
@@ -239,8 +239,8 @@ function openPlace(p, skipGhost = false) {
   const gh = !skipGhost && profile?.major && campus.ghostNow(me.uid, profile);
   if (gh && gh.place === p.id) return campus.ghostSheet(ctx, gh, () => openPlace(p, true));
   if (COLLEGES.some(c => c.id === p.id)) return campus.openCollege(ctx, p.id);
-  ({ main: openMainHall, library: openLibrary, cafe: openCafe, store: campus.openStore, dorm: openDorm, union: campus.openUnion, aud: campus.openAud,
-    gym: campus.openGym, clinic: campus.openClinic, ground: campus.openGround, museum: campus.openMuseum, field: openField })[p.id](ctx);
+  ({ main: openMainHall, library: openLibrary, store: campus.openStore, union: campus.openUnion, aud: campus.openAud,
+    gym: campus.openGym, ground: campus.openGround, museum: campus.openMuseum })[p.id](ctx);
 }
 /* 기숙사 층별 호실 현황 (빈 자리는 연하게) */
 function dormDirectory() {
@@ -256,12 +256,11 @@ function dormDirectory() {
   }
   return h;
 }
-/* 상점 (편의점, 카페) */
+/* 상점 (편의점, 복지동) */
 let openShop = null;
 const SHOP_TABS = [['room', '방 업그레이드', i => i.type === 'room'], ['food', '음식', i => i.type === 'consumable'],
   ['chair', '의자', i => i.cat === 'chair'], ['sofa', '소파', i => i.cat === 'sofa'], ['storage', '수납장', i => i.cat === 'storage'], ['window', '창문', i => i.cat === 'window'], ['rug', '카펫', i => i.cat === 'rug'], ['wallprop', '벽 장식', i => i.cat === 'wallprop'], ['furn', '탁자·기타', i => i.cat === 'furn'],
-  ['bed', '침대', i => i.type === 'bed'], ['desk', '책상', i => i.type === 'desk'], ['prop', '소품', i => i.cat === 'prop'], ['wall', '벽지', i => i.type === 'wall'], ['floor', '바닥', i => i.type === 'floor'],
-  ['title', '칭호', i => i.type === 'title']];
+  ['bed', '침대', i => i.type === 'bed'], ['desk', '책상', i => i.type === 'desk'], ['prop', '소품', i => i.cat === 'prop'], ['wall', '벽지', i => i.type === 'wall'], ['floor', '바닥', i => i.type === 'floor']];
 const shopTab = {}, shopMode = {};
 const WELFARE = { name: '복지동', desc: '기숙사 지하 1층. 가구 카탈로그와 방 업그레이드가 있어요.', thumb: 'assets/welfare.svg' };
 function renderShop(shop, place = shop === 'welfare' ? WELFARE : PLACES.find(p => p.shop === shop)) {
@@ -279,7 +278,7 @@ function renderShop(shop, place = shop === 'welfare' ? WELFARE : PLACES.find(p =
     <div class="row" style="margin-bottom:10px"><span class="muted">내 코인</span><span class="price"><span class="coin-dot"></span>${(profile?.coins || 0).toLocaleString()}</span></div>
     ${tabs.length > 1 ? `<div class="shop-tabs">${tabs.map(([id, label]) => `<button data-stab="${id}" class="${id === shopTab[shop] ? 'on' : ''}">${label}</button>`).join('')}</div>` : ''}
     <div class="shop-grid">${all.filter(i => f(i)).map(i => {
-      const have = i.type === 'consumable' ? (inv[i.same || i.id] || 0) : owned.has(i.id);
+      const have = i.type === 'consumable' ? (inv[i.id] || 0) : owned.has(i.id);
       return `<div class="item"><div class="ic">${i.sp ? sprHTML(i.sp, 40) : i.icon}</div><b>${esc(i.name)}</b><small>${esc(i.effect)}</small>
         <div class="row"><span class="price"><span class="coin-dot"></span>${i.price.toLocaleString()}</span>
         ${i.type !== 'consumable' && have ? `<span class="tag">${i.type === 'room' ? '해금됨' : '보유'}</span>` : i.needs && !owned.has(i.needs) ? '<span class="tag">잠김</span>' : `<button class="btn primary small" data-buy="${i.id}">${i.type === 'room' ? '해금' : '사기'}</button>`}</div>
@@ -292,7 +291,6 @@ function renderShop(shop, place = shop === 'welfare' ? WELFARE : PLACES.find(p =
     try {
       await api.buyItem(me.uid, it);
       toast(`${it.name} 샀어요!`);
-      if (it.type === 'title' && !profile.title) await api.updateProfile(me.uid, { title: it.id });
       if (it.type === 'room') { closeSheet(); toast(`${it.name} 완료! 들어갈 방을 골라 주세요`); pickRoom(ctx, it.id === 'room1' ? 4 : 3, () => openDorm(ctx)); return; }
     } catch (e) { toast(e.message); el.disabled = false; }
   });
@@ -414,7 +412,7 @@ function renderMe() {
     <div class="card"><h3>랭킹</h3><div class="shop-tabs">${RANKS.map(r => `<button data-rk="${r[0]}" class="${r[0] === rankTab ? 'on' : ''}">${r[1]}</button>`).join('')}</div>
       <ol class="list rank">${ranking.map(({ u, v }) => `<li class="${u.uid === me.uid ? 'me-row' : ''}"><span style="flex:1">${u.uid === top ? '🏛️ ' : ''}${esc(dn(u))}${u.title ? ` <span class="title-chip">${esc(titleOf(u))}</span>` : ''}</span><b>${R[3](v)}</b></li>`).join('') || '<p class="muted" style="margin:0">아직 순위가 없어요.</p>'}</ol></div>
     <div class="card"><h3>칭호</h3>
-      ${titles.length ? `<div class="chips">${['', ...titles].map(id => `<button class="chip ${(profile.title || '') === id ? 'on' : ''}" data-title="${id}">${id ? esc(itemById(id).name.replace('칭호: ', '')) : '없음'}</button>`).join('')}</div>` : '<p class="muted" style="margin:0">카페에서 사거나, 캠퍼스 곳곳에 숨은 칭호를 찾아보세요.</p>'}
+      ${titles.length ? `<div class="chips">${['', ...titles].map(id => `<button class="chip ${(profile.title || '') === id ? 'on' : ''}" data-title="${id}">${id ? esc(itemById(id).name.replace('칭호: ', '')) : '없음'}</button>`).join('')}</div>` : '<p class="muted" style="margin:0">캠퍼스 곳곳에 숨은 칭호를 찾아보세요.</p>'}
     </div>
     <div class="card"><h3>닉네임</h3>
       ${(profile.nameChanges || 0) < 2 ? `<form class="row" id="nameForm" style="flex-wrap:nowrap"><input class="input" id="nameIn" maxlength="10" placeholder="${esc(dn(profile))}" style="flex:1"><button class="btn primary small">변경</button></form>

@@ -1,0 +1,74 @@
+// 게임 자동 점검: 체험 모드(서버 데이터를 건드리지 않음)로 열어서 모든 건물·버튼·탭을 한 번씩 눌러 봄
+// 쓰는 법: node tools/check.mjs [게임 폴더]   → 오류가 있으면 줄마다 ✗, 끝에 종료 코드 1
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+import { extname, join, normalize, resolve } from 'node:path';
+import { execSync } from 'node:child_process';
+
+const need = createRequire(import.meta.url);
+let pw; try { pw = need('playwright'); } catch { pw = need(join(execSync('npm root -g').toString().trim(), 'playwright')); }
+const root = resolve(process.argv[2] || new URL('..', import.meta.url).pathname);
+const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg' };
+const server = createServer(async (q, r) => {
+  const path = normalize(decodeURIComponent(new URL(q.url, 'http://x').pathname));
+  try { const f = await readFile(join(root, path === '/' ? 'index.html' : path)); r.writeHead(200, { 'content-type': TYPE[extname(path)] || 'text/html' }); r.end(f); }
+  catch { r.writeHead(404); r.end(); }
+}).listen(0);
+await new Promise(r => server.once('listening', r));
+const url = `http://localhost:${server.address().port}/`;
+
+// 시험용 학생(관리자): 공대생, 옆방 친구 한 명, 예전에 산 칭호, 괴담은 안 나오게
+const base = { coins: 99999, v2: true, semDone: 0, grades: {}, courses: {}, title: 't_ace', avatar: { skin: 1 }, ghost: { next: 9e15 } };
+const demo = { accounts: {}, posts: [], notices: [], session: 'u1', users: {
+  u1: { ...base, id: 'tester', role: 'admin', major: 'eng', inventory: { hint: 2, double: 1 }, owned: ['t_ace', 'room2'], dorm: { floor: 1, room: 1, bed: 0 } },
+  u2: { ...base, id: 'friend', major: 'art', inventory: {}, owned: [], dorm: { floor: 1, room: 1, bed: 1 } } } };
+
+const browser = await pw.chromium.launch();
+const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+const errors = []; let where = '시작';
+const bad = m => { errors.push(`${where}: ${m}`); console.log(`✗ ${where}: ${m}`); };
+page.on('pageerror', e => bad(e.message));
+page.on('console', m => { if (m.type() === 'error' && !/ERR_|Failed to load resource/.test(m.text())) bad(m.text()); });
+page.on('response', r => { if (r.url().startsWith(url) && r.status() >= 400 && !r.url().includes('favicon.ico')) bad(`파일 없음 ${r.url()}`); });
+await page.route('**/*', r => r.request().url().startsWith(url) ? r.fallback() : r.abort()); // 바깥 주소(글꼴·서버)는 막음
+await page.route('**/js/config.js', async r => { const t = await (await r.fetch()).text(); await r.fulfill({ contentType: 'text/javascript', body: t.replace(/export const firebaseConfig\s*=/, 'export const firebaseConfig = null; const unused =') }); });
+await page.addInitScript(d => { if (!localStorage['hanguk-demo-v1']) localStorage['hanguk-demo-v1'] = d; }, JSON.stringify(demo));
+
+const seen = () => page.evaluate(() => { const vis = s => { const e = document.querySelector(s); return e && !e.hidden ? e.innerText : ''; }; return (vis('#sheet') || vis('#full')).replace(/\s+/g, ' ').trim().slice(0, 50); });
+// 열린 창을 모두 닫고 홈으로
+const home = () => page.evaluate(async () => {
+  for (let i = 0; i < 6; i++) {
+    if (!document.querySelector('#sheet').hidden) document.querySelector('#sheetX').click();
+    else if (!document.querySelector('#full').hidden) (document.querySelector('#fullBody [data-x], #fullBody [data-back]') || { click() { document.querySelector('#full').hidden = true; } }).click();
+    else break;
+    await new Promise(r => setTimeout(r, 30));
+  }
+  document.querySelector('#full').hidden = true;
+  document.querySelector('.tabbar [data-tab=home]').click();
+});
+const tap = async (sel, i = 0) => { await page.evaluate(([s, n]) => { const e = document.querySelectorAll(s)[n]; if (!e) throw new Error(`버튼 없음: ${s} ${n}`); e.click(); }, [sel, i]); await page.waitForTimeout(80); };
+
+try {
+  await page.goto(url); await page.waitForSelector('#app.show', { timeout: 15000 }); await page.waitForTimeout(300);
+  const places = await page.$$eval('.mbox', l => l.map(e => [e.dataset.place, e.innerText.trim()]));
+  for (const [id, name] of places) {
+    where = name; await home(); await tap(`.mbox[data-place=${id}]`);
+    const spots = await page.$$eval('#fullBody .scene-spot', l => l.map(e => e.innerText.trim()));
+    console.log(`${name}: ${spots.join(', ') || await seen() || '(잠김)'}`);
+    for (let i = 0; i < spots.length; i++) {
+      where = `${name} > ${spots[i]}`; await home(); await tap(`.mbox[data-place=${id}]`); await tap('#fullBody .scene-spot', i);
+      console.log(`  ${spots[i]} → ${await seen()}`);
+    }
+  }
+  for (const t of await page.$$eval('.tabbar button', l => l.map(e => e.dataset.tab))) {
+    where = `탭 ${t}`; await home(); await tap(`.tabbar [data-tab=${t}]`);
+    if (t === 'me') { const txt = await page.innerText('#meBody'); if (!txt.includes('과탑')) bad('예전에 산 칭호가 안 보임'); await tap('#bag'); }
+    if (t === 'dorm') for (const [i, a] of ['꾸미기', '눕기', '낮잠', '빨래방', '복도'].entries()) { where = `기숙사 > ${a}`; await home(); await tap('.tabbar [data-tab=dorm]'); await tap('#dormActs button', i); console.log(`  ${where} → ${await seen()}`); }
+  }
+  where = '복지동'; await home(); await tap('.tabbar [data-tab=dorm]'); await tap('#dormActs button', 4); await tap('[data-bar]', 0); await tap('.scene-spot', 1);
+  const tabs = await page.$$eval('[data-stab]', l => l.length); if (tabs < 8) bad(`가구 칸이 ${tabs}개뿐`);
+  await tap('[data-buy]'); await page.waitForTimeout(100); if (!(await page.innerText('#sheet')).includes('보유')) bad('가구를 사도 보유로 안 바뀜');
+} catch (e) { bad(e.message); }
+await browser.close(); server.close();
+console.log(errors.length ? `\n오류 ${errors.length}건` : '\n모두 정상'); process.exit(errors.length ? 1 : 0);
