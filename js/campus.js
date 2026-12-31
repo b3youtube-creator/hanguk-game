@@ -8,7 +8,7 @@ import { ITEMS, PAGES } from './data.js';
 import { ACHS, COLLEGES, collegeOf, dayN, today, apNow, progress, yearGpa, gradChecks, THESIS_LEN } from './study.js';
 import { icoOr, achIcon } from './icons.js';
 import { arcadeMenu } from './arcade.js';
-import { SPORTS, sportIntro, openRecords, paintGear } from './gym.js';
+import { SPORTS, sportIntro, openRecords } from './gym.js';
 import { openElection, openStage, openStories, openDuels } from './social.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -35,7 +35,7 @@ function choices(ctx, icon, title, text, opts, cb, sub = '') {
 }
 
 // 가구 그림으로 꾸민 건물 안
-function room(ctx, { title, sub, wall, floor, props = [], spots, bar, extra }) {
+function room(ctx, { title, sub, wall, floor, props = [], spots, bar }) {
   return scene(ctx, {
     title, sub, spots, bar,
     paint(g, W, H) {
@@ -44,7 +44,6 @@ function room(ctx, { title, sub, wall, floor, props = [], spots, bar, extra }) {
       fillTile(g, wall, 0, 0, W, fy, fy / 48); fillTile(g, floor, 0, fy, W, H - fy, 2 * k);
       g.fillStyle = '#00000022'; g.fillRect(0, fy - 1, W, 4);
       props.forEach(([sp, x, y, s = 1]) => drawSpr(g, sp, W * x / 100, H * y / 100, k * s));
-      if (extra) extra(g, W, H);
     },
     actors: [{ av: normalize(ctx.profile().avatar), x: 50, y: 92, me: true, sc: 1.1 }],
   });
@@ -221,11 +220,12 @@ export function openAud(ctx) {
 }
 /* ---------- 체육관 · 쉬기 ---------- */
 export function openGym(ctx) {
-  const AT = { squat: [6, 51, 40, 8], run: [54, 51, 40, 8], rope: [28, 73, 44, 8] };
-  const gym = room(ctx, {
-    title: '체육관', sub: '운동 5번마다 최대 행동력 +1', wall: 'wall8', floor: 'floor2',
-    props: [['window3', 26, 26, 1.3], ['window3', 74, 26, 1.3]], extra: paintGear,
-    spots: [sp('🏆 기록표', 35, 28, 30, 8, () => openRecords(ctx)), ...SPORTS.map(s => sp(`${s.icon} ${s.name}`, ...AT[s.id], () => sportIntro(ctx, s.id, () => openGym(ctx), () => gym.close())))],
+  // 자리는 배경 그림 속 물건에 맞춤 (그림 기준 %)
+  const AT = { squat: [62, 27, 20, 32], run: [20, 37, 23, 29], rope: [50.5, 38.5, 12, 13] };
+  const gym = scene(ctx, {
+    title: '체육관', sub: '운동 5번마다 최대 행동력 +1', bg: { src: 'assets/gym.jpg', w: 1086, h: 1448 },
+    spots: [...SPORTS.map(s => sp(`${s.icon} ${s.name}`, ...AT[s.id], () => sportIntro(ctx, s.id, () => openGym(ctx), () => gym.close()))), sp('🏆 기록표', 33, 32, 17, 13, () => openRecords(ctx))].map(x => ({ ...x, cls: 'pin-low' })),
+    actors: [{ av: normalize(ctx.profile().avatar), x: 50, y: 86, me: true, sc: 1.8 }],
   });
 }
 // 쉬기: key마다 쉬는 시간(시간)과 회복량
