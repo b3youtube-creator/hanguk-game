@@ -392,14 +392,13 @@ function openSuite(ctx, { tier, title, sub, residents, back, reopen }) {
   const actors = people.map((u, i) => u && !lying(u) ? roomActor(L, u, i, my) : null).filter(Boolean);
   const mine = people.some(u => u && u.uid === my);
   const meLying = mine && lying(pf);
-  const setRest = rest => async () => { try { await ctx.api.updateProfile(my, { rest }); } catch (e) { ctx.toast(e.message); } reopen(); };
   scene(ctx, {
     title, sub,
     world: { w: L.w, h: L.h },
     tick: dt => actors.forEach(a => a.step(dt)),
     paint(g, W, H, t) { R(g, 0, 0, W, H, '#4a3726'); paintSuite(g, L, tier, people, my, t); },
     spots: mine ? [
-      { label: meLying ? '일어나기' : '침대에 눕기', x: 6, y: 91, w: 42, h: 7, go: setRest(!meLying) },
+      { label: meLying ? '일어나기' : '낮잠', x: 6, y: 91, w: 42, h: 7, go: () => campus.nap(ctx, reopen) },
       { label: '내 방 꾸미기', x: 52, y: 91, w: 42, h: 7, go: () => decorate(ctx, reopen) },
     ] : [],
     actors,

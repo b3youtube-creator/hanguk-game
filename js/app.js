@@ -388,8 +388,8 @@ function renderDormInfo() {
   if (!$('#dormInfo')) return;
   const d = profile.dorm;
   $('#dormInfo').textContent = d ? `${d.floor}0${d.room}호 · ${capOf(d.floor)}인실` : '방 배정 전 · 미리 꾸밀 수 있어요';
-  $('#dormActs').innerHTML = `<button data-a="deco">🪑 꾸미기</button><button data-a="rest">${profile.rest ? '🌞 일어나기' : '🛏️ 눕기'}</button><button data-a="nap">😴 낮잠</button><button data-a="hall">🚪 복도로 나가기</button>`;
-  const go = { deco: () => decorate(ctx, homeDorm), rest: () => act({ set: { rest: !profile.rest } }), nap: () => campus.nap(ctx), hall: () => openDorm(ctx) };
+  $('#dormActs').innerHTML = `<button data-a="deco">🪑 꾸미기</button><button data-a="nap">${profile.rest ? '🌞 일어나기' : '😴 낮잠'}</button><button data-a="hall">🚪 복도로 나가기</button>`;
+  const go = { deco: () => decorate(ctx, homeDorm), nap: () => campus.nap(ctx), hall: () => openDorm(ctx) };
   $$('#dormActs [data-a]').forEach(el => el.onclick = go[el.dataset.a]);
 }
 
