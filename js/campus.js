@@ -5,6 +5,7 @@ import { drawSpr, fillTile } from './furniture.js';
 import { ITEMS, PAGES } from './data.js';
 import { ACHS, COLLEGES, collegeOf, dayN, today, apNow, progress, yearLabel, semGpa, gradChecks, THESIS_LEN } from './study.js';
 import { arcadeMenu } from './arcade.js';
+import { SPORTS, sportIntro, paintGear } from './gym.js';
 import { openDates, openElection, openStage, openStories, openDuels } from './social.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -31,7 +32,7 @@ function choices(ctx, icon, title, text, opts, cb, sub = '') {
 }
 
 // 가구 그림으로 꾸민 건물 안
-function room(ctx, { title, sub, wall, floor, props = [], spots, bar }) {
+function room(ctx, { title, sub, wall, floor, props = [], spots, bar, extra }) {
   return scene(ctx, {
     title, sub, spots, bar,
     paint(g, W, H) {
@@ -40,6 +41,7 @@ function room(ctx, { title, sub, wall, floor, props = [], spots, bar }) {
       fillTile(g, wall, 0, 0, W, fy, fy / 48); fillTile(g, floor, 0, fy, W, H - fy, 2 * k);
       g.fillStyle = '#00000022'; g.fillRect(0, fy - 1, W, 4);
       props.forEach(([sp, x, y, s = 1]) => drawSpr(g, sp, W * x / 100, H * y / 100, k * s));
+      if (extra) extra(g, W, H);
     },
     actors: [{ av: normalize(ctx.profile().avatar), x: 50, y: 92, me: true, sc: 1.1 }],
   });
@@ -113,7 +115,7 @@ function rps(ctx) {
   });
 }
 
-/* ---------- 게이지 맞추기 (실험·헬스) ---------- */
+/* ---------- 게이지 맞추기 (실험) ---------- */
 function gauge(ctx, icon, title, sub, rounds, cb) {
   let r = 0, total = 0, raf;
   const b = ctx.sheet(`${head(icon, title, sub)}<div class="gauge"><i class="zone"></i><i class="pin2"></i></div><p class="muted" data-info style="text-align:center">1 / ${rounds}</p><button class="btn primary wide" data-stop>지금!</button>`);
@@ -284,21 +286,11 @@ function special(ctx) {
 
 /* ---------- 체육관 · 보건실 ---------- */
 export function openGym(ctx) {
-  room(ctx, {
-    title: '체육관', sub: '헬스 5번마다 최대 행동력 +1', wall: 'wall8', floor: 'floor2',
-    props: [['window3', 26, 26, 1.3], ['window3', 74, 26, 1.3], ['rug5', 50, 64, 2], ['shelf8', 18, 44, 1], ['prop12', 88, 44, 1.2]],
-    spots: [sp('헬스하기', 28, 48, 44, 18, () => workout(ctx))],
-  });
-}
-function workout(ctx) {
-  const n = ctx.profile().cnt?.gym || 0;
-  choices(ctx, '🏋️', '헬스', `지금까지 ${n}번 했어요. ${n >= 25 ? '더 늘어날 행동력이 없을 만큼 튼튼해요.' : `${5 - n % 5}번 더 하면 최대 행동력이 1 늘어요.`}`, ['운동하기 (행동력 1)'], async () => {
-    if (!await ctx.act({ ap: -1 })) return;
-    gauge(ctx, '🏋️', '하나, 둘!', '초록 구간에서 들어 올리기', 3, async q => {
-      if (q === 0) return result(ctx, '😵', '자세가 무너졌어요', '한 번은 성공해야 운동한 걸로 쳐요.', () => workout(ctx));
-      await ctx.act({ inc: { 'cnt.gym': 1 }, day: 'gym' });
-      result(ctx, '💪', '운동 완료!', (n + 1) % 5 === 0 && n < 25 ? '<b>최대 행동력이 1 늘었어요!</b>' : '조금 더 튼튼해졌어요.', () => workout(ctx));
-    });
+  const AT = { squat: [6, 51, 40, 8], run: [54, 51, 40, 8], rope: [28, 73, 44, 8] };
+  const gym = room(ctx, {
+    title: '체육관', sub: '운동 5번마다 최대 행동력 +1', wall: 'wall8', floor: 'floor2',
+    props: [['window3', 26, 26, 1.3], ['window3', 74, 26, 1.3]], extra: paintGear,
+    spots: SPORTS.map(s => sp(`${s.icon} ${s.name}`, ...AT[s.id], () => sportIntro(ctx, s.id, () => openGym(ctx), () => gym.close()))),
   });
 }
 // 쉬기: key마다 쉬는 시간(시간)과 회복량
@@ -452,7 +444,7 @@ function donate(ctx) {
 }
 
 /* ---------- 오늘의 미션, 모금함 ---------- */
-const MISSIONS = [['work', '알바 1번 하기', 1], ['quiz', '퀴즈 1번 풀기', 1], ['lec', '강의 1번 듣기', 1], ['gym', '헬스 1번 하기', 1], ['study', '공부 2번 하기', 2], ['eat', '음식 1번 먹기', 1], ['game', '게임 2판 하기', 2], ['club', '동아리 활동 1번', 1], ['talk', '특강 듣기', 1]];
+const MISSIONS = [['work', '알바 1번 하기', 1], ['quiz', '퀴즈 1번 풀기', 1], ['lec', '강의 1번 듣기', 1], ['gym', '운동 1번 하기', 1], ['study', '공부 2번 하기', 2], ['eat', '음식 1번 먹기', 1], ['game', '게임 2판 하기', 2], ['club', '동아리 활동 1번', 1], ['talk', '특강 듣기', 1]];
 export const missionsToday = () => { const h = hash(today() + 'm'); return [0, 1, 2].map(i => MISSIONS[(h + i * 3 + (h >> 5) % 3) % 9]); };
 export function missionHTML(p) {
   return `<ul class="list">${missionsToday().map(([k, t, n]) => { const c = Math.min(n, dayN(p, k)), got = dayN(p, 'm_' + k);

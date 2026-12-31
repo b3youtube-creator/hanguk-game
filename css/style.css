@@ -468,6 +468,7 @@ select option{color:#1d2433;background:#fff}
 .gomok{width:min(100%,420px);border-radius:10px;touch-action:manipulation}
 .cross{border-radius:12px;touch-action:none}
 .moles{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;width:min(100%,380px)}.moles button{aspect-ratio:1;border-radius:50%;background:#5a3d26;box-shadow:inset 0 10px 0 #3c2717;overflow:hidden;font-size:52px;touch-action:manipulation}.moles span{display:block;transform:translateY(110%);transition:transform .1s}.moles .up span{transform:none}.moles .hit{background:#d9a441}
+.gym-play{user-select:none;-webkit-user-select:none}.gym-play canvas{border-radius:14px;touch-action:none}.gym-btns{display:flex;gap:10px;width:min(100%,420px)}.gym-btns .btn{flex:1;min-height:72px;font-size:20px;border-radius:16px;touch-action:none;-webkit-touch-callout:none}
 .en-h{margin:8px 0 0;font-size:14px}.en-h small{font-weight:400;opacity:.7}
 .must{font-style:normal;color:var(--red);font-weight:700}
 .result .btn:not(.gold){color:var(--ink)}

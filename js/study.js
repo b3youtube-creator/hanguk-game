@@ -109,7 +109,7 @@ export const semGpa = (p, sem) => { const g = p?.grades || {}, cs = ALL_COURSES.
 export const AP_MS = 30 * 60e3; // 30분에 1씩 회복
 // 테스트 기간: 기본 행동력 100. 끝나면 AP_BASE를 10으로, AP_SEASON을 새 이름으로 바꾸면 모두 새 최대치로 가득 찬 상태에서 시작함
 export const AP_BASE = 100, AP_SEASON = 'test1';
-export const apMax = p => AP_BASE + Math.min(5, Math.floor((p?.cnt?.gym || 0) / 5)); // 헬스 5번마다 +1 (최대 +5)
+export const apMax = p => AP_BASE + Math.min(5, Math.floor((p?.cnt?.gym || 0) / 5)); // 체육관 운동 5번마다 +1 (최대 +5)
 // 저장된 행동력. 다른 시즌에 저장된 값은 없는 것으로 봄 (= 가득 참)
 const apSaved = p => p?.ap?.s === AP_SEASON ? p.ap : null;
 export function apNow(p, now = Date.now()) {
@@ -144,7 +144,7 @@ export const ACHS = [
   { id: 'eclass7', name: '성실한 학생',       how: '이클래스 퀴즈 7일 풀기',    icon: '💻', ok: p => n(p, 'eclass') >= 7 },
   { id: 'club',    name: '동아리 사람',       how: '동아리 활동 5번',           icon: '🎸', ok: p => n(p, 'club') >= 5 },
   { id: 'caps',    name: '캡스톤 완성',       how: '캡스톤 5단계 끝내기',       icon: '🤖', ok: p => n(p, 'cap') >= 5 },
-  { id: 'gym10',   name: '득근',              how: '헬스 10번',                 icon: '💪', ok: p => n(p, 'gym') >= 10 },
+  { id: 'gym10',   name: '득근',              how: '운동 10번',                 icon: '💪', ok: p => n(p, 'gym') >= 10 },
   { id: 'net20',   name: '인싸',              how: '인맥 20 만들기',            icon: '🤝', ok: p => (p.stat?.net || 0) >= 20 },
   { id: 'ghost5',  name: '괴담 수집가',       how: '괴담에서 5번 살아남기',     icon: '👁️', ok: p => n(p, 'ghostWin') >= 5 },
   { id: 'fund',    name: '기부 천사',         how: '박물관 모금함에 10,000코인 넣기',  icon: '💝', ok: p => (p.fund || 0) >= 10000 },
