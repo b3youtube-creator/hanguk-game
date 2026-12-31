@@ -124,14 +124,15 @@ export function openLibraryPlace(ctx) {
   ]);
 }
 export function openStore(ctx) {
-  room(ctx, {
-    title: '편의점', sub: '24시간 열려 있어요', wall: 'wall3', floor: 'floor3',
-    props: [['shelf1', 16, 42, 1.1], ['shelf6', 36, 42, 1.1], ['shelf11', 84, 42, 1.1], ['desk3', 60, 58, 1.2], ['prop28', 90, 66, 1], ['table16', 30, 78, 1]],
-    spots: [
-      sp('음식 사기', 8, 24, 42, 18, () => ctx.shop('store')),
-      sp('알바', 46, 48, 30, 12, () => partTime(ctx, 'store')),
-      sp(isNight() ? '야간 알바' : '야간 알바 (밤 10시~)', 10, 68, 46, 10, () => isNight() ? partTime(ctx, 'store', true) : ctx.toast('야간 알바는 밤 10시부터 아침 6시까지예요')),
+  scene(ctx, {
+    title: '편의점', sub: '24시간 열려 있어요',
+    bg: { src: 'assets/store.jpg', w: 1212, h: 1298 },
+    spots: [ // 세로로 긴 휴대폰에서는 그림의 가운데 절반(25~75%)만 보임
+      sp('음식 사기', 30, 40, 26, 13, () => ctx.shop('store')),
+      sp('알바', 61, 32, 13, 16, () => partTime(ctx, 'store')),
+      sp(isNight() ? '야간 알바' : '야간 알바 (밤 10시~)', 54, 53, 20, 13, () => isNight() ? partTime(ctx, 'store', true) : ctx.toast('야간 알바는 밤 10시부터 아침 6시까지예요')),
     ],
+    actors: [{ av: normalize(ctx.profile().avatar), x: 47, y: 82, me: true }],
   });
 }
 
