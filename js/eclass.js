@@ -70,25 +70,32 @@ function homeHTML(pf, pr, set, gate, extra) {
       ${gate ? '' : `<dl><div><dt>수강 과목</dt><dd>${pr.taking.length}</dd></div><div><dt>학습 진도</dt><dd>${pct}%</dd></div><div><dt>시험</dt><dd>${open ? '진행 중' : `D-${left}`}</dd></div></dl><div class="bar"><i style="width:${pct}%"></i></div>`}</section>
     ${gate || `${extra}<section class="ec-box"><h2>해야 할 일<button data-tab="my">전체 과목</button></h2><div class="ec-list">${todo.slice(0, 4).join('')
       || (!pr.taking.length ? '<button data-tab="enroll"><span><b>수강 신청</b><small>들을 과목을 먼저 골라요</small></span><i>신청하기</i></button>' : pr.canFinish ? '' : `<p>${pr.taking.every(c => stateOf(pf, c).done) ? '학점이 모자라요. 수강 신청에서 과목을 더 담아 주세요.' : `준비를 다 했어요. ${dayText(examDay(set, pr.year))}부터 시험을 볼 수 있어요.`}</p>`)}</div>${todo.length > 4 ? `<p class="ec-note">이 밖에 ${todo.length - 4}개 더 있어요.</p>` : ''}${finishBtn(pr)}</section>`}
-    <section class="ec-box"><h2>학사일정</h2><ol class="ec-cal">${SCHEDULE.map((s, i) => `<li class="${i + 1 <= pr.yearDone ? 'done' : i + 1 === pr.year && !pr.finished ? 'now' : ''}"><time>${dayText(examDay(set, i + 1))}</time><span>${i + 1}학년 시험</span><small>${s.title}</small></li>`).join('')}</ol></section>
+    <section class="ec-box"><h2>학사일정</h2><ol class="ec-cal">${SCHEDULE.map((_, i) => `<li class="${i + 1 <= pr.yearDone ? 'done' : i + 1 === pr.year && !pr.finished ? 'now' : ''}"><time>${dayText(examDay(set, i + 1))}</time><span>${i + 1}학년 시험</span></li>`).join('')}</ol></section>
     <section class="ec-box"><h2>공지사항<button data-more>더 보기</button></h2><div class="ec-list" data-notices><p>불러오는 중…</p></div></section>`;
 }
 const finishBtn = pr => pr.canFinish ? `<button class="btn primary wide" data-finish>${pr.year}학년 마치기</button>` : '';
+const ICON = {
+  play: 'M8 5v14l11-7z',
+  book: 'M11 6.5C9.2 5.2 6.5 4.5 3 4.5v13.5c3.5 0 6.2.7 8 2zM13 6.5c1.8-1.3 4.5-2 8-2v13.5c-3.5 0-6.2.7-8 2z',
+  pen: 'M4 16.5V20h3.5L17.8 9.7l-3.5-3.5zM20.7 6.8a1 1 0 0 0 0-1.4l-2.1-2.1a1 1 0 0 0-1.4 0l-1.7 1.7 3.5 3.5z',
+};
 function myHTML(pf, pr, settings) {
   const open = examOpen(settings, pr.year), day = dayText(examDay(settings, pr.year));
   if (!pr.taking.length) return '<div class="ec-empty"><p>지금 신청한 과목이 없어요.</p><button class="btn primary" data-tab="enroll">수강 신청하기</button></div>';
   // 체크리스트 한 줄: 끝난 일은 빨간 체크와 함께 연하게 줄을 그음
-  const item = (ok, t, note, right = '') => `<li class="${ok ? 'on' : ''}"><i role="img" aria-label="${ok ? '끝남' : '아직'}"></i><span>${t}</span><small>${note}</small>${right}</li>`;
+  const item = (ok, t, go, note = '') => `<li class="${ok ? 'on' : ''}"><i role="img" aria-label="${ok ? '끝남' : '아직'}"></i><span>${t}</span>${note}${ok ? '' : go}</li>`;
+  // 줄 오른쪽 동그란 버튼
+  const go = (attr, label, icon, wait) => `<button class="ec-go${wait ? ' wait' : ''}" ${attr} aria-label="${label}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icon}"/></svg></button>`;
   return `<div class="ec-exam${open ? ' on' : ''}"><b>${pr.extra ? '추가 수강' : `${pr.year}학년`} 시험</b><span>${open ? '지금 볼 수 있어요' : `${day}부터`}</span></div>
     <p class="ec-note">과제까지 내면 시험을 볼 수 있어요. 출석 20 + 과제 10 + 시험 70점</p>
     ${pr.taking.map(c => {
-      const { g, att, read, hw, done } = stateOf(pf, c), f = courseInfo(c), id = c.id;
-      return `<article class="ec-card" style="--c:${c.color}"><div class="ec-h"><h3>${esc(c.name)}</h3><small>${f.prof} 교수 · ${c.credit}학점</small></div>
+      const { g, att, read, hw, done } = stateOf(pf, c), f = courseInfo(c), id = c.id, name = esc(c.name);
+      return `<article class="ec-card" style="--c:${c.color}"><div class="ec-h"><h3>${name}</h3><small>${f.prof} 교수 · ${c.credit}학점</small></div>
         ${done ? `<div class="ec-done">수강 완료 <b>${letter(g)}</b></div>` : `<ul class="ec-check">
-          ${item(att >= LECTURES, '강의', `${att}/${LECTURES}`, att < LECTURES ? `<button class="ec-go" data-lec="${id}" aria-label="${esc(c.name)} ${att + 1}강 듣기 (행동력 1)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></button>` : '')}
-          ${item(read, '교재', read ? '읽음' : '')}${item(hw, '과제', hw ? '제출함' : '')}</ul>
-        <div class="ec-btns">${hw ? `<button class="btn primary small" ${open ? `data-exam="${id}">시험 보기 ⚡1` : `disabled>시험은 ${day}부터`}</button>`
-          : `<button class="btn ${read ? 'ghost' : 'primary'} small" data-book="${id}">${read ? '교재 다시 읽기' : '교재 읽으러 가기'}</button><button class="btn ${read ? 'primary' : 'ghost'} small" data-hw="${id}">과제 제출하기</button>`}</div>`}</article>`;
+          ${item(att >= LECTURES, '강의', go(`data-lec="${id}"`, `${name} ${att + 1}강 듣기 (행동력 1)`, ICON.play), `<small>${att}/${LECTURES}</small>`)}
+          ${item(read, '교재', go(`data-book="${id}"`, `${name} 교재 읽으러 가기`, ICON.book))}
+          ${item(hw, '과제', go(`data-hw="${id}"`, `${name} 과제 제출하기`, ICON.pen, !read))}</ul>
+        ${hw ? `<div class="ec-btns"><button class="btn primary small" ${open ? `data-exam="${id}">시험 보기 ⚡1` : `disabled>시험은 ${day}부터`}</button></div>` : ''}`}</article>`;
     }).join('')}
     ${finishBtn(pr)}`;
 }
