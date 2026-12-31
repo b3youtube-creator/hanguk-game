@@ -38,6 +38,21 @@ async function finish(ctx, s, back, score) {
   b.querySelector('[data-x]').onclick = back;
 }
 
+/* ---------- 기록표: 운동마다 한 판 최고 기록 3위까지 ---------- */
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// 기록이 같으면 같은 등수에 이름을 함께 적음 (스쿼트·러닝머신은 만점이 있어서 동점이 많음)
+export function topThree(users, s) {
+  const by = new Map();
+  users.forEach(u => { const v = bestOf(u, s); if (v > 0) by.set(v, [...(by.get(v) || []), u]); });
+  return [...by].sort((a, b) => b[0] - a[0]).slice(0, 3);
+}
+export function openRecords(ctx) {
+  const me = ctx.me().uid, name = u => `<span class="${u.uid === me ? 'rec-me' : ''}">${esc(u.name || u.id || '?')}</span>`;
+  ctx.sheet(`<div class="act-head"><span class="act-ic">🏆</span><div><h2>기록표</h2><div class="muted">운동별 최고 기록 1~3위</div></div></div>
+    ${SPORTS.map(s => { const top = topThree(ctx.users(), s); return `<h3 class="sheet-h">${s.icon} ${s.name}</h3>
+      <ol class="gym-rec">${[0, 1, 2].map(i => `<li><i>${'🥇🥈🥉'.match(/./gu)[i]}</i><b>${top[i] ? top[i][1].map(name).join(', ') : '<small>아직 없어요</small>'}</b><em>${top[i] ? top[i][0] + s.unit : ''}</em></li>`).join('')}</ol>`; }).join('')}`);
+}
+
 /* ---------- 게임 화면 틀 ---------- */
 // buttons: 아래 버튼 글자들. press(i)·release(i): 버튼(또는 화면)을 눌렀을 때와 뗐을 때. step(dt): 한 장면 계산, paint(g, W, H): 그리기
 function stage(ctx, s, back, { buttons, keys, anywhere, press, release = () => {}, step, paint, info }) {
@@ -194,6 +209,9 @@ function playRope(ctx, s, back) {
 /* ---------- 체육관 방 안에 놓이는 기구 그림 ---------- */
 export function paintGear(g, W, H) {
   const u = Math.min(W / 390, 1.4);
+  { const x = W * .5, y = H * .24; rr(g, x - 38 * u, y - 48 * u, 76 * u, 82 * u, 7, '#8a5a34'); rr(g, x - 33 * u, y - 43 * u, 66 * u, 72 * u, 4, '#fff'); // 벽에 걸린 기록표
+    rr(g, x - 33 * u, y - 43 * u, 66 * u, 15 * u, 4, '#3a6ee8');
+    ['#f0b429', '#a9b4c6', '#cd8b52'].forEach((c, i) => { rr(g, x - 27 * u, y + (-22 + i * 16) * u, 10 * u, 10 * u, 5 * u, c); rr(g, x - 12 * u, y + (-19.5 + i * 16) * u, (38 - i * 7) * u, 5 * u, 2, '#cfd7e6'); }); }
   { const x = W * .26, y = H * .5; shadow(g, x, y + 2, 62 * u); // 바벨과 거치대
     for (const q of [-1, 1]) { rr(g, x + q * 34 * u - 4 * u, y - 82 * u, 8 * u, 82 * u, 3, '#5b6782'); rr(g, x + q * 34 * u - 14 * u, y - 5 * u, 28 * u, 7 * u, 3, '#434d66'); }
     rr(g, x - 66 * u, y - 72 * u, 132 * u, 5 * u, 2, '#aab3c4'); for (const q of [-1, 1]) { rr(g, x + q * 52 * u - 5 * u, y - 94 * u, 10 * u, 50 * u, 4, '#e5484d'); rr(g, x + q * 62 * u - 4 * u, y - 87 * u, 8 * u, 36 * u, 3, '#2f3d66'); } }
