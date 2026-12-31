@@ -310,12 +310,6 @@ textarea{min-height:180px;resize:vertical}
 .ed-actions{margin-top:16px;justify-content:flex-end;flex-wrap:wrap;gap:8px}
 .ed-actions .btn:disabled{opacity:.4}
 .ed-actions .btn:not(.primary){background:#fff}
-#fullBody.field-wrap{padding:0;position:relative;height:100%}
-.field-wrap canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
-.field-top{position:absolute;z-index:2;top:calc(10px + var(--safe-t));left:12px;right:12px;display:flex;align-items:center;gap:10px}
-.field-top b{background:rgba(255,255,255,.95);color:var(--ink);padding:6px 14px;border-radius:999px;font-size:15px}
-.field-top .muted-w{flex:1;font-size:13px;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.4)}
-.field-top .icon-btn{background:#fff;color:var(--blue)}
 .field-bar{position:absolute;z-index:2;left:12px;right:12px;bottom:calc(14px + var(--safe-b));display:flex;gap:8px;justify-content:center}
 .field-bar .btn{background:#fff;color:var(--ink)}
 
@@ -392,7 +386,7 @@ select option{color:#1d2433;background:#fff}
 
 .nb-admin{display:flex;justify-content:space-between;align-items:center;margin:-4px 0 14px;padding:8px 12px;border-radius:12px;background:rgba(229,48,59,.14);font-size:13px;font-weight:700;color:#b3262e}
 .nb-admin .btn.danger{background:#e5303b;color:#fff}
-/* 들판 채팅 */
+/* MT 광장 채팅 */
 .fchat-form{position:absolute;z-index:2;left:12px;right:12px;bottom:calc(62px + var(--safe-b));display:flex;gap:6px}
 .fchat-form input{flex:1;min-width:0;border:0;border-radius:999px;padding:10px 14px;background:rgba(255,255,255,.95);color:var(--ink);font-size:16px;outline:none}
 .fchat-log{position:absolute;z-index:2;left:12px;right:30%;bottom:calc(112px + var(--safe-b));display:flex;flex-direction:column;gap:3px;pointer-events:none}

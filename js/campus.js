@@ -320,9 +320,8 @@ export function openGround(ctx) {
     },
     spots: [
       sp('한 바퀴 돌기', 28, 46, 44, 9, () => { if (!busy) { busy = true; me.a = 0; } }),
-      sp('친구 대전', 6, 32, 38, 8, () => openDuels(ctx, back), false),
-      sp('게임하기', 6, 22, 38, 8, () => arcadeMenu(ctx, back), false),
-      sp('잔디밭 가기', 56, 22, 38, 8, () => ctx.field(), false),
+      sp('친구 대전', 6, 22, 38, 8, () => openDuels(ctx, back), false),
+      sp('게임하기', 56, 22, 38, 8, () => arcadeMenu(ctx, back), false),
       sp('공연', 32, 86, 36, 7, () => openStage(ctx, back), false),
     ],
     actors: [me],

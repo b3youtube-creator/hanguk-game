@@ -4,7 +4,7 @@ import { createLocalApi } from './api-local.js';
 import { PLACES, PAGES, ITEMS, skyAt } from './data.js';
 import { mapSVG, spotStyle, signStyle } from './campus-map.js';
 import { openSchedule } from './schedule.js';
-import { quizMenu, puzzleMenu, playQuiz } from './games.js';
+import { quizMenu, playQuiz } from './games.js';
 import { COLLEGES, collegeOf, progress, yearLabel, upgradePatch, COIN_SCALE, apNow, apMax, apChange, apWait, today, ACHS, achShown, achCount, levelOf } from './study.js';
 import * as campus from './campus.js';
 import { createHantime } from './hantime.js';
@@ -13,7 +13,6 @@ import { openEclass } from './eclass.js';
 import * as social from './social.js';
 import { advanceSummary, openAdvance } from './advance.js';
 import { OPTIONS, LABELS, PICK, normalize, randomAvatar, canvasFor, draw as drawAvatar, W as AW, H as AH } from './avatar.js';
-import { openFieldScene } from './field.js';
 import { openMainHall, openLibrary, openDorm, openOffice, openShelf, readBook, openNotebook, pickRoom, capOf, decorate, openRoom, myRoomCanvas } from './places.js';
 import { sprHTML } from './furniture.js';
 import { ico, icoOr } from './icons.js';
@@ -78,14 +77,12 @@ const ctx = {
   settings: () => settings, users: () => users,
   openOffice: () => openOffice(ctx),
   openShelf: () => openShelf(ctx), readBook: (c, back) => readBook(ctx, c, back), quiz: () => quizMenu(ctx, () => openLibrary(ctx)), openNotebook: () => openNotebook(ctx),
-  field: () => openField(),
   missions: () => { closeSheet(); renderMission(); },
   notices: cb => hantime.notices(cb), openNotice: id => openHantime(() => hantime.info(id)),
   chatWith: id => openHantime(() => hantime.chat(id)),
   exam: (c, o) => playQuiz(ctx, { subject: c.subject, exam: c, ...o }),
   shop: (id, tab) => { if (tab) shopTab[id] = tab; shopMode[id] = tab === 'room' ? 'upgrade' : 'catalog'; renderShop(id); },
 };
-const openField = () => openFieldScene(ctx, { onPuzzle: () => puzzleMenu(ctx), onEdit: () => openEditor() });
 let settings = {}, users = [];
 const hantime = createHantime(ctx, { esc, ago, dn, titleOf, goHome: () => phone.home(), onLeave: f => unsubs.push(f), goPlace: id => { setTab('home'); openPlace(PLACES.find(p => p.id === id)); } });
 
@@ -327,7 +324,7 @@ function openEditor(first = false) {
   const b = openFull();
   b.innerHTML = `
     <div class="ghead"><span class="gtitle">${first ? '내 캐릭터 만들기' : '캐릭터 꾸미기'}</span><button class="icon-btn" data-x aria-label="닫기">✕</button></div>
-    ${first ? '<p style="margin:0 0 8px;opacity:.85">잔디밭에서 친구들이 볼 내 캐릭터예요. 언제든 내 정보에서 바꿀 수 있어요.</p>' : ''}
+    ${first ? '<p style="margin:0 0 8px;opacity:.85">친구들이 볼 내 캐릭터예요. 언제든 내 정보에서 바꿀 수 있어요.</p>' : ''}
     <div class="ed-stage"><canvas id="edCv" width="${AW * 6}" height="${(AH + 10) * 6}"></canvas></div>
     <div id="edOpts" class="ed-opts"></div>
     <div class="row ed-actions"><button class="btn small" data-rand>랜덤</button><button class="btn primary" data-save>저장하기</button></div>`;
