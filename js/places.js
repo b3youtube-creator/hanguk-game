@@ -13,6 +13,16 @@ const dn = u => (u && (u.name || u.id)) || '?';
 const itemById = id => ITEMS.find(i => i.id === id);
 
 /* ---------- 장면 공통 ---------- */
+// 사람 하나: 그림자, 캐릭터, 머리 위 이름
+function drawActor(g, a, x, y, sc) {
+  g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.ellipse(x, y, 7 * sc, 2.2 * sc, 0, 0, 7); g.fill();
+  drawAvatar(g, a.av, x, y + 2, sc, { flip: a.flip, frame: a.frame });
+  if (!a.label) return;
+  g.font = '700 12px Pretendard Variable, sans-serif'; g.textAlign = 'center';
+  const tw = g.measureText(a.label).width + 12, ty = y - (AH - 12) * sc;
+  g.fillStyle = a.me ? '#1f3a8a' : 'rgba(20,25,43,.72)'; g.beginPath(); g.roundRect(x - tw / 2, ty - 15, tw, 19, 9); g.fill();
+  g.fillStyle = '#fff'; g.fillText(a.label, x, ty - 1);
+}
 export function scene(ctx, { title, sub, paint, spots, actors = [], back, bg, bar, world, tick }) {
   // world: 손가락으로 끌어서 둘러보는 넓은 그림 {w, h, focus:{x,y}}. paint·actors 좌표는 world 단위
   // spots의 who: 이름표 위에 적을 사람 이름들 (기숙사 복도)
@@ -58,14 +68,7 @@ export function scene(ctx, { title, sub, paint, spots, actors = [], back, bg, ba
       else paint(g, W, H, (now - t0) / 1000);
       for (const a of world ? [...actors].sort((p, q) => p.y - q.y) : actors) {
         const x = world ? a.x : box ? box.x + a.x / 100 * box.w : a.x * W / 100, y = world ? a.y : box ? box.y + a.y / 100 * box.h : a.y * H / 100, sc = a.sc || (W < 520 ? 1.5 : 2);
-        g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.ellipse(x, y, 7 * sc, 2.2 * sc, 0, 0, 7); g.fill();
-        drawAvatar(g, a.av, x, y + 2, sc, { flip: a.flip, frame: a.frame });
-        if (a.label) {
-          g.font = '700 12px Pretendard Variable, sans-serif'; g.textAlign = 'center';
-          const tw = g.measureText(a.label).width + 12, ty = y - (AH - 12) * sc;
-          g.fillStyle = a.me ? '#1f3a8a' : 'rgba(20,25,43,.72)'; g.beginPath(); g.roundRect(x - tw / 2, ty - 15, tw, 19, 9); g.fill();
-          g.fillStyle = '#fff'; g.fillText(a.label, x, ty - 1);
-        }
+        drawActor(g, a, x, y, sc);
       }
     }
     if (world && W) g.restore();
@@ -347,7 +350,7 @@ function doorPts(L, i) { // [방 안쪽, 거실 쪽]
 }
 function walker(L, a) {
   const plan = () => {
-    const to = Math.random() < .6 ? a.home : 'L', r = floorRect(L, to), tgt = [rnd2(r[0], r[2]), rnd2(r[1], r[3])];
+    const to = a.stay || Math.random() < .6 ? a.home : 'L', r = floorRect(L, to), tgt = [rnd2(r[0], r[2]), rnd2(r[1], r[3])];
     const path = [];
     if (a.at !== to) {
       if (a.at !== 'L') path.push(...doorPts(L, a.at));
@@ -365,18 +368,28 @@ function walker(L, a) {
     a.ft = (a.ft || 0) + dt; if (a.ft > .22) { a.ft = 0; a.frame ^= 1; }
   };
 }
+const lying = u => !!(u && u.rest);
+// 집 안을 걸어 다니는 사람 하나 (i: 방 번호)
+function roomActor(L, u, i, my) {
+  const r = floorRect(L, i), a = { home: i, at: i, av: normalize(u.avatar), x: rnd2(r[0], r[2]), y: rnd2(r[1], r[3]), sc: 1.05, label: dn(u), me: u.uid === my, frame: 0 };
+  a.step = walker(L, a);
+  return a;
+}
+// 거실과 방 전체 (people: 방 순서대로 사람, 없으면 빈 방)
+function paintSuite(g, L, tier, people, my, t) {
+  paintLiving(g, L);
+  L.rooms.forEach(([zx, zy, zw, zh, door], i) => {
+    const u = people[i];
+    const z = paintZone(g, zx, zy, zw, zh, u, t, { k: 1.25, tier, door: door === 'wall' ? DOOR : null, lying: lying(u) ? { av: normalize(u.avatar), label: dn(u), me: u.uid === my } : null });
+    if (!u) { g.font = '600 13px Pretendard Variable, sans-serif'; g.textAlign = 'center'; g.fillStyle = 'rgba(20,25,43,.6)'; g.beginPath(); g.roundRect(z.bx - 28, z.by - z.bh * .55 - 14, 56, 22, 11); g.fill(); g.fillStyle = '#fff'; g.fillText('빈 방', z.bx, z.by - z.bh * .55 + 1); }
+  });
+  paintWalls(g, L);
+}
 // 집 하나 그리기: tier 4·2·1, residents: 방 순서대로 사람(없으면 빈 방)
 function openSuite(ctx, { tier, title, sub, residents, back, reopen }) {
   const L = LAYOUT[tier], pf = ctx.profile(), my = ctx.me().uid;
   const people = residents.map(u => u && (u.uid === my ? { ...u, ...pf, uid: my } : u));
-  const lying = u => !!(u && u.rest);
-  const actors = people.map((u, i) => {
-    if (!u || lying(u)) return null;
-    const r = floorRect(L, i);
-    const a = { i, home: i, at: i, av: normalize(u.avatar), x: rnd2(r[0], r[2]), y: rnd2(r[1], r[3]), sc: 1.05, label: dn(u), me: u.uid === my, frame: 0 };
-    a.step = walker(L, a);
-    return a;
-  }).filter(Boolean);
+  const actors = people.map((u, i) => u && !lying(u) ? roomActor(L, u, i, my) : null).filter(Boolean);
   const mine = people.some(u => u && u.uid === my);
   const meLying = mine && lying(pf);
   const setRest = rest => async () => { try { await ctx.api.updateProfile(my, { rest }); } catch (e) { ctx.toast(e.message); } reopen(); };
@@ -384,16 +397,7 @@ function openSuite(ctx, { tier, title, sub, residents, back, reopen }) {
     title, sub,
     world: { w: L.w, h: L.h },
     tick: dt => actors.forEach(a => a.step(dt)),
-    paint(g, W, H, t) {
-      R(g, 0, 0, W, H, '#4a3726');
-      paintLiving(g, L);
-      L.rooms.forEach(([zx, zy, zw, zh, door], i) => {
-        const u = people[i];
-        const z = paintZone(g, zx, zy, zw, zh, u, t, { k: 1.25, tier, door: door === 'wall' ? DOOR : null, lying: lying(u) ? { av: normalize(u.avatar), label: dn(u), me: u.uid === my } : null });
-        if (!u) { g.font = '600 13px Pretendard Variable, sans-serif'; g.textAlign = 'center'; g.fillStyle = 'rgba(20,25,43,.6)'; g.beginPath(); g.roundRect(z.bx - 28, z.by - z.bh * .55 - 14, 56, 22, 11); g.fill(); g.fillStyle = '#fff'; g.fillText('빈 방', z.bx, z.by - z.bh * .55 + 1); }
-      });
-      paintWalls(g, L);
-    },
+    paint(g, W, H, t) { R(g, 0, 0, W, H, '#4a3726'); paintSuite(g, L, tier, people, my, t); },
     spots: mine ? [
       { label: meLying ? '일어나기' : '침대에 눕기', x: 6, y: 91, w: 42, h: 7, go: setRest(!meLying) },
       { label: '내 방 꾸미기', x: 52, y: 91, w: 42, h: 7, go: () => decorate(ctx, reopen) },
@@ -402,25 +406,39 @@ function openSuite(ctx, { tier, title, sub, residents, back, reopen }) {
     back,
   });
 }
-// 하단 '기숙사' 탭: 내 방만 크게 그림 (움직이는 그림). 멈추는 함수를 돌려줌
-export function myRoomCanvas(cv, getUser) {
-  const g = cv.getContext('2d'); let raf = 0, a = null, last = performance.now();
+// 하단 '기숙사' 탭 그림. 4인실·2인실은 내 방이 크게 보이고 룸메이트 방이 옆에 걸쳐 보이며, 끌어서 둘러봄. 1인실·방 배정 전에는 내 방만.
+// getUser: 나, getUsers: 모두. 멈추는 함수를 돌려줌
+export function myRoomCanvas(cv, getUser, getUsers) {
+  const g = cv.getContext('2d'); let raf = 0, last = performance.now(), key = '', cam = null, drag = null, size0 = '';
+  const actors = new Map(); // uid → 걸어 다니는 사람
+  cv.style.touchAction = 'none';
+  cv.onpointerdown = e => { if (cam && !drag && key.endsWith('true')) { cv.setPointerCapture(e.pointerId); drag = { id: e.pointerId, x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y }; } };
+  cv.onpointermove = e => { if (drag?.id === e.pointerId) { cam.x = drag.cx - (e.clientX - drag.x); cam.y = drag.cy - (e.clientY - drag.y); } };
+  cv.onpointerup = cv.onpointercancel = e => { if (drag?.id === e.pointerId) drag = null; };
   const loop = now => {
     if (!cv.isConnected) return;
     raf = requestAnimationFrame(loop);
     const W = cv.clientWidth, H = cv.clientHeight; if (!W || !H) return;
     const d = Math.min(2, devicePixelRatio || 1); if (cv.width !== Math.round(W * d) || cv.height !== Math.round(H * d)) { cv.width = Math.round(W * d); cv.height = Math.round(H * d); }
-    const u = getUser(), tier = tierOf(u), [, , zw, zh] = LAYOUT[tier].rooms[0], t = now / 1000, z = Math.min(W / zw, H / zh), me = { av: normalize(u.avatar), label: dn(u), me: true };
-    const dt = Math.min(.05, (now - last) / 1000); last = now;
+    const dt = Math.min(.05, (now - last) / 1000), t = now / 1000; last = now;
+    const u = getUser(), my = u.uid, tier = tierOf(u), L = LAYOUT[tier], share = !!u.dorm && tier > 1, mine = share && L.rooms[u.dorm.bed] ? u.dorm.bed : 0;
+    const people = L.rooms.map((_, i) => i === mine ? u : share ? getUsers().find(x => x.uid !== my && x.dorm && x.dorm.floor === u.dorm.floor && x.dorm.room === u.dorm.room && x.dorm.bed === i) : null);
+    const [rx, ry, zw, zh] = L.rooms[mine], z = share ? Math.min(W * .84 / zw, H * .9 / zh) : Math.min(W / zw, H / zh);
+    const k = `${tier}-${mine}-${share}`; if (k !== key) { key = k; actors.clear(); cam = null; }
+    if (size0 !== `${W}x${H}`) { size0 = `${W}x${H}`; cam = null; }
+    if (!cam) { cam = { x: (rx + zw / 2) * z - W / 2, y: (ry + zh / 2) * z - H / 2 }; drag = null; } // 처음엔 내 방이 가운데
+    if (share) { // 집 밖은 안 보이게 (집이 화면보다 작으면 가운데)
+      const fit = (c, size, view) => size <= view ? (size - view) / 2 : Math.max(0, Math.min(size - view, c));
+      cam.x = fit(cam.x, L.w * z, W); cam.y = fit(cam.y, L.h * z, H);
+    }
+    people.forEach((p, i) => { if (!p || lying(p)) return; const a = actors.get(p.uid); if (!a || a.home !== i) { const n = roomActor(L, p, i, my); n.stay = i === mine; if (!share) n.label = ''; actors.set(p.uid, n); } else { a.av = normalize(p.avatar); if (share) a.label = dn(p); } });
+    for (const id of actors.keys()) if (!people.some(p => p && p.uid === id && !lying(p))) actors.delete(id);
     g.setTransform(d, 0, 0, d, 0, 0); g.imageSmoothingEnabled = false; g.fillStyle = '#e2ebfd'; g.fillRect(0, 0, W, H);
-    g.translate((W - zw * z) / 2, (H - zh * z) / 2); g.scale(z, z);
-    paintZone(g, 0, 0, zw, zh, u, t, { k: 1.25, tier, lying: u.rest ? me : null });
-    if (u.rest) { a = null; return; }
-    if (!a || a.zw !== zw) a = { zw, x: zw * .5, y: zh * .85, frame: 0, ft: 0, wait: 1 };
-    if (a.to) { const dx = a.to[0] - a.x, dy = a.to[1] - a.y, l = Math.hypot(dx, dy); if (l < 2) { a.to = null; a.frame = 0; a.wait = 1 + Math.random() * 3; } else { const v = Math.min(l, 46 * dt); a.x += dx / l * v; a.y += dy / l * v; if (Math.abs(dx) > 1) a.flip = dx < 0; a.ft += dt; if (a.ft > .22) { a.ft = 0; a.frame ^= 1; } } }
-    else if ((a.wait -= dt) <= 0) a.to = [zw * (.3 + Math.random() * .6), zh * (.62 + Math.random() * .34)];
-    g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.ellipse(a.x, a.y, 9, 3, 0, 0, 7); g.fill();
-    drawAvatar(g, me.av, a.x, a.y + 2, 1.05, { frame: a.frame, flip: a.flip });
+    g.translate(-Math.round(cam.x), -Math.round(cam.y)); g.scale(z, z);
+    if (share) paintSuite(g, L, tier, people, my, t);
+    else paintZone(g, rx, ry, zw, zh, u, t, { k: 1.25, tier, lying: lying(u) ? { av: normalize(u.avatar), label: dn(u), me: true } : null });
+    const list = [...actors.values()]; list.forEach(a => a.step(dt));
+    list.sort((a, b) => a.y - b.y).forEach(a => drawActor(g, a, a.x, a.y, a.sc));
   };
   raf = requestAnimationFrame(loop);
   return () => cancelAnimationFrame(raf);
