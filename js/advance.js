@@ -1,5 +1,6 @@
 // 발전과제 창: 난이도별 탭과 가지로 이어진 칸
 import { ACHS, achShown } from './study.js';
+import { achIcon } from './icons.js';
 
 // rows 한 줄이 가지 하나. 왼쪽에서 오른쪽으로 갈수록 뒤에 있는 과제 (순서대로 깰 필요는 없음)
 const LEVELS = [
@@ -40,13 +41,13 @@ export function openAdvance(ctx, id = 'easy') {
     <div class="adv-tabs" role="tablist">${LEVELS.map(x => `<button role="tab" aria-selected="${x === l}" data-lv="${x.id}">${x.icon} ${x.name}</button>`).join('')}</div>
     <div class="adv"><div class="adv-tree" style="height:${h}px"><svg aria-hidden="true">${lines}</svg>
       <div class="adv-node root" style="left:${X(0)}%;top:${rootY - MID}px"><span>${l.icon}</span><b>${n}/${all}</b></div>
-      ${rows.map((r, i) => r.map((a, c) => `<button class="adv-node${done(a) ? ' on' : ''}" data-id="${a.id}" aria-label="${a.name}, ${done(a) ? '달성' : '미달성'}" style="left:${X(c + 1)}%;top:${i * ROW}px"><span>${a.icon}</span><b>${a.name}</b></button>`).join('')).join('')}
+      ${rows.map((r, i) => r.map((a, c) => `<button class="adv-node${done(a) ? ' on' : ''}" data-id="${a.id}" aria-label="${a.name}, ${done(a) ? '달성' : '미달성'}" style="left:${X(c + 1)}%;top:${i * ROW}px"><span>${achIcon(a)}</span><b>${a.name}</b></button>`).join('')).join('')}
     </div></div>
     <div class="adv-info" aria-live="polite"></div>`);
   const pick = a => {
     b.querySelectorAll('[data-id]').forEach(el => el.classList.toggle('sel', el.dataset.id === a.id));
     const t = done(a), d = new Date(t);
-    b.querySelector('.adv-info').innerHTML = `<span>${a.icon}</span><div><b>${a.name}</b><p>${a.how}</p><small class="${t ? 'on' : ''}">${t ? `${d.getMonth() + 1}월 ${d.getDate()}일 달성` : '500 코인'}</small></div>`;
+    b.querySelector('.adv-info').innerHTML = `<span>${achIcon(a)}</span><div><b>${a.name}</b><p>${a.how}</p><small class="${t ? 'on' : ''}">${t ? `${d.getMonth() + 1}월 ${d.getDate()}일 달성` : '500 코인'}</small></div>`;
   };
   const list = rows.flat();
   pick(list.find(a => !done(a)) || list[0]);

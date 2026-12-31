@@ -25,5 +25,41 @@ const ICONS = {
   gmole: r(4, 4, 18, 11, 4, O) + p('M17 14l9 13', 'none', 'stroke-width="6"') + p('M17 14l9 13', 'none', 'stroke="#e6b27c" stroke-width="3"') + p('M9 4v11M18 4v11'),
   duel: p('M6 4l16 18M26 4 10 22', 'none', 'stroke-width="5.500"') + p('M6 4l16 18', 'none', `stroke="${L}" stroke-width="2.600"`) + p('M26 4 10 22', 'none', `stroke="${L}" stroke-width="2.600"`) + p('M17 25l8-8M15 25l-8-8') + p('M22 22l5 6M10 22l-5 6', 'none', `stroke-width="4"`),
   puzzle: p('M5 10h6c-2-6 7-6 5 0h7v6c6-2 6 7 0 5v7H5z', B) + p('M9 15h5', 'none', `stroke="${L}"`),
+  // 발전과제 (id는 study.js의 ACHS와 같음)
+  first: p('M12 7V6a4 4 0 0 1 8 0v1') + r(6, 7, 20, 22, 7, R) + r(10, 18, 12, 8, 2.5, Y) + p('M10 13h12M16 18v3'),
+  ...Object.fromEntries([['sem1', G, 1], ['sem4', B, 2], ['sem8', Y, 4]].map(([id, f, n]) => [id, p('M7 4h18v24H9a3 3 0 0 1-3-3V6z', f) + p('M6 25a3 3 0 0 1 3-3h16') + c(16, 13, 5.5, W) + `<text x="16" y="16.300" font-size="9" font-weight="800" text-anchor="middle" fill="${N}" stroke="none">${n}</text>`])),
+  aplus: r(5, 3, 22, 26, 3, W) + `<text x="14.500" y="18" font-size="14" font-weight="800" text-anchor="middle" fill="#e5484d" stroke="none">A</text>` + p('M22 7v6M19 10h6', 'none', 'stroke="#e5484d"') + p('M9 23h14'),
+  work10: p('M22 3 14 15') + p('M10 13l9 6-4 10H4z', Y) + p('M10 21l-2 8M15 22l-2 7'),
+  night: r(3, 12, 11, 17, 1.5, B) + r(14, 17, 15, 12, 1.5, L) + p('M6 16h2M10 16h1M6 21h2M10 21h1M18 21h2M24 21h2M18 25h2M24 25h2', 'none', `stroke="${Y}" stroke-width="2.4"`) + p('M25 3a6 6 0 1 0 4 9 5 5 0 0 1-4-9z', Y),
+  quiz10: p('M11 23c-6-5-5-19 5-19s11 14 5 19z', Y) + p('M12 27h8M13.500 30h5M13 14l3 3 3-3M16 17v6'),
+  eclass7: r(5, 6, 22, 15, 2.5, W) + r(8, 9, 16, 9, 1, B) + p('M2 25h28l-2 3H4z', L),
+  club: p('M12 24V7l14-3v17', 'none', 'stroke-width="2.6"') + p('M12 11l14-3') + `<ellipse cx="8.500" cy="24" rx="4.500" ry="3.600" fill="${R}"/><ellipse cx="22.500" cy="21" rx="4.500" ry="3.600" fill="${B}"/>`,
+  caps: p('M16 9V4') + c(16, 4, 1.6, Y) + r(6, 9, 20, 17, 5, L) + c(12, 16, 2, B) + c(20, 16, 2, B) + p('M12 21.500h8M3 15v5M29 15v5'),
+  gym10: p('M9 16h14', 'none', 'stroke-width="4"') + r(5, 8, 5, 16, 2, B) + r(22, 8, 5, 16, 2, B) + p('M2 13v6M30 13v6', 'none', 'stroke-width="2.6"'),
+  net20: c(21, 11, 4.5, Y) + p('M14 27c0-6 3-9 7-9s8 3 8 9z', Y) + c(11, 11, 5, W) + p('M3 27c0-6 3-9 8-9s8 3 8 9z', B),
+  ghost5: p('M2 16c7-11 21-11 28 0-7 11-21 11-28 0z', W) + c(16, 16, 6, '#8d6fd1') + c(16, 16, 2.4, N) + p('M16 3v2M6 6l1.500 2M26 6l-1.500 2'),
+  fund: p('M16 28C4 20 2 14 4 9c3-6 10-5 12 0 2-5 9-6 12 0 2 5 0 11-12 19z', R) + p('M16 13v9M12.500 17.500h7', 'none', `stroke="${W}" stroke-width="2.400"`),
+  arcade: r(5, 21, 22, 8, 3, B) + p('M16 21V11', 'none', 'stroke-width="3.4"') + c(16, 8, 5, R) + c(22.5, 25, 1.4, Y),
+  egg3: p('M16 3c6 0 10 9 10 15s-4 11-10 11S6 24 6 18 10 3 16 3z', W) + p('M6.500 16l4 3 4-3 4 3 4-3 3 2', 'none', `stroke="${B}"`) + c(12, 24, 1.3, Y) + c(20, 24, 1.3, R),
+  intern: p('M12 9V6a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v3') + r(4, 9, 24, 18, 4, O) + p('M4 17h24') + r(13.5, 15, 5, 4.5, 1, Y),
+  date: r(3, 7, 26, 19, 3, W) + p('M4 9l12 9 12-9') + p('M16 24c-5-3-5-7-2.500-7 1.500 0 2.500 1.600 2.500 1.600s1-1.600 2.500-1.600c2.500 0 2.500 4-2.500 7z', R),
+  vote: p('M11 15V4h10v11', W) + p('M13.500 9l2 2 3.500-4', 'none', 'stroke="#e5484d"') + p('M6 15h20l2 4v9H4v-9z', B) + p('M4 19h24M12 15h8', 'none', 'stroke-width="2.4"'),
+  stage: r(11, 3, 10, 16, 5, L) + p('M11 11h10M7 14c0 12 18 12 18 0M16 23v6M11 29h10'),
+  team: r(5, 6, 16, 22, 2, W) + p('M9 13h8M9 18h8M9 23h5') + p('M26 9v11a4 4 0 0 1-8 0V7a2.600 2.600 0 0 1 5.200 0v12', 'none', `stroke="${B}" stroke-width="2.200"`),
+  mt: p('M16 5 3 27h26z', Y) + p('M16 5l-3-3M16 5l3-3M16 13l-6 14h12z') + p('M16 14l-5.500 13h11z', '#8a5a34'),
+  proofbook: p('M7 4h18v24H9a3 3 0 0 1-3-3V6z', R) + p('M6 25a3 3 0 0 1 3-3h16') + p('M16 18c-5-3-5-8-2.500-8 1.500 0 2.500 1.800 2.500 1.800s1-1.800 2.500-1.800c2.500 0 2.500 5-2.500 8z', W),
+  // 편의점 음식 (id는 data.js의 ITEMS와 같음)
+  hint: p('M13 5c2-3 4-3 6 0l9 17c1 3 0 5-3 5H7c-3 0-4-2-3-5z', W) + p('M10.500 17h11v10h-11z', '#2c3a63') + c(16, 11, 1, L),
+  double: r(9, 6, 14, 23, 3, B) + p('M11 6l1-3h8l1 3z', L) + p('M17.500 10 12 19h3.500l-1 6 6-9H17z', Y),
+  time: p('M6 11h20l-3 17H9z', R) + p('M7.400 19l.8 4.500h15.600l.8-4.500z', W) + r(4, 8, 24, 4, 2, W) + p('M12 5c-1-1 1-2 0-3M17 5c-1-1 1-2 0-3'),
+  lunch: r(3, 6, 26, 20, 4, '#3a4a78') + r(6, 9, 11, 14, 2, W) + c(11.5, 16, 2, R) + r(19, 9, 7, 6, 1.5, Y) + r(19, 17, 7, 6, 1.5, G),
+  // 운동
+  run: p('M3 21c5-1 7-6 8-11l5 1 1 4 10 4c2 1 3 3 2 6H4c-1 0-1-3-1-4z', B) + p('M3 21.500h26v4H4z', W) + p('M14 16l3-2M17 18l3-2'),
+  rope: p('M7 13C2 32 30 32 25 13', 'none', `stroke-width="4"`) + p('M7 13C2 32 30 32 25 13', 'none', `stroke="${Y}" stroke-width="1.800"`) + r(4.5, 3, 5, 11, 2.5, R) + r(22.5, 3, 5, 11, 2.5, R),
 };
+// 다른 이름으로 같은 그림을 쓰는 것
+Object.assign(ICONS, { schol: ICONS.medal, grad: ICONS.cap, duel3: ICONS.duel, squat: ICONS.gym10 });
+// 그림이 있으면 그림, 없으면 원래 이모지
+export const icoOr = (id, emoji) => ICONS[id] ? ico(id) : emoji;
 export const ico = (id, cls = '') => `<svg class="ic-c ${cls}" viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="${N}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[id]}</svg>`;
+export const achIcon = a => icoOr(a.id === 'proof' ? 'proofbook' : a.id, a.icon);

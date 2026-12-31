@@ -14,7 +14,7 @@ import { OPTIONS, LABELS, PICK, normalize, randomAvatar, canvasFor, draw as draw
 import { openFieldScene } from './field.js';
 import { openMainHall, openLibrary, openDorm, openOffice, openShelf, openNotebook, pickRoom, capOf, decorate, openRoom, myRoomCanvas } from './places.js';
 import { sprHTML } from './furniture.js';
-import { ico } from './icons.js';
+import { ico, icoOr } from './icons.js';
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -77,6 +77,7 @@ const ctx = {
   openShelf: () => openShelf(ctx), quiz: () => quizMenu(ctx, () => openLibrary(ctx)), openNotebook: () => openNotebook(ctx),
   field: () => openField(),
   missions: () => { closeSheet(); renderMission(); },
+  notices: cb => hantime.notices(cb), openNotice: id => { closeFull(); setTab('community'); hantime.info(id); },
   chatWith: id => { closeSheet(); closeFull(); setTab('community'); hantime.chat(id); },
   exam: (c, o) => playQuiz(ctx, { subject: c.subject, exam: c, ...o }),
   shop: (id, tab) => { if (tab) shopTab[id] = tab; shopMode[id] = tab === 'room' ? 'upgrade' : 'catalog'; renderShop(id); },
@@ -283,7 +284,7 @@ function renderShop(shop, place = shop === 'welfare' ? WELFARE : PLACES.find(p =
     ${tabs.length > 1 ? `<div class="shop-tabs">${tabs.map(([id, label]) => `<button data-stab="${id}" class="${id === shopTab[shop] ? 'on' : ''}">${label}</button>`).join('')}</div>` : ''}
     <div class="shop-grid">${all.filter(i => f(i)).map(i => {
       const have = i.type === 'consumable' ? (inv[i.id] || 0) : owned.has(i.id);
-      return `<div class="item"><div class="ic">${i.sp ? sprHTML(i.sp, 40) : i.icon}</div><b>${esc(i.name)}</b><small>${esc(i.effect)}</small>
+      return `<div class="item"><div class="ic">${i.sp ? sprHTML(i.sp, 40) : icoOr(i.type === 'consumable' ? i.id : '', i.icon)}</div><b>${esc(i.name)}</b><small>${esc(i.effect)}</small>
         <div class="row"><span class="price"><span class="coin-dot"></span>${i.price.toLocaleString()}</span>
         ${i.type !== 'consumable' && have ? `<span class="tag">${i.type === 'room' ? '해금됨' : '보유'}</span>` : i.needs && !owned.has(i.needs) ? '<span class="tag">잠김</span>' : `<button class="btn primary small" data-buy="${i.id}">${i.type === 'room' ? '해금' : '사기'}</button>`}</div>
         ${i.type === 'consumable' && have ? `<small>가진 개수 ${have}</small>` : ''}</div>`;

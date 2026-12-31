@@ -4,6 +4,7 @@ import { draw as drawAvatar, normalize } from './avatar.js';
 const GYM_MAX = 25; // 여기까지 5번마다 최대 행동력 +1 (study.js의 apMax와 같은 기준)
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const SQUATS = 8, RUN_SEC = 20, ROPE_MAX = 30;
+import { icoOr } from './icons.js';
 export const SPORTS = [
   { id: 'squat', icon: '🏋️', name: '스쿼트', unit: '번', pass: 4, how: `버튼을 누르고 있으면 내려가요. 초록 칸에서 손을 떼면 성공! 모두 ${SQUATS}번 해요.`, goal: '4번 이상 성공하면 운동 완료', play: playSquat },
   { id: 'run', icon: '🏃', name: '러닝머신', unit: '초', pass: 10, how: `왼발과 오른발을 번갈아 눌러 달려요. 점점 빨라지는 벨트에서 ${RUN_SEC}초를 버텨 보세요.`, goal: '10초 이상 버티면 운동 완료', play: playRun },
@@ -15,7 +16,7 @@ const bestOf = (p, s) => p.best?.[`gym_${s.id}`] || 0;
 // back: 체육관으로 돌아가기, leave: 게임을 열기 전에 체육관 화면 정리하기
 export function sportIntro(ctx, id, back, leave = () => {}) {
   const s = SPORTS.find(x => x.id === id), p = ctx.profile(), n = p.cnt?.gym || 0;
-  const b = ctx.sheet(`<div class="act-head"><span class="act-ic">${s.icon}</span><div><h2>${s.name}</h2><div class="muted">내 최고 기록 ${bestOf(p, s)}${s.unit}</div></div></div>
+  const b = ctx.sheet(`<div class="act-head"><span class="act-ic">${icoOr(s.id, s.icon)}</span><div><h2>${s.name}</h2><div class="muted">내 최고 기록 ${bestOf(p, s)}${s.unit}</div></div></div>
     <p class="act-text">${s.how}</p><p class="muted">${s.goal} · 지금까지 운동 ${n}번<br>${n >= GYM_MAX ? '더 늘어날 행동력이 없을 만큼 튼튼해요.' : `${5 - n % 5}번 더 하면 최대 행동력이 1 늘어요.`}</p>
     <button class="btn primary wide" data-go>시작하기 <span class="ap-cost">⚡1</span></button>`);
   const go = b.querySelector('[data-go]');
@@ -48,8 +49,8 @@ export function topThree(users, s) {
 }
 export function openRecords(ctx) {
   const me = ctx.me().uid, name = u => `<span class="${u.uid === me ? 'rec-me' : ''}">${esc(u.name || u.id || '?')}</span>`;
-  ctx.sheet(`<div class="act-head"><span class="act-ic">🏆</span><div><h2>기록표</h2><div class="muted">운동별 최고 기록 1~3위</div></div></div>
-    ${SPORTS.map(s => { const top = topThree(ctx.users(), s); return `<h3 class="sheet-h">${s.icon} ${s.name}</h3>
+  ctx.sheet(`<div class="act-head"><span class="act-ic">${icoOr('trophy')}</span><div><h2>기록표</h2><div class="muted">운동별 최고 기록 1~3위</div></div></div>
+    ${SPORTS.map(s => { const top = topThree(ctx.users(), s); return `<h3 class="sheet-h">${icoOr(s.id, s.icon)} ${s.name}</h3>
       <ol class="gym-rec">${[0, 1, 2].map(i => `<li><i>${'🥇🥈🥉'.match(/./gu)[i]}</i><b>${top[i] ? top[i][1].map(name).join(', ') : '<small>아직 없어요</small>'}</b><em>${top[i] ? top[i][0] + s.unit : ''}</em></li>`).join('')}</ol>`; }).join('')}`);
 }
 
