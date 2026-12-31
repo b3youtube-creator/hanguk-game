@@ -207,20 +207,3 @@ function playRope(ctx, s, back) {
     },
   });
 }
-
-/* ---------- 체육관 방 안에 놓이는 기구 그림 ---------- */
-export function paintGear(g, W, H) {
-  const u = Math.min(W / 390, 1.4);
-  { const x = W * .5, y = H * .24; rr(g, x - 38 * u, y - 48 * u, 76 * u, 82 * u, 7, '#8a5a34'); rr(g, x - 33 * u, y - 43 * u, 66 * u, 72 * u, 4, '#fff'); // 벽에 걸린 기록표
-    rr(g, x - 33 * u, y - 43 * u, 66 * u, 15 * u, 4, '#3a6ee8');
-    ['#f0b429', '#a9b4c6', '#cd8b52'].forEach((c, i) => { rr(g, x - 27 * u, y + (-22 + i * 16) * u, 10 * u, 10 * u, 5 * u, c); rr(g, x - 12 * u, y + (-19.5 + i * 16) * u, (38 - i * 7) * u, 5 * u, 2, '#cfd7e6'); }); }
-  { const x = W * .26, y = H * .5; shadow(g, x, y + 2, 62 * u); // 바벨과 거치대
-    for (const q of [-1, 1]) { rr(g, x + q * 34 * u - 4 * u, y - 82 * u, 8 * u, 82 * u, 3, '#5b6782'); rr(g, x + q * 34 * u - 14 * u, y - 5 * u, 28 * u, 7 * u, 3, '#434d66'); }
-    rr(g, x - 66 * u, y - 72 * u, 132 * u, 5 * u, 2, '#aab3c4'); for (const q of [-1, 1]) { rr(g, x + q * 52 * u - 5 * u, y - 94 * u, 10 * u, 50 * u, 4, '#e5484d'); rr(g, x + q * 62 * u - 4 * u, y - 87 * u, 8 * u, 36 * u, 3, '#2f3d66'); } }
-  { const x = W * .74, y = H * .5; shadow(g, x, y + 4, 66 * u); // 러닝머신
-    rr(g, x - 62 * u, y - 14 * u, 124 * u, 17 * u, 8, '#2b3244'); rr(g, x - 54 * u, y - 11 * u, 100 * u, 6 * u, 3, '#6a7691');
-    rr(g, x + 46 * u, y - 88 * u, 7 * u, 80 * u, 3, '#7b879e'); rr(g, x + 14 * u, y - 60 * u, 36 * u, 5 * u, 2, '#7b879e'); rr(g, x + 24 * u, y - 100 * u, 36 * u, 20 * u, 5, '#2f3d66'); rr(g, x + 29 * u, y - 96 * u, 26 * u, 11 * u, 3, '#8ff0c0'); }
-  { const x = W * .5, y = H * .68; rr(g, x - 84 * u, y - 24 * u, 168 * u, 50 * u, 12, '#7f9fe8'); rr(g, x - 78 * u, y - 18 * u, 156 * u, 38 * u, 9, '#93b0f0'); // 매트와 줄넘기
-    g.strokeStyle = '#f08a24'; g.lineWidth = 4 * u; g.lineCap = 'round'; g.beginPath(); g.moveTo(x - 46 * u, y - 4 * u); g.bezierCurveTo(x - 20 * u, y + 30 * u, x + 4 * u, y - 36 * u, x + 14 * u, y); g.bezierCurveTo(x + 20 * u, y + 20 * u, x + 36 * u, y + 10 * u, x + 46 * u, y - 4 * u); g.stroke();
-    for (const q of [-1, 1]) rr(g, x + q * 48 * u - 4 * u, y - 16 * u, 8 * u, 18 * u, 4, '#3a6ee8'); }
-}

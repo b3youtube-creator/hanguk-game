@@ -586,6 +586,7 @@ select option{color:#1d2433;background:#fff}
 .todo-chip{position:absolute;z-index:4;top:calc(66px + var(--safe-t));left:50%;transform:translateX(-50%);height:36px;padding:0 14px;border-radius:999px;background:#f91f15;color:#fff;font-weight:700;font-size:13px;box-shadow:0 3px 10px rgba(0,0,0,.25)}
 
 /* e-class (단과대) */
+.scene-spot.pin-low{align-items:flex-end}
 .scene-spot.spot-main .pin{font-size:20px;padding:12px 34px;background:var(--brand);border-color:var(--brand);color:#fff}
 .scene-spot.spot-sub .pin{font-size:12px;padding:3px 10px;border-width:1.5px}
 .ec{margin:calc(-16px - var(--safe-t)) -18px calc(-18px - var(--safe-b));flex:1;background:var(--bg);color:var(--ink)}
