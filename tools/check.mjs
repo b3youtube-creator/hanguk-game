@@ -118,6 +118,15 @@ try {
   await tap('[data-del]'); if ((await wall()).includes('data:image/jpeg') || await page.$('[data-w=photo]')) bad('사진이 안 지워짐');
   where = '한대타임 글쓰기'; await tap('.tabbar [data-tab=phone]'); await tap('.ph-apps [data-app=hantime]'); await tap('[data-ctab=board]'); await tap('.bd[data-b=free]'); await tap('#writeBtn');
   if (!await page.evaluate(() => { const a = document.querySelector('.write-head').getBoundingClientRect(), b = document.querySelector('.comm-body').getBoundingClientRect(); return Math.abs(a.bottom - b.bottom) < 3; })) bad('익명·완료 줄이 맨 아래에 없음');
+  // 글·댓글: 아이콘과 이름이 보이고, 공감·댓글 수가 한 줄이고, 익명 번호가 사람마다 하나씩이고, 익명을 끄면 이름으로 달리는지
+  where = '한대타임 댓글'; await page.fill('#ptitle', '점검 글'); await page.fill('#pbody', '점검 내용'); await tap('#postForm [type=submit]'); await tap('.post:not([data-pid^=bait])');
+  await page.evaluate(async () => { const k = 'hanguk-demo-v1', s = JSON.parse(localStorage[k]), p = s.posts[0], t = Date.now() - 6e5; p.comments = ['x', 'y', 'x', p.aid].map((aid, i) => ({ id: 'k' + i, aid, anon: true, author: '', authorTitle: '', body: '댓글 ' + i, createdAt: t })); p.commentCount = 4; localStorage[k] = JSON.stringify(s); });
+  await page.reload(); await page.waitForSelector('#app.show'); await page.waitForTimeout(300);
+  await tap('.tabbar [data-tab=phone]'); await tap('.ph-apps [data-app=hantime]'); await tap('[data-ctab=board]'); await tap('.bd[data-b=free]'); await tap('.post:not([data-pid^=bait])');
+  await tap('#canon'); await page.fill('#cinput', '이름 댓글'); await tap('.cbox .send'); await page.waitForTimeout(150);
+  const names = await page.$$eval('.comment .writer', l => l.map(x => x.innerText.trim()));
+  if (!/^익명1,익명2,익명1,익명\(글쓴이\).*,tester/.test(names.join())) bad(`댓글 이름이 이상함: ${names}`);
+  if (!await page.evaluate(() => { const y = q => document.querySelector(q).getBoundingClientRect(), m = y('.detail .writer .mini'), v = y('.detail .vote'), c = y('.detail .cm'), h = y('.detail h2'); return m.width > 20 && m.bottom <= h.top && v.top === c.top && v.right < c.left && getComputedStyle(document.querySelector('.detail .vote')).backgroundColor === 'rgba(0, 0, 0, 0)'; })) bad('글쓴이 칸이 안 보이거나 공감·댓글 수가 한 줄이 아님');
   where = '복지동'; await home(); await tap('.tabbar [data-tab=dorm]'); await tap('#dormActs button', 2); if ((await page.$$eval('.who i', l => l.length)) !== 2) bad('복도에 사는 사람 이름이 안 보임'); await tap('.scene-spot', 1); if (!(await page.innerText('.toast')).includes('아무도 살지 않아요')) bad('빈방 문구가 안 나옴'); await tap('[data-bar]', 0); await tap('.scene-spot', 1);
   const tabs = await page.$$eval('[data-stab]', l => l.length); if (tabs < 8) bad(`가구 칸이 ${tabs}개뿐`);
   await tap('[data-buy]'); await page.waitForTimeout(100); if (!(await page.innerText('#sheet')).includes('보유')) bad('가구를 사도 보유로 안 바뀜');
