@@ -2,7 +2,7 @@
 import { draw as drawAvatar, normalize } from './avatar.js';
 
 const GYM_MAX = 25; // 여기까지 5번마다 최대 행동력 +1 (study.js의 apMax와 같은 기준)
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const SQUATS = 8, RUN_SEC = 20, ROPE_MAX = 30;
 import { icoOr } from './icons.js';
 export const SPORTS = [
@@ -56,7 +56,8 @@ export function openRecords(ctx) {
 
 /* ---------- 게임 화면 틀 ---------- */
 // buttons: 아래 버튼 글자들. press(i)·release(i): 버튼(또는 화면)을 눌렀을 때와 뗐을 때. step(dt): 한 장면 계산, paint(g, W, H): 그리기
-function stage(ctx, s, back, { buttons, keys, anywhere, press, release = () => {}, step, paint, info }) {
+// done(score): 끝났을 때 할 일 (없으면 체육관 결과 화면)
+export function stage(ctx, s, back, { done = score => finish(ctx, s, back, score), buttons, keys, anywhere, press, release = () => {}, step, paint, info }) {
   const b = ctx.openFull(); let over = false, raf = 0, last = performance.now(), wait = 1.6;
   b.innerHTML = `<div class="ghead"><span class="gtitle">${s.name}</span><button class="icon-btn" data-x aria-label="그만하기">✕</button></div><div class="qnum" data-info></div>
     <div class="play gym-play"><canvas></canvas><div class="gym-btns">${buttons.map((t, i) => `<button class="btn primary" data-b="${i}">${t}</button>`).join('')}</div></div>`;
@@ -85,21 +86,21 @@ function stage(ctx, s, back, { buttons, keys, anywhere, press, release = () => {
   };
   raf = requestAnimationFrame(loop);
   // 마지막 장면을 잠깐 보여 준 뒤 결과로
-  return { end: score => { if (over) return; over = true; setTimeout(() => { if (!cv.isConnected) return quit(); quit(); finish(ctx, s, back, score); }, 900); } };
+  return { end: score => { if (over) return; over = true; setTimeout(() => { if (!cv.isConnected) return quit(); quit(); done(score); }, 900); } };
 }
-function say(g, x, y, text, color, size = 26) {
+export function say(g, x, y, text, color, size = 26) {
   g.font = `800 ${size}px "Pretendard Variable",Pretendard,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.lineWidth = 6; g.lineJoin = 'round'; g.strokeStyle = '#fff'; g.strokeText(text, x, y); g.fillStyle = color; g.fillText(text, x, y);
 }
-const rr = (g, x, y, w, h, r, c) => { g.fillStyle = c; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); };
+export const rr = (g, x, y, w, h, r, c) => { g.fillStyle = c; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); };
 function backdrop(g, W, H, fy) {
   g.fillStyle = '#e4ebf6'; g.fillRect(0, 0, W, H);
   g.fillStyle = '#d3def0'; g.fillRect(0, fy * .62, W, fy * .38);
   for (const x of [.08, .56]) { rr(g, W * x, H * .06, W * .36, H * .24, 8, '#fff'); rr(g, W * x + 5, H * .06 + 5, W * .36 - 10, H * .24 - 10, 5, '#b9dcf5'); g.fillStyle = '#fff'; g.fillRect(W * (x + .18) - 2, H * .06, 4, H * .24); }
   g.fillStyle = '#5c6f94'; g.fillRect(0, fy, W, H - fy); g.fillStyle = '#6d81a8'; g.fillRect(0, fy, W, 5);
 }
-const shadow = (g, x, y, r) => { g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); g.ellipse(x, y, r, r * .24, 0, 0, 7); g.fill(); };
-const GOOD = '#1f9d61', BAD = '#e5484d';
+export const shadow = (g, x, y, r) => { g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); g.ellipse(x, y, r, r * .24, 0, 0, 7); g.fill(); };
+export const GOOD = '#1f9d61', BAD = '#e5484d';
 
 /* ---------- 스쿼트 ---------- */
 function playSquat(ctx, s, back) {

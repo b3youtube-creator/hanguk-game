@@ -226,7 +226,7 @@ let page = 0, dragMoved = false; // page: 보고 있는 페이지
 function renderCampus() {
   const c = $('#campus');
   c.innerHTML = PAGES.map((g, i) => `<section class="map-page" aria-label="${g.name}"><div class="map-art">${mapSVG(i, g.places)}${g.places.map(id => { const p = PLACES.find(x => x.id === id), at = spotStyle(id);
-    return `<button class="mbox" data-place="${id}" style="${at.box}" aria-label="${p.name}"><span class="pin" style="${at.pin}">${p.name}</span></button>`; }).join('')}${i === 0 ? `<button class="map-sign" style="${signStyle}" aria-label="학사일정"></button>` : ''}</div></section>`).join('');
+    return `<button class="mbox" data-place="${id}" style="${at.box}" aria-label="${p.name}"><span class="pin" style="${at.pin}">${p.name}</span></button>`; }).join('')}${g.sign ? `<button class="map-sign" style="${signStyle}" aria-label="학사일정"></button>` : ''}</div></section>`).join('');
   $('#pageTabs').innerHTML = PAGES.map((g, i) => `<button>${i === 0 ? '‹ ' : ''}${g.name}${i === PAGES.length - 1 ? ' ›' : ''}</button>`).join('');
   c.querySelectorAll('.mbox').forEach(el => el.onclick = () => { if (!dragMoved) openPlace(PLACES.find(p => p.id === el.dataset.place)); });
   c.querySelector('.map-sign').onclick = () => { if (!dragMoved) openSchedule(ctx); };

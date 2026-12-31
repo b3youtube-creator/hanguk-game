@@ -232,7 +232,7 @@ export function createHantime(ctx, { esc, ago, dn, titleOf, goHome, onLeave, goP
     const p = pf(), pr = progress(p); if (more.length) { pr.taking = [...pr.taking, ...more]; pr.load = load; }
     if (p.grades?.[c.id] !== undefined) return `이미 들은 강의예요 (${letter(p.grades[c.id])})`;
     if (c.major && c.major !== p.major) return `${COLLEGES.find(x => x.id === c.major).name} 전공 학생만 들을 수 있어요`;
-    if (pr.extra) return '모자란 졸업 학점은 단과대 e-class에서 신청해요';
+    if (pr.extra) return '모자란 졸업 학점은 휴대폰 e-class에서 신청해요';
     if (c.year !== pr.year || pr.finished) return `${c.year}학년에 듣는 강의예요`;
     const cb = creditBlock(p, pr, c); if (cb) return cb;
     const x = customs(p).find(x => x.day === c.day && x.start < c.start + c.len && c.start < x.start + x.len);
