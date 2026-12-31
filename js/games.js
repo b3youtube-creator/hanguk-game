@@ -90,7 +90,7 @@ export function playQuiz(ctx, { subject, exam = null, back = ctx.closeFull, fact
       reward = score * 100 + (score === qs.length ? 200 : 0);
       if (doubled) reward *= 2;
       msg = score === qs.length ? '만점이에요!' : '수고했어요.';
-      await ctx.act({ coins: reward, inc: score === qs.length ? { 'cnt.perfect': 1 } : {}, day: 'quiz' });
+      await ctx.act({ coins: reward, memo: '퀴즈', inc: score === qs.length ? { 'cnt.perfect': 1 } : {}, day: 'quiz' });
     }
     b.innerHTML = `
       <div class="result">
@@ -166,7 +166,7 @@ function playPuzzle(ctx, n, back) {
     if (tiles.every((t, k) => t === k)) {
       done = true; draw();
       const reward = n === 3 ? 300 : 800;
-      await ctx.act({ coins: reward, day: 'game' });
+      await ctx.act({ coins: reward, memo: '캠퍼스 퍼즐', day: 'game' });
       const sec = Math.round((Date.now() - t0) / 1000);
       setTimeout(() => {
         b.querySelector('.gtools').innerHTML = `<p style="margin:0">완성! ${moves}번 움직여 ${sec}초 걸렸어요. <b>+${reward} 코인</b></p>

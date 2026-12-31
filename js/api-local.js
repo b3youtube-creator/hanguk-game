@@ -1,4 +1,5 @@
 // 체험 모드: Firebase 설정 전, 이 기기(브라우저)에만 저장
+import { monthOf, bankLine } from './bank.js';
 const KEY = 'hanguk-demo-v1';
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
 let S = Object.assign({ users: {}, accounts: {}, posts: [], notices: [], session: null }, load());
@@ -26,6 +27,8 @@ function put(u, patch) {
   }
 }
 
+const bank = (uid, line) => { const k = `${uid}_${monthOf(line.t)}`; S.bank = S.bank || {}; (S.bank[k] = S.bank[k] || []).push(line); };
+
 export function createLocalApi() {
   return {
     mode: 'demo',
@@ -43,7 +46,7 @@ export function createLocalApi() {
       const uid = 'u' + Date.now().toString(36);
       S.accounts[id] = { uid, pw: await hash(pw) };
       S.users[uid] = { id, role: id === 'unnamed' ? 'admin' : '', coins: 5000, v2: true, semDone: 0, grades: {}, inventory: {}, owned: [], title: '', courses: {}, createdAt: Date.now() };
-      S.session = uid; save();
+      bank(uid, bankLine(5000, '입학 축하금', 5000)); S.session = uid; save();
     },
     async login(id, pw) {
       const a = S.accounts[id];
@@ -55,7 +58,7 @@ export function createLocalApi() {
     async nameTaken(name, uid) { return Object.entries(S.users).some(([k, u]) => k !== uid && (u.name === name || u.id === name)); },
     onProfile(uid, cb) { return sub(() => S.users[uid] && cb({ uid, ...clone(S.users[uid]) })); },
     async updateProfile(uid, patch) { put(S.users[uid], patch); save(); },
-    async act(uid, { set = {}, inc = {} }) { const u = S.users[uid]; put(u, set); for (const [k, n] of Object.entries(inc)) put(u, { [k]: (at(u, k) || 0) + n }); save(); },
+    async act(uid, { set = {}, inc = {}, line }) { if (line) bank(uid, line); const u = S.users[uid]; put(u, set); for (const [k, n] of Object.entries(inc)) put(u, { [k]: (at(u, k) || 0) + n }); save(); },
     async change(uid, fn) { const patch = fn(clone(S.users[uid])); if (patch) { put(S.users[uid], patch); save(); } return !!patch; },
     onReviews(cb) { return sub(() => cb(clone(S.reviews || []).sort((a, b) => b.createdAt - a.createdAt))); },
     async addReview({ course, star, text, author }) { const id = `${course}_${uidOf()}`; S.reviews = (S.reviews || []).filter(r => r.id !== id); S.reviews.push({ id, uid: uidOf(), course, star, text, author, createdAt: Date.now() }); save(); },
@@ -72,8 +75,9 @@ export function createLocalApi() {
         if (u.owned.includes(item.id)) fail('이미 가지고 있어요.');
         u.owned.push(item.id);
       }
-      u.coins -= item.price; save();
+      u.coins -= item.price; bank(uid, bankLine(-item.price, item.name, u.coins)); save();
     },
+    async getBank(uid, month) { return clone(S.bank?.[`${uid}_${month}`] || []); },
     async useItem(uid, k) { const u = S.users[uid]; if ((u.inventory[k] || 0) > 0) { u.inventory[k]--; save(); } },
     onNotices(cb) { return sub(() => cb(clone(S.notices || []).sort((a, b) => b.createdAt - a.createdAt))); },
     async deleteNotice(id) { S.notices = (S.notices || []).filter(n => n.id !== id); save(); },

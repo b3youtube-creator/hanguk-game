@@ -35,9 +35,9 @@ let ctxToast = () => {};
 const card = (html, cls = '') => `<section class="card-w ${cls}">${html}</section>`;
 const btn = (attr, text, cls = 'primary') => `<button class="btn ${cls} wide" ${attr}>${text}</button>`;
 // 보상은 한 번만: 받은 표시(claim)를 내 정보에 같이 저장
-async function claim(ctx, id, { coins = 0, inc = {}, set = {}, day = null }, msg) {
+async function claim(ctx, id, { coins = 0, memo, inc = {}, set = {}, day = null }, msg) {
   if (got(ctx, id)) return false;
-  if (!await ctx.act({ coins, inc, set: { ...set, [`claim.${id}`]: 1 }, day })) return false;
+  if (!await ctx.act({ coins, memo, inc, set: { ...set, [`claim.${id}`]: 1 }, day })) return false;
   ctx.toast(msg); return true;
 }
 
@@ -64,7 +64,7 @@ function openDates(ctx, back) {
     root.innerHTML = card(`<div class="heart">${same >= 4 ? '💘' : same >= 2 ? '💗' : '🤝'}</div><h3 class="mid">${esc(w.name)}님과 ${same * 20}%</h3><p class="mid">${['반대가 끌린다잖아요!', '알아 갈 게 많은 사이예요.', '은근히 통하는 데가 있어요.', '꽤 잘 맞는데요?', '거의 소울메이트예요!', '혹시 같은 사람이에요?'][same]}</p>`)
       + card(qs.map((q, i) => `<div class="cmp"><span class="${mine[i] === theirs[i] ? 'ok' : ''}">나 <b>${q[mine[i]]}</b></span><span>${esc(w.name)} <b>${q[theirs[i]]}</b></span></div>`).join(''))
       + (got(ctx, cur.id) ? btn('data-back', '과팅 첫 화면으로', 'ghost') : btn('data-get', `보상 받기 +${won(pay)}코인 · 인맥 +${1 + (same >> 1)}`)) + btn('data-dm', `${esc(w.name)}님에게 채팅하기`, 'ghost');
-    click(root, '[data-get]', async () => { view = cur.id; if (await claim(ctx, cur.id, { coins: pay, inc: { 'stat.net': 1 + (same >> 1), 'cnt.date': 1 } }, `과팅 완료! +${won(pay)}코인`)) paint(); });
+    click(root, '[data-get]', async () => { view = cur.id; if (await claim(ctx, cur.id, { coins: pay, memo: '과팅', inc: { 'stat.net': 1 + (same >> 1), 'cnt.date': 1 } }, `과팅 완료! +${won(pay)}코인`)) paint(); });
     click(root, '[data-back]', () => { view = null; paint(); });
     click(root, '[data-dm]', () => { clean(); ctx.chatWith(other); });
   };
@@ -123,9 +123,9 @@ export function openElection(ctx, back) {
     click(root, '[data-v]', async el => {
       if (!el.dataset.sure) { root.querySelectorAll('[data-sure]').forEach(x => { delete x.dataset.sure; x.textContent = '뽑기'; }); el.dataset.sure = 1; el.textContent = '한 번 더 누르면 투표'; return; }
       const v = { eid: e.id, uid: me, to: el.dataset.v, at: Date.now() }; await ctx.api.addOne('votes', v, `${e.id}_${me}`); my = v;
-      await claim(ctx, 'v' + e.id, { coins: 500, inc: { 'cnt.vote': 1 } }, '투표했어요! +500코인'); paint();
+      await claim(ctx, 'v' + e.id, { coins: 500, memo: '총학 선거 투표', inc: { 'cnt.vote': 1 } }, '투표했어요! +500코인'); paint();
     });
-    click(root, '[data-win]', async () => { if (await claim(ctx, 'e' + e.id, { coins: 5000, set: { pres: e.id } }, '총학생회장이 됐어요! 이름 앞에 👑가 붙어요')) paint(); });
+    click(root, '[data-win]', async () => { if (await claim(ctx, 'e' + e.id, { coins: 5000, memo: '총학생회장 당선', set: { pres: e.id } }, '총학생회장이 됐어요! 이름 앞에 👑가 붙어요')) paint(); });
     click(root, '[data-open]', async el => { const t = Date.now(), d = +el.dataset.open * DAY; await ctx.api.setSettings({ ...(ph === 'done' ? { lastElection: e.id } : {}), election: { id: t.toString(36), reg: t + d, end: t + 2 * d } }); ctx.toast('선거를 열었어요'); });
     click(root, '[data-next]', async el => { if (!el.dataset.sure) { el.dataset.sure = 1; el.textContent = '한 번 더 누르면 바뀌어요'; return; } const t = Date.now(); await ctx.api.setSettings({ election: ph === 'reg' ? { id: e.id, reg: t, end: t + e.end - e.reg } : { id: e.id, reg: e.reg, end: t } }); });
   };
@@ -148,7 +148,7 @@ export function openStage(ctx, back) {
       + (admin(ctx) ? card(`<h3>관리자</h3>${on ? btn('data-end', '축제 지금 끝내기', 'ghost') : `<div class="row3">${[1, 3, 7].map(d => `<button class="btn ghost small" data-open="${d}">${d}일 열기</button>`).join('')}</div>`}`) : '');
     click(root, '[data-s]', async el => { if (await ctx.act({ ap: -1 })) rhythm(ctx, SONGS[+el.dataset.s], back, f); });
     click(root, '[data-w]', el => { const s = shows.find(x => x.uid === el.dataset.w); clean(); watch(ctx, s, on, () => openStage(ctx, back)); });
-    click(root, '[data-win]', async () => { if (await claim(ctx, 'f' + f.id, { coins: 5000 }, '축제 1등! +5,000코인')) paint(); });
+    click(root, '[data-win]', async () => { if (await claim(ctx, 'f' + f.id, { coins: 5000, memo: '축제 1등' }, '축제 1등! +5,000코인')) paint(); });
     click(root, '[data-open]', async el => { const t = Date.now(); await ctx.api.setSettings({ festival: { id: t.toString(36), end: t + el.dataset.open * DAY } }); ctx.toast('축제를 열었어요'); });
     click(root, '[data-end]', async el => { if (!el.dataset.sure) { el.dataset.sure = 1; el.textContent = '한 번 더 누르면 끝나요'; return; } await ctx.api.setSettings({ festival: { id: f.id, end: Date.now() } }); });
   };
@@ -188,7 +188,7 @@ function rhythm(ctx, [song, bpm], back, fest) {
       if (!old) await ctx.api.addOne('shows', { fid: fest.id, uid: ctx.me().uid, name: dn(ctx.profile()), song, score, cheers: [], at: Date.now() }, id);
       else if (score > old.score) await ctx.api.editOne('shows', id, () => ({ score, song })); else best = false;
     } catch (e) { ctx.toast(e.message); }
-    await ctx.act({ coins: pay, inc: { 'cnt.stage': 1 }, day: 'stage' });
+    await ctx.act({ coins: pay, memo: '축제 공연', inc: { 'cnt.stage': 1 }, day: 'stage' });
     const b = page(ctx, '무대가 끝났어요', () => openStage(ctx, back));
     b.innerHTML = `<div class="result"><div class="big">${won(score)}점</div><p>${score >= 850 ? '앙코르가 쏟아져요!' : score >= 550 ? '관객들이 같이 뛰었어요!' : '떨렸지만 끝까지 해냈어요.'}</p><p><b>${pay ? `+${won(pay)}코인` : '오늘 받을 코인은 다 받았어요'}</b>${best ? '' : ' · 순위에는 예전 최고 점수가 남아요'}</p><button class="btn gold" data-ok>무대 순위 보기</button></div>`;
     b.querySelector('[data-ok]').onclick = () => openStage(ctx, back);
@@ -291,7 +291,7 @@ function enter(ctx, id, back) {
     const [gr, pay] = gradeOf(g), did = g.part?.[me];
     root.innerHTML = card(`<div class="paper"><small>${TEAM[g.major].name} 최종본</small><h3>${esc(g.title)}</h3>${g.members.filter(m => g.part?.[m]).map(m => `<p>${esc(g.part[m].text)}<small>${nameOf(ctx, m)}</small></p>`).join('') || '<p>아무도 내지 않았어요…</p>'}<b class="stamp">${gr}</b></div>${g.members.some(m => !g.part?.[m]) ? `<p class="muted">안 낸 사람: ${g.members.filter(m => !g.part?.[m]).map(m => nameOf(ctx, m)).join(', ')}</p>` : ''}`)
       + (got(ctx, g.id) ? '' : did ? btn('data-get', `보상 받기 +${won(pay)}코인 · 인맥 +2 · 지식 +1`) : btn('data-skip', '다음에는 꼭 낼게요', 'ghost'));
-    click(root, '[data-get]', async () => { if (await claim(ctx, g.id, { coins: pay, inc: { 'stat.net': 2, 'stat.know': 1, 'cnt.team': 1 } }, `${gr}! +${won(pay)}코인`)) final(); });
+    click(root, '[data-get]', async () => { if (await claim(ctx, g.id, { coins: pay, memo: '조별과제', inc: { 'stat.net': 2, 'stat.know': 1, 'cnt.team': 1 } }, `${gr}! +${won(pay)}코인`)) final(); });
     click(root, '[data-skip]', async () => { await claim(ctx, g.id, {}, '이번 모임을 정리했어요'); clean(); back(); });
   };
   root.innerHTML = '<p class="muted-w">불러오는 중…</p>';
@@ -330,7 +330,7 @@ function plaza(ctx, g0, back) {
     const cnt = k => Object.values(v).filter(x => x === k).length;
     box.innerHTML = `<b>${q}</b>${r.kind === 'talk' ? (mine === undefined ? '<button class="btn primary small" data-a="ok">채팅으로 대답했어요</button>' : '<small>다른 사람의 대답도 들어 봐요</small>') : mine === undefined ? `<div class="mt-o">${opts.map(([k, x]) => `<button data-a="${esc(k)}">${x}</button>`).join('')}</div>` : opts.map(([k, x]) => `<div class="tally"><span>${x}</span><i><u style="width:${n ? cnt(k) / n * 100 : 0}%"></u></i><b>${cnt(k)}</b></div>`).join('')}<small>${n}/${g.members.length}명${all ? ' · 다 했어요!' : ''}</small>${played() >= 3 && !got(ctx, g.id) ? '<button class="btn gold small" data-get>MT 보상 +1,500코인 · 인맥 +3</button>' : ''}`;
     click(box, '[data-a]', async el => { if (r.kind === 'talk' && !msgs.some(m => m.uid === me && m.at > r.at)) return ctx.toast('먼저 채팅으로 대답해 주세요'); await ctx.api.editOne('groups', g.id, x => x.round?.at !== r.at || x.round.v?.[me] !== undefined ? null : { [`round.v.${me}`]: el.dataset.a, [`played.${me}`]: (x.played?.[me] || 0) + 1 }); });
-    click(box, '[data-get]', async () => { if (await claim(ctx, g.id, { coins: 1500, inc: { 'stat.net': 3, 'cnt.mt': 1 } }, 'MT 보상 +1,500코인')) drawRound(); });
+    click(box, '[data-get]', async () => { if (await claim(ctx, g.id, { coins: 1500, memo: 'MT', inc: { 'stat.net': 3, 'cnt.mt': 1 } }, 'MT 보상 +1,500코인')) drawRound(); });
   };
   click(ui, '[data-k]', async el => {
     const k = el.dataset.k, r = g.round; if (r && Object.keys(r.v || {}).length < g.members.length && Date.now() - r.at < 60e3 && Object.keys(r.v || {}).length < 2) return ctx.toast('지금 하는 게임을 먼저 해 봐요 (1분 뒤 바꿀 수 있어요)');
@@ -384,7 +384,7 @@ function duel(ctx, id, back) {
     }
     click(root, '[data-quit]', async el => { if (!el.dataset.sure) { el.dataset.sure = 1; el.textContent = '한 번 더 누르면 항복'; return; } await ctx.api.editOne('duels', id, x => x.win || x.turn !== me ? null : { win: o, upd: Date.now() }); });
     click(root, '[data-late]', () => ctx.api.editOne('duels', id, x => x.win || Date.now() <= x.upd + STALE ? null : { win: me, upd: Date.now() }));
-    click(root, '[data-get]', async () => { if (await claim(ctx, id, { coins: paid ? pay : 0, inc: { 'cnt.duel': 1, ...(d.win === me ? { 'cnt.duelWin': 1 } : {}) }, day: 'duel' }, paid ? `+${won(pay)}코인` : '확인했어요')) paint(); });
+    click(root, '[data-get]', async () => { if (await claim(ctx, id, { coins: paid ? pay : 0, memo: '친구 대전', inc: { 'cnt.duel': 1, ...(d.win === me ? { 'cnt.duelWin': 1 } : {}) }, day: 'duel' }, paid ? `+${won(pay)}코인` : '확인했어요')) paint(); });
     click(root, '[data-play]', () => {
       clean(); let sent = false;
       const c = Object.create(ctx, { duel: { value: async s => {
@@ -415,7 +415,7 @@ export function openProof(ctx) {
   const A = root.querySelector('[data-m]'), B = root.querySelector('[data-w]');
   const paint = () => {
     if (typing(A)) return; const p = mine[0], done = ctx.profile().proof;
-    if (p?.state === 'ok' && !(done && done.at === p.at)) { claim(ctx, 'p' + p.at, { coins: 1000, set: { proof: { work: p.work, char: p.char, at: p.at } } }, '인증 통과! +1,000코인').then(ok => ok && paint()); }
+    if (p?.state === 'ok' && !(done && done.at === p.at)) { claim(ctx, 'p' + p.at, { coins: 1000, memo: '소장 인증', set: { proof: { work: p.work, char: p.char, at: p.at } } }, '인증 통과! +1,000코인').then(ok => ok && paint()); }
     if (p?.state === 'wait') { A.innerHTML = card(`<h3>⏳ 확인을 기다리는 중</h3><p><b>${esc(p.work)}</b> · ${esc(p.char)}</p><p class="muted">관리자가 사진을 보고 통과시켜 줘요. 확인이 끝나면 사진은 지워져요.</p>${btn('data-undo', '취소하고 다시 내기', 'ghost')}`); click(A, '[data-undo]', () => ctx.api.delOne('proofs', me)); return; }
     A.innerHTML = (done ? card(`<h3>📕 인증 완료</h3><p><b>${esc(done.work)}</b> · ${esc(done.char)}</p>`) : '') + (p?.state === 'no' ? card(`<h3>다시 내 주세요</h3><p>${esc(p.reason || '사진으로 확인하기 어려웠어요.')}</p>`) : '')
       + card(`<h3>${done ? '다른 작품 인증하기' : '📎 과제: 작품을 가지고 있는지 보여 주세요'}</h3><p>웹툰, 웹소설, 1차 BL, 19금 작품의 캐릭터를 쓴다면 그 작품을 소장한 화면이나 책 사진을 내요.</p><form class="form"><input class="input" name="work" maxlength="40" placeholder="작품 이름" aria-label="작품 이름" required><input class="input" name="char" maxlength="30" placeholder="캐릭터 이름" aria-label="캐릭터 이름" required><select class="input" name="kind" aria-label="종류">${WORKS.map(w => `<option>${w}</option>`).join('')}</select><label class="btn ghost file">${img ? '사진 다시 고르기' : '사진 고르기'}<input type="file" accept="image/*"></label>${img ? `<img class="pf-img" src="${img}" alt="고른 사진">` : ''}<p class="muted">소장 목록만 보이게 찍어 주세요. 실명, 신분증, 결제 정보, 작품 속 장면은 가려 주세요. 사진은 나와 관리자만 볼 수 있어요.</p><button class="btn primary">과제 내기</button></form>`);

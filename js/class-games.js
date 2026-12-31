@@ -46,7 +46,7 @@ async function start(ctx, s, back, leave = () => {}) {
 }
 async function finish(ctx, s, back, score, paid) {
   const p = ctx.profile(), ok = score >= s.pass, rec = score > bestOf(p, s), win = ok && paid;
-  const saved = !(win || rec) || await ctx.act({ coins: win ? PAY : 0, inc: win ? { 'stat.know': 1 } : {}, set: rec ? { [`best.cls_${s.id}`]: score } : {}, day: win ? 'cls' : null });
+  const saved = !(win || rec) || await ctx.act({ coins: win ? PAY : 0, memo: `수업 듣기 (${s.name})`, inc: win ? { 'stat.know': 1 } : {}, set: rec ? { [`best.cls_${s.id}`]: score } : {}, day: win ? 'cls' : null });
   const b = ctx.openFull(), now = ctx.profile();
   b.innerHTML = `<div class="result"><div class="qnum">${s.name}</div><div class="big">${score}${s.unit}</div>
     <p><b>${ok ? '무사히 수업을 마쳤어요!' : '아쉬워요, 조금 모자랐어요'}</b></p>
