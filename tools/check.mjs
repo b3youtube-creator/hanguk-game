@@ -107,6 +107,12 @@ try {
   await page.evaluate(() => [...document.querySelectorAll('#view-dorm button')].find(b => /방 고르기|복도/.test(b.innerText))?.click()); await page.waitForTimeout(150);
   await page.evaluate(() => [...document.querySelectorAll('.scene-spot')].find(b => b.innerText.includes('내 방 고르기'))?.click()); await page.waitForTimeout(100);
   await tap('[data-r="2"]'); await page.waitForTimeout(150); if ((await me()).dorm?.room !== 2) bad('4인실을 못 고름');
+  // 방을 고른 뒤, 복도의 '내 방 가기', 내 호실 문은 모두 기숙사 탭 화면으로. 남의 호실은 따로 열림
+  const atTab = () => page.evaluate(() => document.querySelector('#full').hidden && document.querySelector('#view-dorm').classList.contains('show') && !!document.querySelector('#dormActs [data-a=hall]'));
+  where = '내 방 가기'; if (!await atTab()) bad('방을 고른 뒤 기숙사 탭이 안 나옴');
+  await tap('#dormActs [data-a=hall]'); await tap('[data-bar]', 2); await page.evaluate(() => [...document.querySelectorAll('.scene-spot')].find(b => /내 방.*가기/.test(b.innerText))?.click()); await page.waitForTimeout(150); if (!await atTab()) bad('내 방 가기가 기숙사 탭으로 안 감');
+  await tap('#dormActs [data-a=hall]'); await tap('.scene-spot', 1); if (!await atTab()) bad('내 호실 문이 기숙사 탭으로 안 감');
+  await tap('#dormActs [data-a=hall]'); await tap('.scene-spot', 0); if (await atTab() || !(await full()).includes('101호')) bad('친구 호실이 안 열림');
   await home(); await tap('.mbox[data-place=main]'); await tap('#fullBody .scene-spot'); if ((await full()).includes('관리자')) bad('관리자 메뉴가 남아 있음');
   await as({ dorm: { floor: 1, room: 1, bed: 0 }, owned: ['t_ace', 'room2'] }, '방 되돌리기');
   // 휴대폰: 앱이 휴대폰 안에서 열리고 닫히는지, 시험 중에는 못 나가는지
