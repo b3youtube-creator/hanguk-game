@@ -67,6 +67,9 @@ h1,h2,h3{margin:0;line-height:1.15}
 .view{position:absolute;inset:0;display:none}
 .view.show{display:block}
 
+/* 화면이 겹치며 바뀌는 효과 (js/dissolve.js) */
+::view-transition{pointer-events:none}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.35s}
 .campus{position:absolute;inset:0;container-type:size;overflow:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior:none;background:#bfdd9f}
 .campus::-webkit-scrollbar{display:none}
 /* 그림 비율(1236:1272) 그대로 두 화면 너비. 화면이 아주 길면 높이에 맞춰 더 커짐 */
