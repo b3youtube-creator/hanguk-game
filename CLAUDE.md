@@ -17,7 +17,7 @@
 | 과팅, 조별과제·MT, 친구 대전 | `js/social.js` |
 | 휴대폰 탭: 배경화면(`WALLS`), 설정 앱, 앱 아이콘, 앱 여닫기 (아이콘 자리는 `index.html`의 `#phHome`) | `js/phone.js` |
 | 휴대폰 은행 앱(통장 내역, 적금 이자·기간 `PLANS`, 학자금 갚기). 코인을 주거나 쓰는 곳은 `ctx.act({ coins, memo })`처럼 `memo`에 내역 이름을 적음 | `js/bank.js` |
-| 휴대폰 인터넷 앱: 가상 사이트의 글과 무서운 이야기(`SCARY`) / 화면과 이야기가 나오는 횟수 | `js/web-pages.js` / `js/internet.js` |
+| 휴대폰 인터넷 앱: 지어낸 속보(`NEWS`)와 무서운 이야기(`SCARY`) / 화면, 속보가 올라오는 간격, 이야기가 나오는 횟수 | `js/web-pages.js` / `js/internet.js` |
 | 한대타임(시간표, 게시판, 강의평, 채팅) | `js/hantime.js` |
 | 학점, 행동력, 레벨, 발전과제 조건 / 발전과제 창 | `js/study.js` / `js/advance.js` |
 | 단과대별 수업, 전공 퀴즈 | `js/courses-more.js`, `js/quiz-major.js` |
