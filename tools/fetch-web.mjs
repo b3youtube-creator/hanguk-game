@@ -3,7 +3,7 @@
 // 날씨: Open-Meteo(무료, 비상업, 출처 표시). 뉴스: 서울시 '내 손안에 서울' RSS의 제목·날짜·링크만 (본문은 옮기지 않음)
 const LAT = 37.566, LON = 126.978;
 const FEED = 'https://mediahub.seoul.go.kr/news/rss/', FROM = '내 손안에 서울', HOST = 'mediahub.seoul.go.kr';
-const SKIP = /사망|숨져|숨진|살인|살해|자살|성폭|성범죄|참사|추모|시신/; // 놀이용 화면이라 무거운 소식은 뺌
+const SKIP = /사망|숨져|숨진|살인|살해|자살|성폭|성범죄|참사|추모|시신|팩트브리핑/; // 놀이용 화면이라 무거운 소식과 해명 자료는 뺌
 
 const get = async url => {
   const r = await fetch(url, { headers: { 'user-agent': 'campus-game-feed/1.0' }, signal: AbortSignal.timeout(20000) });
