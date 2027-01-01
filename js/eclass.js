@@ -1,6 +1,7 @@
 // e-class: 휴대폰 앱으로 여는 온라인 강의실. 강의 듣기, 과제, 시험, 수강 신청, 졸업요건 (단과대에서 여는 커리큘럼도 여기)
 import { courseFacts, DAYS, SCHEDULE } from './data.js';
-import { courseById, courseInfo, coursesFor, progress, yearLabel, letter, gradeOf, examPoints, collegeOf, bookOf, creditBlock, yearGpa, examDay, examOpen, dayText, apNow, MAX_CREDIT, MIN_CREDIT, GRAD_CREDIT, YEARS, TUITION, gradChecks } from './study.js';
+import { payLoan } from './bank.js';
+import { courseById, courseInfo, coursesFor, progress, yearLabel, letter, gradeOf, examPoints, collegeOf, bookOf, creditBlock, yearGpa, examDay, examOpen, dayText, apNow, MAX_CREDIT, MIN_CREDIT, GRAD_CREDIT, YEARS, gradChecks } from './study.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const LECTURES = 2; // 과목마다 강의 수 (한 번에 출석 10점)
@@ -44,7 +45,7 @@ export function openEclass(ctx, tab = 'home') {
   b.querySelectorAll('[data-exam]').forEach(el => el.onclick = () => takeExam(ctx, courseById(el.dataset.exam), again));
   const fin = b.querySelector('[data-finish]');
   if (fin) fin.onclick = async () => { fin.disabled = true; const gpa = yearGpa(pf, pr.year); if (await ctx.act({ coins: 2000, memo: `${pr.year}학년 마침`, set: { semDone: pr.year * 2 } })) ctx.toast(`${pr.year}학년을 마쳤어요! 평점 ${gpa.toFixed(2)} · +2,000코인`); again(); };
-  const pay = b.querySelector('[data-pay]'); if (pay) pay.onclick = () => payTuition(ctx, again);
+  const pay = b.querySelector('[data-pay]'); if (pay) pay.onclick = () => payLoan(ctx, again);
   // 공지사항: 한대타임 정보게시판의 최근 글
   const box = b.querySelector('[data-notices]');
   if (box) ctx.notices(list => {
@@ -161,25 +162,13 @@ export async function takeExam(ctx, c, back, retake = false) {
   } });
 }
 
-/* ---------- 졸업요건: 단과대 졸업 심사와 같은 목록. 학자금은 여기서 한 번 냄 ---------- */
+/* ---------- 졸업요건: 단과대 졸업 심사와 같은 목록. 학자금은 은행 앱과 같은 창에서 조금씩 갚음 ---------- */
 function gradHTML(pf) {
   const cs = gradChecks(pf), n = cs.filter(c => c.ok).length;
   return `<h2 class="ec-t">졸업요건 <small>${cs.length}가지 중 ${n}가지 완료</small></h2>
-    <section class="ec-box"><ul class="ec-check ec-grad">${cs.map(c => checkRow(c.ok, c.t, c.id === 'tuition' ? '<button class="btn primary small" data-pay>내기</button>' : `<small>${c.now}</small>`)).join('')}</ul></section>
+    <section class="ec-box"><ul class="ec-check ec-grad">${cs.map(c => checkRow(c.ok, c.id === 'tuition' && !c.ok ? `${c.t}<small class="ec-left">${c.now}</small>` : c.t, c.id === 'tuition' ? '<button class="btn primary small" data-pay>갚기</button>' : `<small>${c.now}</small>`)).join('')}</ul></section>
     <p class="ec-note">${pf.graduated ? '한국대학교를 졸업했어요. 축하해요!' : n === cs.length ? '모두 채웠어요! 우리 단과대의 <b>졸업 심사</b>에서 졸업하세요.' : '모두 채우면 우리 단과대의 <b>졸업 심사</b>에서 졸업할 수 있어요.'}</p>`;
 }
-function payTuition(ctx, done) {
-  const have = ctx.profile().coins || 0, short = have < TUITION;
-  const b = ctx.sheet(`<h2>학자금 내기</h2><p class="muted">학자금은 ${TUITION.toLocaleString()}코인이고 한 번만 내면 돼요.<br>지금 ${have.toLocaleString()}코인이 있어요.</p>
-    <button class="btn primary wide" data-ok style="margin-top:14px" ${short ? 'disabled' : ''}>${short ? '코인이 모자라요' : `${TUITION.toLocaleString()}코인 내기`}</button>`);
-  const ok = b.querySelector('[data-ok]');
-  ok.onclick = async () => {
-    ok.disabled = true;
-    if (ctx.profile().tuition || !await ctx.act({ coins: -TUITION, memo: '학자금', set: { tuition: true } })) { ok.disabled = false; return; }
-    ctx.closeSheet(); ctx.toast('학자금을 냈어요!'); done();
-  };
-}
-
 /* ---------- 우리학과 커리큘럼: 1~4학년 수업과 들을 수 있는 조건 ---------- */
 // 단과대에서 볼 때: e-class 메뉴 없이 커리큘럼만
 export function openCurriculum(ctx, back) { const pf = ctx.profile(); frame(ctx, { title: '커리큘럼' }, back, curriculumHTML(pf, progress(pf), ctx.settings())); }
