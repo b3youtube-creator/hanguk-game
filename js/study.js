@@ -179,32 +179,35 @@ export const ACHS = [
   { id: 'night',   name: '야간 근무',         how: '야간 알바 하기',            icon: '🌃', ok: p => n(p, 'night') >= 1 },
   { id: 'quiz10',  name: '척척박사',          how: '퀴즈 만점 10번',            icon: '🧠', ok: p => n(p, 'perfect') >= 10 },
   { id: 'eclass7', name: '성실한 학생',       how: '이클래스 퀴즈 7일 풀기 (지금은 없어진 과제)', icon: '💻', old: true, ok: () => false },
-  { id: 'club',    name: '동아리 사람',       how: '동아리 활동 5번',           icon: '🎸', ok: p => n(p, 'club') >= 5 },
   { id: 'caps',    name: '캡스톤 완성',       how: '캡스톤 5단계 끝내기 (지금은 없어진 과제)', icon: '🤖', old: true, ok: () => false },
-  { id: 'gym10',   name: '득근',              how: '운동 10번',                 icon: '💪', ok: p => n(p, 'gym') >= 10 },
   { id: 'net20',   name: '인싸',              how: '인맥 20 만들기',            icon: '🤝', ok: p => (p.stat?.net || 0) >= 20 },
-  { id: 'ghost5',  name: '괴담 수집가',       how: '괴담에서 5번 살아남기',     icon: '👁️', ok: p => n(p, 'ghostWin') >= 5 },
-  { id: 'fund',    name: '기부 천사',         how: '박물관 모금함에 10,000코인 넣기',  icon: '💝', ok: p => (p.fund || 0) >= 10000 },
-  { id: 'arcade',  name: '오락실 단골',       how: '게임 5종류 모두 해 보기',   icon: '🕹️', ok: p => ['g2048', 'gcard', 'gomok', 'gcross', 'gmole'].every(k => n(p, k) > 0) },
-  { id: 'egg3',    name: '비밀을 아는 자',    how: '숨은 칭호 2개 찾기',        icon: '🥚', ok: p => ['t_bite', 't_sushi'].every(t => (p.owned || []).includes(t)) },
-  { id: 'intern',  name: '인턴 경험',         how: '인턴 3번 하기',             icon: '💼', ok: p => n(p, 'intern') >= 3 },
-  { id: 'date',    name: '설레는 첫 만남',    how: '과팅 끝까지 하기',          icon: '💌', ok: p => n(p, 'date') >= 1 },
   { id: 'vote',    name: '소중한 한 표',      how: '총학 선거에서 투표하기 (지금은 없어진 과제)', icon: '🗳️', old: true, ok: p => n(p, 'vote') >= 1 },
   { id: 'stage',   name: '무대 체질',         how: '축제 무대에 서기 (지금은 없어진 과제)', icon: '🎤', old: true, ok: p => n(p, 'stage') >= 1 },
-  { id: 'team',    name: '믿음직한 조원',     how: '조별과제 최종본 내기',      icon: '📎', ok: p => n(p, 'team') >= 1 },
-  { id: 'mt',      name: 'MT의 추억',         how: 'MT에서 게임 3번 하기',      icon: '🏕️', ok: p => n(p, 'mt') >= 1 },
   { id: 'duel3',   name: '승부사',            how: '친구 대전 3번 이기기',      icon: '⚔️', ok: p => n(p, 'duelWin') >= 3 },
   { id: 'proof',   name: '작품 소장가',       how: '작품 소장 인증 통과 (지금은 없어진 과제)', icon: '📕', old: true, ok: p => !!p.proof },
   { id: 'grad',    name: '빛나는 졸업장',     how: '졸업하기',                  icon: '🎓', ok: p => !!p.graduated },
 ];
+// 2027-01-01에 지운 과제. 창과 개수에서는 빠지고, 이미 받은 트로피를 보여 주는 데만 씀
+export const OLD_TROPHIES = [
+  { id: 'club', name: '동아리 사람', icon: '🎸' },
+  { id: 'gym10', name: '득근', icon: '💪' },
+  { id: 'ghost5', name: '괴담 수집가', icon: '👁️' },
+  { id: 'fund', name: '기부 천사', icon: '💝' },
+  { id: 'arcade', name: '오락실 단골', icon: '🕹️' },
+  { id: 'egg3', name: '비밀을 아는 자', icon: '🥚' },
+  { id: 'intern', name: '인턴 경험', icon: '💼' },
+  { id: 'date', name: '설레는 첫 만남', icon: '💌' },
+  { id: 'team', name: '믿음직한 조원', icon: '📎' },
+  { id: 'mt', name: 'MT의 추억', icon: '🏕️' },
+];
 // 없어진 과제(old)는 이미 달성한 사람에게만 보임 (트로피와 개수는 그대로)
 export const achShown = (a, p) => !a.old || !!p?.ach?.[a.id];
-export const achCount = p => Object.keys(p?.ach || {}).length;
-// 레벨: 학년 4점 + 발전과제 1점, 4점마다 1레벨 (모두 채우면 Lv.10)
-export const levelOf = p => Math.min(10, 1 + Math.floor(((view(p).semDone || 0) * 2 + achCount(p)) / 4));
+export const achCount = p => ACHS.filter(a => p?.ach?.[a.id]).length;
+// 레벨: 학년 4점 + 발전과제 1점, 3점마다 1레벨 (모두 채우면 Lv.10)
+export const levelOf = p => Math.min(10, 1 + Math.floor(((view(p).semDone || 0) * 2 + achCount(p)) / 3));
 
 /* ---------- 졸업 ---------- */
-export const THESIS_LEN = 5000, GRAD_GPA = 3.3, GRAD_ACH = 10, TUITION = 10000; // 학자금은 졸업 전에 한 번만
+export const THESIS_LEN = 5000, GRAD_GPA = 3.3, GRAD_ACH = 5, TUITION = 10000; // 학자금은 졸업 전에 한 번만
 export function gradChecks(p) {
   const pr = progress(p);
   return [

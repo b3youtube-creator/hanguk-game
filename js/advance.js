@@ -5,11 +5,11 @@ import { achIcon } from './icons.js';
 // rows 한 줄이 가지 하나. 왼쪽에서 오른쪽으로 갈수록 뒤에 있는 과제 (순서대로 깰 필요는 없음)
 const LEVELS = [
   { id: 'easy', name: '쉬움', icon: '🌱',
-    rows: [['first', 'sem1', 'schol'], ['night', 'arcade', 'stage'], ['team', 'mt'], ['date', 'vote']] },
+    rows: [['first', 'sem1', 'schol'], ['night', 'stage'], ['vote']] },
   { id: 'normal', name: '보통', icon: '⭐',
-    rows: [['sem4', 'quiz10', 'eclass7'], ['work10', 'intern', 'caps'], ['club', 'gym10'], ['proof', 'egg3']] },
+    rows: [['sem4', 'quiz10', 'eclass7'], ['work10', 'caps'], ['proof']] },
   { id: 'hard', name: '어려움', icon: '🔥',
-    rows: [['sem8', 'grad'], ['aplus'], ['net20', 'duel3'], ['ghost5', 'fund']] },
+    rows: [['sem8', 'grad'], ['aplus'], ['net20', 'duel3']] },
 ];
 const byId = id => ACHS.find(a => a.id === id);
 // 새로 만든 과제를 위 표에 안 넣어도 빠지지 않게 '보통'에 붙임
