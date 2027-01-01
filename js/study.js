@@ -204,7 +204,9 @@ export const achCount = p => Object.keys(p?.ach || {}).length;
 export const levelOf = p => Math.min(10, 1 + Math.floor(((view(p).semDone || 0) * 2 + achCount(p)) / 4));
 
 /* ---------- 졸업 ---------- */
-export const THESIS_LEN = 5000, GRAD_GPA = 3.3, GRAD_ACH = 10, TUITION = 10000; // 학자금은 졸업 전에 한 번만
+export const THESIS_LEN = 5000, GRAD_GPA = 3.3, GRAD_ACH = 10, TUITION = 10000;
+// 학자금 남은 돈: 은행에서 조금씩 갚음(tuitionPaid). 한 번에 다 냈던 친구(tuition)와 이 요건이 생기기 전에 졸업한 친구는 0
+export const tuitionLeft = p => p.tuition || p.graduated ? 0 : Math.max(0, TUITION - (p.tuitionPaid || 0));
 export function gradChecks(p) {
   const pr = progress(p);
   return [
@@ -214,6 +216,6 @@ export function gradChecks(p) {
     { ok: !!p.thesis, t: `논문 ${THESIS_LEN.toLocaleString()}자 제출`, now: p.thesis ? '제출함' : '미제출' },
     { ok: achCount(p) >= GRAD_ACH, t: `발전과제 ${GRAD_ACH}개 이상`, now: `${achCount(p)}개` },
     { ok: !!p.interview, t: '취업센터(학생회관 2층) 면접 통과', now: p.interview ? '통과' : '아직' },
-    { id: 'tuition', ok: !!p.tuition || pr.graduated, t: `학자금 ${TUITION.toLocaleString()}코인 내기`, now: p.tuition ? '냈어요' : pr.graduated ? '졸업해서 안 내도 돼요' : '아직' }, // 이 요건이 생기기 전에 졸업한 친구는 그대로 졸업
+    { id: 'tuition', ok: !tuitionLeft(p), t: `학자금 ${TUITION.toLocaleString()}코인 갚기`, now: !tuitionLeft(p) ? (p.graduated && !p.tuition ? '졸업해서 안 내도 돼요' : '다 갚았어요') : `${tuitionLeft(p).toLocaleString()}코인 남음` },
   ];
 }

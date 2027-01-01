@@ -10,13 +10,13 @@
 | 건물 안: 단과대, 학생회관, 대강당, 체육관 입구, 편의점, 운동장, 박물관, 알바, 괴담, 낮잠 | `js/campus.js` |
 | 단과대 '수업 듣기' 게임: 몰래 과자 먹기, 받아쓰기 타자 (보상, 통과 기준, 문장) | `js/class-games.js` |
 | 편의점 알바 게임: 물류 채우기, 매대 정리하기 (알바비는 `js/campus.js`의 `JOBS`) | `js/store-jobs.js` |
-| e-class(휴대폰 앱): 강의 듣기, 과제, 시험, 수강 신청, 졸업요건(학자금 내기) / 단과대에서 여는 우리학과 커리큘럼. 졸업 요건 목록은 `js/study.js`의 `gradChecks` | `js/eclass.js` |
+| e-class(휴대폰 앱): 강의 듣기, 과제, 시험, 수강 신청, 졸업요건 / 단과대에서 여는 우리학과 커리큘럼. 졸업 요건 목록은 `js/study.js`의 `gradChecks` | `js/eclass.js` |
 | 건물 안: 본관, 도서관, 기숙사·복지동·방 꾸미기 | `js/places.js` (`scene()`이 모든 건물 화면의 틀) |
 | 도서관 교양 책(갈래별) / 수업 책 제목 | `js/books.js` / `js/data.js`의 `BOOKS` |
 | 체육관 미니게임 / 오락실 / 퀴즈·퍼즐 | `js/gym.js` / `js/arcade.js` / `js/games.js` |
 | 과팅, 조별과제·MT, 친구 대전 | `js/social.js` |
 | 휴대폰 탭: 배경화면(`WALLS`), 설정 앱, 앱 아이콘, 앱 여닫기 (아이콘 자리는 `index.html`의 `#phHome`) | `js/phone.js` |
-| 휴대폰 은행 앱(코인 내역). 코인을 주거나 쓰는 곳은 `ctx.act({ coins, memo })`처럼 `memo`에 내역 이름을 적음 | `js/bank.js` |
+| 휴대폰 은행 앱(통장 내역, 적금 이자·기간 `PLANS`, 학자금 갚기). 코인을 주거나 쓰는 곳은 `ctx.act({ coins, memo })`처럼 `memo`에 내역 이름을 적음 | `js/bank.js` |
 | 휴대폰 인터넷 앱: 가상 사이트의 글과 무서운 이야기(`SCARY`) / 화면과 이야기가 나오는 횟수 | `js/web-pages.js` / `js/internet.js` |
 | 한대타임(시간표, 게시판, 강의평, 채팅) | `js/hantime.js` |
 | 학점, 행동력, 레벨, 발전과제 조건 / 발전과제 창 | `js/study.js` / `js/advance.js` |

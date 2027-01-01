@@ -91,10 +91,14 @@ try {
   await as({ semDone: 8, courses: {}, grades: { kor101: 4 } }, '졸업 학점 채우기');
   if (!(await full()).includes('32학점')) bad('모자란 학점이 안 보임');
   await tap('.ec-menu [data-tab=enroll]'); await tap('[data-enroll]'); await tap('.ec-menu [data-tab=my]'); if (!await page.$('[data-lec]')) bad('더 담은 수업을 못 들음');
-  // 졸업요건: 학자금을 내면 10,000코인이 빠지고 요건이 채워지는지, 전에 졸업한 친구는 안 내도 되는지
-  await as({ ...old, coins: 99999 }, '졸업요건'); await tap('.ec-menu [data-tab=grad]'); const had = (await me()).coins; await tap('[data-pay]'); await tap('[data-ok]'); await page.waitForTimeout(150);
-  const paid = await me(); if (!paid.tuition || paid.coins !== had - 10000 || await page.$('[data-pay]')) bad('학자금을 내도 요건이 안 채워짐');
-  await as({ tuition: false, coins: 9999 }, '졸업요건'); await tap('.ec-menu [data-tab=grad]'); await tap('[data-pay]'); if (!await page.$('[data-ok][disabled]')) bad('코인이 모자란데 학자금을 낼 수 있음');
+  // 졸업요건: 학자금을 조금씩 갚으면 남은 돈이 줄고 다 갚으면 요건이 채워지는지, 전에 냈거나 졸업한 친구는 안 내도 되는지
+  const grad = () => tap('.ec-menu [data-tab=grad]'), pay = async n => { await tap('[data-pay]'); await page.fill('.bk-pay input', String(n)); await tap('.bk-pay [data-ok]'); await page.waitForTimeout(150); };
+  await as({ ...old, coins: 99999 }, '졸업요건'); await grad(); const had = (await me()).coins; await pay(3000);
+  const part = await me(); if (part.tuition || part.coins !== had - 3000 || !(await full()).includes('7,000코인 남음')) bad('학자금을 조금 갚아도 남은 돈이 안 줄어듦');
+  await pay(7000); const paid = await me(); if (!paid.tuition || paid.coins !== had - 10000 || await page.$('[data-pay]')) bad('학자금을 다 갚아도 요건이 안 채워짐');
+  await as({ tuition: false, tuitionPaid: 0, coins: 50 }, '졸업요건'); await grad(); await tap('[data-pay]'); await page.fill('.bk-pay input', '51'); if (!await page.$('.bk-pay [data-ok][disabled]')) bad('가진 코인보다 많이 갚을 수 있음'); await tap('#sheetX');
+  await as({ tuition: true, tuitionPaid: 0 }, '졸업요건'); await grad(); if (await page.$('[data-pay]')) bad('전에 한 번에 낸 친구에게 또 내라고 함');
+  await as({ tuition: false, graduated: true }, '졸업요건'); await grad(); if (await page.$('[data-pay]')) bad('졸업한 친구에게 학자금을 내라고 함');
   await as({ graduated: true }, '졸업요건'); await tap('.ec-menu [data-tab=grad]'); if (await page.$('[data-pay]')) bad('졸업한 친구에게 학자금을 내라고 함');
   await as({ ...old, graduated: false, coins: 99999 }, '탭');
   for (const t of await page.$$eval('.tabbar button', l => l.map(e => e.dataset.tab))) {
@@ -144,6 +148,15 @@ try {
   await openBk(); if (!(await page.innerText('#phBank')).includes('출석')) bad('은행에 출석이 안 보임');
   await tap('#phBank [data-f=out]'); if ((await page.innerText('#phBank')).includes('출석')) bad('쓴 돈만 보기가 안 됨');
   await tap('#phBank [data-x]'); if (await app() !== 'home' || await page.isVisible('#phBank')) bad('은행을 닫아도 배경화면이 안 나옴');
+  // 적금: 가입하면 코인이 빠지되 쓴 돈으로는 안 치고, 하루 한 번만 넣고, 만기에 원금과 이자를 받는지
+  where = '적금'; const ago = n => { const d = new Date(); d.setDate(d.getDate() - n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }, bk = () => page.innerText('#phBank');
+  const saveTab = async () => { await openBk(); await tap('#phBank [data-v=save]'); }, k0 = (await me()).coins;
+  await saveTab(); await tap('[data-plan]'); await page.fill('.bk-pay input', '501'); if (!await page.$('.bk-pay [data-ok][disabled]')) bad('하루 한도보다 많이 넣을 수 있음');
+  await page.fill('.bk-pay input', '300'); await tap('.bk-pay [data-ok]'); await page.waitForTimeout(150); if ((await me()).coins !== k0 - 300 || !await page.$('[data-in][disabled]')) bad('적금을 넣은 게 이상함');
+  await tap('#phBank [data-v=book]'); await tap('#phBank [data-f=out]'); if ((await bk()).includes('3일 적금')) bad('적금이 쓴 돈으로 잡힘');
+  await as({ save: { d: ago(1), n: 3, days: { 0: 300 } } }, '적금'); await saveTab(); await tap('[data-in]'); await page.fill('.bk-pay input', '200'); await tap('.bk-pay [data-ok]'); await page.waitForTimeout(150); if ((await me()).save.days[1] !== 200) bad('둘째 날 적금이 안 들어감');
+  for (const [save, back] of [[{ d: ago(3), n: 3, days: { 0: 300, 1: 200, 2: 500 } }, 1100], [{ d: ago(9), n: 7, days: { 0: 300, 3: 200 } }, 550]]) { await as({ save }, '적금'); await saveTab(); const c = (await me()).coins; await tap('[data-take]'); await page.waitForTimeout(150); const u = await me(); if (u.coins !== c + back || u.save) bad(`만기에 ${back}코인을 못 받음 (${u.coins - c})`); }
+  await as({ save: { d: ago(1), n: 7, days: { 0: 300 } } }, '적금'); await saveTab(); const c1 = (await me()).coins; await tap('[data-quit]'); await tap('[data-quit]'); await page.waitForTimeout(150); if ((await me()).coins !== c1 + 300 || (await me()).save) bad('해지해도 원금이 안 돌아옴');
   where = '한대타임 학사일정'; await tap('.tabbar [data-tab=phone]'); await tap('.ph-apps [data-app=hantime]'); await tap('[data-ctab=home]'); await tap('.sc-row button');
   if (!(await page.innerText('#sheet')).includes('학사일정표')) bad('첫 번째 아이콘이 학사일정 달력을 안 엶'); await tap('#sheetX'); await tap('#commClose');
   where = '한대타임 글쓰기'; await tap('.tabbar [data-tab=phone]'); await tap('.ph-apps [data-app=hantime]'); await tap('[data-ctab=board]'); await tap('.bd[data-b=free]'); await tap('#writeBtn');
