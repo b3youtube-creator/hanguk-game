@@ -207,7 +207,7 @@ export const achCount = p => ACHS.filter(a => p?.ach?.[a.id]).length;
 export const levelOf = p => Math.min(10, 1 + Math.floor(((view(p).semDone || 0) * 2 + achCount(p)) / 3));
 
 /* ---------- 졸업 ---------- */
-export const THESIS_LEN = 5000, GRAD_GPA = 3.3, GRAD_ACH = 5, TUITION = 10000; // 학자금은 졸업 전에 한 번만
+export const THESIS_LEN = 5000, GRAD_GPA = 3.3, GRAD_ACH = 10, TUITION = 10000; // 학자금은 졸업 전에 한 번만
 export function gradChecks(p) {
   const pr = progress(p);
   return [
