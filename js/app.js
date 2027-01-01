@@ -11,6 +11,7 @@ import { createHantime } from './hantime.js';
 import { createPhone } from './phone.js';
 import { openEclass } from './eclass.js';
 import { openBank, bankLine, savedSum } from './bank.js';
+import { openInternet } from './internet.js';
 import * as social from './social.js';
 import { advanceSummary, openAdvance } from './advance.js';
 import { OPTIONS, LABELS, PICK, normalize, randomAvatar, canvasFor, draw as drawAvatar, W as AW, H as AH } from './avatar.js';
@@ -93,6 +94,7 @@ const phone = createPhone({ toast, uid: () => me?.uid, apps: {
   hantime: { open: () => hantime.open(), close: () => hantime.close() },
   eclass: { open: () => { $('#phScreen').append($('#full')); openEclass(ctx); }, close: () => { hideFull(); $('#toast').before($('#full')); } },
   bank: { open: () => { $('#phBank').hidden = false; $('#phBank').scrollTop = 0; openBank(ctx, $('#phBank')); }, close: () => { $('#phBank').hidden = true; $('#phBank').innerHTML = ''; } },
+  web: { open: () => { $('#phWeb').hidden = false; openInternet(ctx, $('#phWeb'), () => dn(profile)); }, close: () => { $('#phWeb').hidden = true; $('#phWeb').innerHTML = ''; } },
 } });
 function openHantime(then) { closeSheet(); if (phone.busy()) return; closeFull(); setTab('phone'); phone.launch('hantime'); then(); }
 
