@@ -1,0 +1,31 @@
+# 휴대폰 인터넷 앱의 실제 날씨와 뉴스를 한 시간마다 받아 옴. main에서만 저장하고, 다른 브랜치에서는 받아지는지만 확인
+# 끄려면: Actions 탭 > 날씨·뉴스 받아 오기 > ⋯ > Disable workflow
+name: 날씨·뉴스 받아 오기
+on:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+  push:
+    paths: [tools/fetch-web.mjs, .github/workflows/web.yml]
+permissions:
+  contents: read
+concurrency: web-${{ github.ref }}
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: 받아지는지 확인
+        if: github.ref != 'refs/heads/main'
+        run: node tools/fetch-web.mjs
+      - name: 받아서 저장
+        if: github.ref == 'refs/heads/main'
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          npm i --no-save firebase-admin@13
+          printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"
+          GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json" node tools/fetch-web.mjs --save
