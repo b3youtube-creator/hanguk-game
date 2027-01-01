@@ -135,13 +135,17 @@ try {
   await page.setInputFiles('#phSet input', join(root, 'assets/emblem.png')); await page.waitForSelector('[data-w=photo].on', { timeout: 5000 });
   await page.reload(); await page.waitForSelector('#app.show'); await page.waitForTimeout(300); await set(); if (!(await wall()).includes('data:image/jpeg')) bad('앨범 사진 배경이 안 남음');
   await tap('[data-del]'); if ((await wall()).includes('data:image/jpeg') || await page.$('[data-w=photo]')) bad('사진이 안 지워짐');
-  // 인터넷: 첫 화면에 속보가 뜨는지, 검색이 되는지, 속보를 7개 읽는 동안 무서운 이야기가 한 번은 나오는지, 뒤로 가기와 닫기가 되는지
-  where = '인터넷'; await home(); await tap('.tabbar [data-tab=phone]'); await tap('.ph-apps [data-app=web]'); if ((await page.$$('.wb-row')).length !== 10) bad('속보가 10개가 아님');
-  const look = q => page.evaluate(q => { const f = document.querySelector('.wb-top'); f.q.value = q; f.requestSubmit(); }, q);
-  await look('고양이'); if (!await page.$('.wb-hit')) bad('검색이 안 됨'); await tap('[data-nav=back]');
-  let odd = 0, calm = 0; while (!odd && calm < 9) { await tap('.wb-row', calm % 7); if (await page.$('.wb-at-odd .wb-broken')) odd++; else calm++; await tap('[data-nav=back]'); if (!await page.$('.wb-at-home')) bad('뒤로 가기가 첫 화면으로 안 감'); }
-  if (!odd || calm < 2 || calm > 6) bad(`무서운 이야기가 나오는 때가 이상함 (평범한 글 ${calm}개 뒤, ${odd}번)`);
-  await look('<b>없는말'); if (!await page.$('.wb-none')) bad('없는 말을 찾았는데 안내가 없음');
+  // 인터넷: 저장된 날씨와 뉴스가 보이는지, 검색이 되는지, 6번 안에 무서운 이야기가 한 번은 나오는지, 자료가 없어도 열리는지
+  where = '인터넷'; const web = async () => { await home(); await tap('.tabbar [data-tab=phone]'); await tap('.ph-apps [data-app=web]'); }, look = q => page.evaluate(q => { const f = document.querySelector('.wb-top'); f.q.value = q; f.requestSubmit(); }, q);
+  await web(); if (!(await page.innerText('#phWeb')).includes('불러올 수 없어요')) bad('자료가 없을 때 안내가 없음'); await tap('#phWeb [data-x]');
+  await page.evaluate(() => { const k = 'hanguk-demo-v1', s = JSON.parse(localStorage[k]), t = Math.floor(Date.now() / 36e5) * 36e5; (s.soc ||= {}).settings = { web: { weather: { hours: Array.from({ length: 48 }, (_, i) => ({ t: t + i * 36e5, c: 3, w: 3, p: 10 })), days: Array.from({ length: 7 }, (_, i) => ({ t: new Date().setHours(0, 0, 0, 0) + i * 864e5, w: 0, hi: 5, lo: -4, p: 0 })) }, news: { list: ['눈썰매장 열려', '<b>도서관</b> 새 단장'].map(x => ({ t: x, u: 'https://example.com/', d: t, s: '점검' })) } } }; localStorage[k] = JSON.stringify(s); });
+  await page.reload(); await page.waitForSelector('#app.show'); await page.waitForTimeout(300); page.on('popup', p => p.close());
+  await web(); if (!(await page.innerText('.wb-sky')).includes('3°') || (await page.$$('.wb-row')).length !== 2 || await page.$('.wb-row b b')) bad('날씨나 뉴스가 이상함');
+  await tap('.wb-sky'); if ((await page.$$('.wb-days li')).length !== 7) bad('이번 주 날씨가 안 보임'); await tap('[data-nav=back]');
+  await look('눈썰매'); if ((await page.$$('.wb-hit')).length !== 1 || !await page.$('.wb-more')) bad('검색이 안 됨'); await tap('[data-nav=back]');
+  let odd = 0, calm = 1; while (!odd && calm < 9) { await tap('.wb-row'); if (await page.$('.wb-at-odd .wb-broken')) odd++; else calm++; }
+  if (!odd || calm < 2 || calm > 5) bad(`무서운 이야기가 나오는 때가 이상함 (${calm}번 뒤, ${odd}번)`);
+  await tap('[data-nav=back]'); if (!await page.$('.wb-at-home')) bad('뒤로 가기가 안 됨'); await look('<b>없는말'); if (!await page.$('.wb-none')) bad('없는 말을 찾았는데 안내가 없음');
   await tap('#phWeb [data-x]'); if (await app() !== 'home' || await page.isVisible('#phWeb')) bad('인터넷을 닫아도 배경화면이 안 나옴');
   // 은행: 출석하고 물건을 사면 모은 돈·쓴 돈이 내역에 남고, 쓴 돈만 골라 볼 수 있는지
   where = '은행'; await home(); await tap('.tabbar [data-tab=me]'); await tap('#checkin');
