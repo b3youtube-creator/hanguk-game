@@ -1,10 +1,10 @@
-// 편의점 알바 게임 2가지: 물류 채우기(상자를 맞는 자리로 보내기), 빈 매대 채우기(이름표에 맞는 물건 꽂기)
+// 편의점 알바 게임 2가지: 물류 채우기(상자를 맞는 자리로 보내기), 매대 정리하기(내려오는 물건을 좌우로 나누고 폭탄은 버리기)
 import { stage, say, rr, GOOD, BAD } from './gym.js';
 
 const pick = a => a[Math.random() * a.length | 0];
-const STOCK_SEC = 25, SHELF_SEC = 30, GOAL = 20; // 이만큼 채우면 알바비 최고액
+const STOCK_SEC = 25, GOAL = 20, SORT_SEC = 30, SORT_GOAL = 40; // 이만큼 채우면 알바비 최고액
 export const STOCK_HOW = `트럭에서 온 상자를 냉장고, 과자, 간편식 중 맞는 자리로 보내요. ${STOCK_SEC}초 동안 ${GOAL}개가 목표예요.`;
-export const SHELF_HOW = `아래에서 물건을 고르고, 이름표가 같은 빈칸을 눌러 채워요. ${SHELF_SEC}초 동안 ${GOAL}개가 목표예요.`;
+export const SORT_HOW = `줄줄이 내려오는 물건을 왼쪽, 오른쪽 매대로 나눠요. 폭탄은 바로 버리지 않으면 펑! ${SORT_SEC}초 동안 ${SORT_GOAL}개가 목표예요.`;
 
 /* ---------- 물건 그림 ---------- */
 const N = 'stroke="#1f3a8a" stroke-width="2" stroke-linejoin="round"';
@@ -63,36 +63,77 @@ export function playStock(ctx, back, done) {
   });
 }
 
-/* ---------- 빈 매대 채우기 ---------- */
-export function playShelf(ctx, back, done) {
-  const b = ctx.openFull(), order = GOODS.map((x, i) => [Math.random(), i]).sort((p, q) => p[0] - q[0]).map(x => x[1]);
-  const img = i => `<img src="${GOODS[i].src}" alt="" draggable="false">`;
-  // 한 줄에 물건 2가지, 2칸씩. 16칸 중 7칸이 빈 채로 시작하고 손님이 계속 사 감
-  b.innerHTML = `<div class="ghead"><span class="gtitle">빈 매대 채우기</span><button class="icon-btn" data-x aria-label="그만하기">✕</button></div><div class="qnum" data-info></div>
-    <div class="shj"><div class="shj-rack">${order.map(i => `<div class="shj-bay"><div>${[0, 1].map(() => `<button data-c="${i}" aria-label="${GOODS[i].name} 칸">${img(i)}</button>`).join('')}</div><span>${GOODS[i].name}</span></div>`).join('')}</div>
-    <p class="shj-tip">물건을 고르고 빈칸을 누르세요</p><div class="shj-box">${GOODS.map((x, i) => `<button data-p="${i}" aria-label="${x.name} 고르기" aria-pressed="false">${img(i)}</button>`).join('')}</div></div>`;
-  const cells = [...b.querySelectorAll('[data-c]')], picks = [...b.querySelectorAll('[data-p]')], label = b.querySelector('[data-info]'), tip = b.querySelector('.shj-tip');
-  let hold = -1, n = 0, over = false, take = 1.4, last = performance.now(), left = SHELF_SEC;
-  const empty = () => cells.filter(c => c.classList.contains('empty'));
-  const sell = () => { const c = pick(cells.filter(x => !x.classList.contains('empty'))); if (c) c.classList.add('empty'); };
-  const show = () => { label.textContent = `${Math.ceil(left)}초 · 🛒 ${n} / ${GOAL}개`; };
-  for (let k = 0; k < 7; k++) sell();
-  picks.forEach((el, i) => el.onpointerdown = el.onclick = () => { if (over) return; hold = i; picks.forEach((x, k) => { x.classList.toggle('on', k === i); x.setAttribute('aria-pressed', k === i); }); tip.textContent = `${GOODS[i].name}: 이름표가 같은 빈칸을 누르세요`; });
-  cells.forEach(c => c.onclick = () => {
-    if (over || !c.classList.contains('empty')) return;
-    if (hold < 0) { tip.textContent = '먼저 아래에서 물건을 고르세요'; return; }
-    if (+c.dataset.c !== hold) { n = Math.max(0, n - 1); c.classList.remove('bad'); void c.offsetWidth; c.classList.add('bad'); tip.textContent = `여기는 ${GOODS[c.dataset.c].name} 자리예요`; return show(); }
-    c.classList.remove('empty', 'bad'); n++; show();
+/* ---------- 매대 정리하기 ---------- */
+const BOMB = -1, FUSE = 1.5; // 폭탄이 맨 앞에 온 뒤 이 시간 안에 안 버리면 터짐
+export function playSort(ctx, back, done) {
+  const imgs = GOODS.map(x => { const i = new Image(); i.src = x.src; return i; });
+  const order = GOODS.map((x, i) => [Math.random(), i]).sort((p, q) => p[0] - q[0]).map(x => x[1]);
+  // 왼쪽·오른쪽 매대에 둘 물건. 2가지씩으로 시작해 10초, 20초에 한 가지씩 늘어남
+  const side = [order.slice(0, 4), order.slice(4)], kinds = () => 2 + Math.min(2, st.t / 10 | 0);
+  const next = () => {
+    if (st.gap > 3 && Math.random() < .2) { st.gap = 0; return BOMB; }
+    st.gap++; return pick(pick(side).slice(0, kinds()));
+  };
+  const st = { t: 0, n: 0, q: [], gap: 0, slide: 0, stop: 0, fuse: FUSE, boom: 0, fly: [], msg: '', color: GOOD, mt: 0 };
+  st.q = Array.from({ length: 6 }, next);
+  const tell = (msg, color, t = .8) => { st.msg = msg; st.color = color; st.mt = t; };
+  const shift = to => { st.fly.push({ i: st.q.shift(), to, k: 0 }); st.q.push(next()); st.slide = 1; st.fuse = FUSE; };
+  const explode = () => { st.q.shift(); st.q.push(next()); st.slide = 1; st.fuse = FUSE; st.n = Math.max(0, st.n - 3); st.stop = 1.2; st.boom = 1; tell('펑! 3개를 잃었어요', BAD, 1.2); };
+  const S = stage(ctx, { name: '매대 정리하기' }, back, {
+    done: n => done(n / SORT_GOAL), buttons: ['왼쪽', '버리기', '오른쪽'], keys: ['ArrowLeft', 'ArrowDown', 'ArrowRight'],
+    press: b => {
+      if (st.stop > 0) return;
+      const i = st.q[0];
+      if (i === BOMB) { if (b !== 1) return explode(); shift(1); st.n++; return tell('잘 버렸어요!', GOOD, .5); }
+      if (b === 1 || !side[b / 2].includes(i)) { st.n = Math.max(0, st.n - 1); st.stop = .5; return tell(b === 1 ? '버리면 안 돼요' : '반대쪽이에요', BAD, .5); }
+      shift(b); st.n++;
+    },
+    info: () => `${Math.ceil(SORT_SEC - st.t)}초 · 🛒 ${st.n} / ${SORT_GOAL}개`,
+    step: dt => {
+      st.t = Math.min(SORT_SEC, st.t + dt); st.stop -= dt;
+      if (st.t >= SORT_SEC) return S.end(st.n);
+      if (st.q[0] === BOMB && st.stop <= 0 && (st.fuse -= dt) <= 0) explode();
+    },
+    paint: (g, W, H, dt) => {
+      st.slide = Math.max(0, st.slide - dt * 9); st.mt -= dt; st.boom = Math.max(0, st.boom - dt * 1.6);
+      const cx = W / 2, sh = H * .17, base = H * .9, now = performance.now() / 1000;
+      g.save(); if (st.boom > .4) g.translate(Math.sin(now * 90) * 7 * st.boom, Math.cos(now * 70) * 5 * st.boom);
+      g.fillStyle = '#e4ebf6'; g.fillRect(-10, -10, W + 20, H + 20);
+      const bomb = (x, y, h, lit) => {
+        const r = h * .36, by = y - r;
+        g.strokeStyle = '#a9743f'; g.lineWidth = h * .07; g.beginPath(); g.moveTo(x, by - r); g.quadraticCurveTo(x + r * .2, by - r * 1.7, x + r * .8, by - r * 1.5); g.stroke();
+        g.fillStyle = lit && Math.sin(now * 30) > 0 ? BAD : '#2c3a63'; g.beginPath(); g.arc(x, by, r, 0, 7); g.fill(); g.strokeStyle = '#14213d'; g.lineWidth = 2; g.stroke();
+        g.fillStyle = '#ffffff88'; g.beginPath(); g.arc(x - r * .35, by - r * .35, r * .2, 0, 7); g.fill();
+        g.fillStyle = '#ffc93c'; g.beginPath(); for (let a = 0; a < 10; a++) { const q = h * (a % 2 ? .05 : .13) * (lit ? 1.3 : 1); g.lineTo(x + r * .8 + Math.cos(a * .628) * q, by - r * 1.5 + Math.sin(a * .628) * q); } g.fill();
+      };
+      const item = (i, x, y, h, lit) => { if (i === BOMB) bomb(x, y, h, lit); else if (imgs[i].complete && imgs[i].naturalWidth) g.drawImage(imgs[i], x - h * 5 / 12, y - h, h * 5 / 6, h); };
+      // 양쪽 매대: 여기에 둘 물건을 보여 줌
+      const w = W * .29, y0 = H * .05, h0 = H * .85, rh = (h0 - 30) / 4;
+      side.forEach((list, s) => {
+        const x = s ? W - w - 8 : 8, line = s ? '#e8744f' : '#5b8def';
+        rr(g, x, y0, w, h0, 12, line); rr(g, x + 4, y0 + 26, w - 8, h0 - 30, 8, s ? '#ffe9e0' : '#dcebfd');
+        g.fillStyle = '#fff'; g.font = '800 15px "Pretendard Variable",Pretendard,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(s ? '오른쪽' : '왼쪽', x + w / 2, y0 + 14);
+        for (let r = 0; r < 4; r++) { rr(g, x + 4, y0 + 26 + rh * (r + 1) - 3, w - 8, 3, 0, line); if (r < kinds()) item(list[r], x + w / 2, y0 + 23 + rh * (r + 1), rh * .84); }
+      });
+      // 가운데 줄: 맨 아래가 지금 차례
+      rr(g, cx - W * .15, 0, W * .3, base + 8, 0, '#c4d2ea'); rr(g, cx - W * .17, base + 2, W * .34, 10, 5, '#2c3a63');
+      for (let k = st.q.length - 1; k >= 0; k--) {
+        const big = k ? .78 : 1, y = base - (k ? sh * 1.25 : 0) - Math.max(0, k - 1) * sh - st.slide * sh;
+        g.globalAlpha = k ? .8 : 1; item(st.q[k], cx + (!k && st.stop > 0 ? Math.sin(now * 60) * 4 : 0), y, sh * big, !k);
+      }
+      g.globalAlpha = 1;
+      if (st.slide === 0) {
+        g.lineWidth = 3; g.strokeStyle = st.q[0] === BOMB ? BAD : '#1f3a8a'; g.beginPath(); g.roundRect(cx - W * .14, base - sh * 1.1, W * .28, sh * 1.14, 10); g.stroke();
+        if (st.q[0] === BOMB) { rr(g, cx - W * .12, base - sh * 1.1 - 12, W * .24, 7, 3, '#fff'); rr(g, cx - W * .12, base - sh * 1.1 - 12, W * .24 * Math.max(0, st.fuse / FUSE), 7, 3, BAD); }
+      }
+      st.fly = st.fly.filter(f => {
+        f.k += dt * 5; if (f.k >= 1) return false;
+        const row = side[f.to / 2]?.indexOf(f.i), x1 = f.to ? W - w / 2 - 8 : w / 2 + 8, y1 = y0 + 23 + rh * (row + 1);
+        g.globalAlpha = 1 - f.k * .5; if (f.to === 1) item(f.i, cx, base + H * .25 * f.k, sh * (1 - f.k * .6)); else item(f.i, cx + (x1 - cx) * f.k, base + (y1 - base) * f.k, sh); g.globalAlpha = 1; return true;
+      });
+      if (st.boom > 0) for (const [c, r] of [['#e5484d', 1], ['#ffc93c', .7], ['#fff', .38]]) { const R = W * .42 * r * (1.3 - st.boom * .5); g.globalAlpha = Math.min(1, st.boom * 1.6); g.fillStyle = c; g.beginPath(); for (let a = 0; a < 24; a++) { const q = a % 2 ? R * .62 : R; g.lineTo(cx + Math.cos(a * .2618) * q, base - sh * .5 + Math.sin(a * .2618) * q); } g.fill(); g.globalAlpha = 1; }
+      g.restore();
+      if (st.t >= SORT_SEC) say(g, cx, H * .5, '근무 끝!', GOOD, 32); else if (st.mt > 0) say(g, cx, H * .5, st.msg, st.color, 23);
+    },
   });
-  const quit = () => { over = true; clearInterval(timer); };
-  const timer = setInterval(() => {
-    if (!label.isConnected) return quit();
-    const now = performance.now(), dt = Math.min(.5, (now - last) / 1000); last = now; left = Math.max(0, left - dt); take -= dt;
-    if (take <= 0) { if (empty().length < 9) sell(); take = .7 + Math.random() * .5; }
-    if (empty().length < 3) sell(); // 손이 빨라도 채울 칸이 남게
-    show();
-    if (left <= 0) { quit(); tip.textContent = '근무 끝!'; setTimeout(() => { if (label.isConnected) done(n / GOAL); }, 900); }
-  }, 100);
-  b.querySelector('[data-x]').onclick = () => { quit(); back(); };
-  show();
 }
