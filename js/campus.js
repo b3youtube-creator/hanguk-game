@@ -9,7 +9,7 @@ import { ACHS, COLLEGES, collegeOf, dayN, today, apNow, progress, yearGpa, gradC
 import { icoOr, achIcon } from './icons.js';
 import { arcadeMenu } from './arcade.js';
 import { SPORTS, sportIntro, openRecords } from './gym.js';
-import { playStock, playShelf, STOCK_HOW, SHELF_HOW } from './store-jobs.js';
+import { playStock, playSort, STOCK_HOW, SORT_HOW } from './store-jobs.js';
 import { openStories, openDuels } from './social.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -58,7 +58,7 @@ const JOBS = {
   library: { icon: '📚', name: '도서관 근로', pay: [300, 900], games: [{ how: '책을 번호 순서대로 꽂아 주세요. 1번부터 차례로 누르면 돼요.', play: jobBooks }] },
   store: { icon: '🏪', name: '편의점 알바', pay: [200, 300], games: [
     { icon: '📦', name: '물류 채우기', how: STOCK_HOW, play: playStock, full: true },
-    { icon: '🛒', name: '빈 매대 채우기', how: SHELF_HOW, play: playShelf, full: true },
+    { icon: '🛒', name: '매대 정리하기', how: SORT_HOW, play: playSort, full: true },
     { icon: '🧾', name: '계산하기', how: '손님이 고른 물건 값을 더해 주세요. 모두 3명이에요.', play: jobSum },
   ] },
 };

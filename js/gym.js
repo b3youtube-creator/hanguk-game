@@ -60,13 +60,14 @@ export function openRecords(ctx) {
 
 /* ---------- 게임 화면 틀 ---------- */
 // buttons: 아래 버튼 글자들. press(i)·release(i): 버튼(또는 화면)을 눌렀을 때와 뗐을 때. step(dt): 한 장면 계산, paint(g, W, H): 그리기
+// hit(x, y): 버튼을 그림 안에 그리는 게임에서 누른 자리(0~1)를 번호로 바꿈. 그림이 화면을 더 길게 씀
 // done(score): 끝났을 때 할 일 (없으면 체육관 결과 화면)
-export function stage(ctx, s, back, { done = score => finish(ctx, s, back, score), buttons, keys, anywhere, press, release = () => {}, step, paint, info }) {
+export function stage(ctx, s, back, { done = score => finish(ctx, s, back, score), buttons, keys, anywhere, hit, press, release = () => {}, step, paint, info }) {
   const b = ctx.openFull(); let over = false, raf = 0, last = performance.now(), wait = 1.6;
   b.innerHTML = `<div class="ghead"><span class="gtitle">${s.name}</span><button class="icon-btn" data-x aria-label="그만하기">✕</button></div><div class="qnum" data-info></div>
-    <div class="play gym-play"><canvas></canvas><div class="gym-btns">${buttons.map((t, i) => `<button class="btn primary" data-b="${i}">${t}</button>`).join('')}</div></div>`;
+    <div class="play gym-play"><canvas></canvas>${hit ? '' : `<div class="gym-btns">${buttons.map((t, i) => `<button class="btn primary" data-b="${i}">${t}</button>`).join('')}</div>`}</div>`;
   const cv = b.querySelector('canvas'), g = cv.getContext('2d'), box = b.querySelector('.gym-play'), label = b.querySelector('[data-info]');
-  const W = Math.min(420, box.clientWidth || 340), H = clamp(innerHeight - 250, 260, W * 1.2), d = Math.min(2, devicePixelRatio || 1);
+  const W = Math.min(420, box.clientWidth || 340), H = hit ? clamp(innerHeight - 140, 380, W * 1.75) : clamp(innerHeight - 250, 260, W * 1.2), d = Math.min(2, devicePixelRatio || 1);
   cv.width = W * d; cv.height = H * d; cv.style.width = W + 'px'; cv.style.height = H + 'px'; g.scale(d, d);
   const down = i => { if (!over && wait <= 0) press(i); }, up = i => { if (!over) release(i); };
   const bind = (el, i) => {
@@ -75,6 +76,7 @@ export function stage(ctx, s, back, { done = score => finish(ctx, s, back, score
   };
   b.querySelectorAll('[data-b]').forEach((el, i) => bind(el, i));
   if (anywhere) bind(cv, 0);
+  if (hit) cv.onpointerdown = e => { e.preventDefault(); const r = cv.getBoundingClientRect(); down(hit((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height)); };
   const kd = e => { const i = keys.indexOf(e.key); if (i >= 0) { e.preventDefault(); if (!e.repeat) down(i); } }, ku = e => { const i = keys.indexOf(e.key); if (i >= 0) { e.preventDefault(); up(i); } };
   addEventListener('keydown', kd); addEventListener('keyup', ku);
   const quit = () => { over = true; cancelAnimationFrame(raf); removeEventListener('keydown', kd); removeEventListener('keyup', ku); };
