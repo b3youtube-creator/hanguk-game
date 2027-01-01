@@ -5,7 +5,7 @@ import { classMenu } from './class-games.js';
 import { normalize } from './avatar.js';
 import { drawSpr, fillTile } from './furniture.js';
 import { ITEMS, PAGES } from './data.js';
-import { ACHS, COLLEGES, collegeOf, dayN, today, apNow, progress, yearGpa, gradChecks, THESIS_LEN } from './study.js';
+import { ACHS, OLD_TROPHIES, COLLEGES, collegeOf, dayN, today, apNow, progress, yearGpa, gradChecks, THESIS_LEN } from './study.js';
 import { icoOr, achIcon } from './icons.js';
 import { arcadeMenu } from './arcade.js';
 import { SPORTS, sportIntro, openRecords } from './gym.js';
@@ -341,7 +341,7 @@ export function openGround(ctx) {
 
 /* ---------- 박물관 ---------- */
 const RELICS = [['r1', '금이 간 옛 교표', '🎖️'], ['r2', '첫 졸업생의 만년필', '🖋️'], ['r3', '멈춘 회중시계', '⏱️'], ['r4', '이름 없는 열쇠', '🗝️'], ['r5', '빛바랜 입학 사진', '🖼️'], ['r6', '1-3반 출석부', '📕'], ['r7', '깨지지 않는 구슬', '🔮'], ['r8', '개교 기념 종', '🔔']].map(([id, name, icon]) => ({ id, name, icon }));
-const treasure = id => RELICS.find(r => r.id === id) || (a => a && { id, name: `${a.name} 트로피`, icon: achIcon(a) })(ACHS.find(a => a.id === id));
+const treasure = id => RELICS.find(r => r.id === id) || (a => a && { id, name: `${a.name} 트로피`, icon: achIcon(a) })([...ACHS, ...OLD_TROPHIES].find(a => a.id === id));
 export const myTreasures = p => [...Object.keys(p.relics || {}), ...Object.keys(p.ach || {})].filter(id => !p.gave?.[id]).map(treasure).filter(Boolean);
 const gaveN = u => Object.keys(u?.gave || {}).length;
 export const giveCount = gaveN;
