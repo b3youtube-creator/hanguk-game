@@ -10,7 +10,7 @@ import * as campus from './campus.js';
 import { createHantime } from './hantime.js';
 import { createPhone } from './phone.js';
 import { openEclass } from './eclass.js';
-import { openBank, bankLine } from './bank.js';
+import { openBank, bankLine, savedSum } from './bank.js';
 import * as social from './social.js';
 import { advanceSummary, openAdvance } from './advance.js';
 import { OPTIONS, LABELS, PICK, normalize, randomAvatar, canvasFor, draw as drawAvatar, W as AW, H as AH } from './avatar.js';
@@ -50,8 +50,8 @@ function hideFull() { $('#full').hidden = true; $('#fullBody').innerHTML = ''; }
 $('#sheetX').onclick = closeSheet;
 $('#sheet').onclick = e => { if (e.target.id === 'sheet') closeSheet(); };
 
-// 행동 한 번: 행동력(ap)·코인·횟수를 한꺼번에 저장. 코인이 오가면 memo가 은행 내역에 이름으로 남음. 행동력이나 코인이 모자라면 false
-async function act({ ap = 0, coins = 0, memo = '', set = {}, inc = {}, day = null }) {
+// 행동 한 번: 행동력(ap)·코인·횟수를 한꺼번에 저장. 코인이 오가면 memo가 은행 내역에 이름으로 남음. own은 그중 적금처럼 내 돈이 자리만 옮긴 만큼. 행동력이나 코인이 모자라면 false
+async function act({ ap = 0, coins = 0, memo = '', own = 0, set = {}, inc = {}, day = null }) {
   const p = profile, s = { ...set }, i = { ...inc };
   if (ap < 0 && apNow(p) + ap < 0) { toast(`행동력이 모자라요 (필요 ⚡${-ap}). 쉬거나 음식을 먹어요`); return false; }
   if (coins < 0 && (p.coins || 0) + coins < 0) { toast('코인이 모자라요'); return false; }
@@ -60,7 +60,7 @@ async function act({ ap = 0, coins = 0, memo = '', set = {}, inc = {}, day = nul
   if (coins && !memo) console.error('은행 내역에 쓸 memo가 없음');
   const keys = [].concat(day || []);
   if (keys.length) { if (p.day?.d === today()) keys.forEach(k => { i[`day.k.${k}`] = 1; }); else s.day = { d: today(), k: Object.fromEntries(keys.map(k => [k, 1])) }; }
-  try { await api.act(me.uid, { set: s, inc: i, line: coins ? bankLine(coins, memo || '기타', (p.coins || 0) + coins) : null }); } catch (e) { toast(e.message); return false; }
+  try { await api.act(me.uid, { set: s, inc: i, line: coins ? bankLine(coins, memo || '기타', (p.coins || 0) + coins, own) : null }); } catch (e) { toast(e.message); return false; }
   if (coins > 0) { const c = $('.coin-chip'); c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump'); }
   return true;
 }
@@ -380,7 +380,7 @@ function renderDormInfo() {
 }
 
 /* ---------- 내 정보 탭 ---------- */
-const RANKS = [['coins', '돈', u => (u.coins || 0) * (u.v2 ? 1 : COIN_SCALE), v => v.toLocaleString()], ['gpa', '학점', u => progress(u).gpa, v => v.toFixed(2)], ['ach', '발전과제', achCount, v => `${v}개`], ['give', '기증', campus.giveCount, v => `${v}점`]];
+const RANKS = [['coins', '돈', u => (u.coins || 0) * (u.v2 ? 1 : COIN_SCALE) + savedSum(u.save), v => v.toLocaleString()], ['gpa', '학점', u => progress(u).gpa, v => v.toFixed(2)], ['ach', '발전과제', achCount, v => `${v}개`], ['give', '기증', campus.giveCount, v => `${v}점`]];
 let rankTab = 'coins';
 function renderMe() {
   if (!profile) return;
