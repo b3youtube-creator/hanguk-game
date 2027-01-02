@@ -140,11 +140,18 @@ try {
   await web(); if (!(await page.innerText('#phWeb')).includes('불러올 수 없어요')) bad('자료가 없을 때 안내가 없음'); await tap('#phWeb [data-x]');
   await page.evaluate(() => { const k = 'hanguk-demo-v1', s = JSON.parse(localStorage[k]), t = Date.now(); (s.soc ||= {}).settings = { web: { news: { list: ['눈썰매장 열려', '<b>도서관</b> 새 단장'].map(x => ({ t: x, u: 'https://example.com/', d: t, s: '점검' })) } } }; localStorage[k] = JSON.stringify(s); });
   await page.reload(); await page.waitForSelector('#app.show'); await page.waitForTimeout(300); page.on('popup', p => p.close());
-  await web(); if ((await page.$$('.wb-row')).length !== 2 || await page.$('.wb-row b b')) bad('뉴스가 이상함');
+  await page.evaluate(() => { window.__r = Math.random; Math.random = () => .5; }); await web(); await page.evaluate(() => { Math.random = window.__r; }); if ((await page.$$('.wb-row')).length !== 2 || await page.$('.wb-row b b')) bad('뉴스가 이상함');
   await look('눈썰매'); if ((await page.$$('.wb-hit')).length !== 1 || !await page.$('.wb-more')) bad('검색이 안 됨'); await tap('[data-nav=back]');
   let odd = 0, calm = 1; while (!odd && calm < 9) { await tap('.wb-row'); if (await page.$('.wb-at-odd .wb-broken')) odd++; else calm++; }
   if (!odd || calm < 2 || calm > 5) bad(`무서운 이야기가 나오는 때가 이상함 (${calm}번 뒤, ${odd}번)`);
   await tap('[data-nav=back]'); if (!await page.$('.wb-at-home')) bad('뒤로 가기가 안 됨'); await look('<b>없는말'); if (!await page.$('.wb-none')) bad('없는 말을 찾았는데 안내가 없음');
+  // 메타 뉴스: 뉴스 사이에 섞이고, 읽으면 사라지고, 다시 열어도 안 나오는지 (시계와 무작위 수를 바꿔서 봄)
+  await tap('#phWeb [data-x]'); await page.evaluate(() => { window.__r = Math.random; window.__n = Date.now; Math.random = () => 0; }); await web();
+  if ((await page.$$('.wb-row')).length !== 3 || !(await page.innerText('[data-meta]')).includes('한국대학보')) bad('메타 뉴스가 안 섞임');
+  await tap('[data-meta]'); if (!await page.$('.wb-at-meta article')) bad('메타 뉴스가 안 열림'); await tap('[data-nav=back]'); if (!await page.$('[data-meta]')) bad('잠깐 보고 나왔는데 사라짐');
+  await tap('[data-meta]'); await page.evaluate(() => { Date.now = () => window.__n() + 9000; }); await tap('[data-nav=back]'); if (!await page.$('.wb-zap')) bad('화면이 안 깨짐');
+  await page.waitForTimeout(400); if (!await page.$('.wb-at-home') || await page.$('[data-meta]')) bad('메타 뉴스가 안 사라짐');
+  await tap('#phWeb [data-x]'); await web(); if (await page.$('[data-meta]')) bad('사라진 메타 뉴스가 다시 나옴'); await page.evaluate(() => { Math.random = window.__r; Date.now = window.__n; });
   await tap('#phWeb [data-x]'); if (await app() !== 'home' || await page.isVisible('#phWeb')) bad('인터넷을 닫아도 배경화면이 안 나옴');
   // 은행: 출석하고 물건을 사면 모은 돈·쓴 돈이 내역에 남고, 쓴 돈만 골라 볼 수 있는지
   where = '은행'; await home(); await tap('.tabbar [data-tab=me]'); await tap('#checkin');
