@@ -1,9 +1,7 @@
-# 휴대폰 인터넷 앱의 실제 날씨와 뉴스를 한 시간마다 받아 옴. main에서만 저장하고, 다른 브랜치에서는 받아지는지만 확인
-# 끄려면: Actions 탭 > 날씨·뉴스 받아 오기 > ⋯ > Disable workflow
-name: 날씨·뉴스 받아 오기
+# 휴대폰 인터넷 앱의 실제 뉴스를 받아 옴. 예약(cron)은 한 시간마다로 해도 하루에 한두 번만 돌아서 빼고, Claude의 예약 작업이 하루 한 번 실행함. main에서만 저장하고, 다른 브랜치에서는 받아지는지만 확인
+# 끄려면: Actions 탭 > 뉴스 받아 오기 > ⋯ > Disable workflow
+name: 뉴스 받아 오기
 on:
-  schedule:
-    - cron: '23 * * * *'
   workflow_dispatch:
   push:
     paths: [tools/fetch-web.mjs, .github/workflows/web.yml]
