@@ -6,10 +6,23 @@ const TIPS = [
   ['건물 이름 글자 깨져 보이는 거 나만 그럼?', '들어갔더니 등골이 서늘했음. 근데 나오면서 돈 주웠다'],
   ['1-3반이 없다고?', '출석부는 있던데. 어디서 봤냐고? 그걸 모르겠어'],
 ];
+// 위 글이 한 번씩 나온 뒤 2027-01-11부터 졸업식 전날(2-04)까지 한 번만 나오는 이야기 글. 그 뒤에는 다시 위 글이 반복됨
+const STORY = [
+  ['졸업한 선배 아는 사람?', '취업 얘기 좀 듣고 싶은데 주변에 한 명도 없네. 소개 좀'],
+  ['학식 줄 왜 이렇게 길어짐', '저번 주까진 나 혼자 먹었는데'],
+  ['팀플하다 갑자기 사라지는 애들 뭐야', '말하는 중이었는데 없어짐. 다음 날 와서 아무렇지 않게 인사함'],
+  ['도서관 그 선배 몇 학번임?', '곧 졸업한대서 축하한다고 했는데 작년에도 한 것 같아서'],
+  ['편의점 알바 나만 이럼?', '하루 종일 어서오세요만 했더니 집에서도 어서오세요 나옴. 다른 말이 잘 생각 안 남'],
+  ['본가 가는 버스 어디서 타?', '방학이라 가려고 했는데 정류장을 못 찾겠음. 작년엔 어떻게 갔더라'],
+  ['졸업 앨범 원래 이래?', '과방에 있길래 봤는데 다 빈 페이지임. 인쇄 오류인가'],
+  ['졸업식 끝나면 뭐 해?', '다들 계획 있더라. 나는 그다음 날이 잘 안 그려지네'],
+  ['졸업한 선배 아는 사람?', '내일이면 생기겠네. 축하해'],
+];
+const tipAt = i => STORY[i - TIPS.length] || TIPS[(i < TIPS.length ? i : i - STORY.length) % TIPS.length];
 const GAP = 3 * 864e5, START = Date.UTC(2026, 11, 27, 12);
 export const isBait = p => String(p.id).startsWith('bait');
 export function baitPosts(now = Date.now(), max = 4) {
   const n = Math.floor((now - START) / GAP), out = [];
-  for (let i = n; i >= 0 && out.length < max; i--) { const [title, body] = TIPS[i % TIPS.length]; out.push({ id: `bait${i}`, title, body, anon: true, aid: `bait${i}`, author: '', likes: [], commentCount: 0, createdAt: START + i * GAP }); }
+  for (let i = n; i >= 0 && out.length < max; i--) { const [title, body] = tipAt(i); out.push({ id: `bait${i}`, title, body, anon: true, aid: `bait${i}`, author: '', likes: [], commentCount: 0, createdAt: START + i * GAP }); }
   return out;
 }
